@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Runs a few requests through the example application, keeping every run in var/traces, for the
 // viewer to replay. Values are left out (the sign-up sends a password): traces keep types,
 // errors and exceptions' classes.
-//   php examples/record.php
+//   php examples/record.php [folder]
 //   php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces
 
 use Pipeline\Examples\Users\App;
@@ -18,7 +18,7 @@ use Pipeline\Trace\Traces;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-$traces = new Traces(__DIR__ . '/../var/traces', Keep::Every);
+$traces = new Traces($argv[1] ?? __DIR__ . '/../var/traces', Keep::Every);
 $password = ['password' => 'correct horse', 'confirm' => 'correct horse', 'terms' => 'yes'];
 $app = App::pipeline(new Users(['ada' => new User('ada', 'ada@example.com'), 'alan' => new User('alan', 'alan@example.org')]), new Log(working: false));
 
@@ -32,6 +32,6 @@ foreach ([
     new Request('GET', '/compare/ada/alan'),
     new Request('GET', '/nowhere'),
 ] as $request) {
-    $response = $traces->run('Users', $app, $request);
+    $response = $traces->run('Users', $app, $request, "$request->method $request->path");
     echo "$request->method $request->path: $response->status $response->body\n";
 }
