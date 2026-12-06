@@ -1,0 +1,14 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pipeline\Examples\Users;
+
+/** The answer to an email already taken. */
+final class Conflict
+{
+    public function __invoke(UserAlreadyExists $e): Response
+    {
+        return new Response(409, "$e->email is taken");
+    }
+}
