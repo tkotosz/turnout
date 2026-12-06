@@ -35,8 +35,18 @@ final class App
             ->pipe(new Found())
             ->pipeError(static fn (UserNotFound $e): Response => new Response(404, "no user $e->name"));
 
+        $describeAll = Pipeline::for(Request::class, 'Describe every user')
+            ->pipe(new ListUsers($users))
+            ->pipe(Construct::each(Pipeline::for(User::class, 'Describe a user')->pipe(new Describe())));
+
+        $listUsers = Pipeline::for(Request::class, 'List users')
+            ->pipe(new Route('GET', '/users'))
+            ->pipe($describeAll)
+            ->tee(new Audit())
+            ->pipe(new Listed());
+
         return Pipeline::for(Request::class, 'Users')
-            ->pipe(Construct::choose($createUser, $getUser))
+            ->pipe(Construct::choose($createUser, $listUsers, $getUser))
             ->pipeError(static fn (NoneAccepted $e): Response => new Response(404, 'no such page'))
             ->pipeError(static fn (BrokenPipe $e): Response => new Response(500, 'something broke'));
     }
