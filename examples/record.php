@@ -26,6 +26,7 @@ foreach ([
     new Request('POST', '/users', ['name' => 'grace', 'email' => 'grace@example.com', ...$password]),
     new Request('POST', '/users', ['name' => 'ada2', 'email' => 'ada@example.com', ...$password]),
     new Request('POST', '/users', ['name' => 'x', 'email' => 'nope']),
+    new Request('POST', '/users', ['name' => 'grace', 'email' => 'grace@example.com', 'password' => 'short', 'confirm' => 'short', 'terms' => 'yes']),
     new Request('POST', '/users/import', rows: [['name' => 'linus', 'email' => 'linus@example.com'], ['name' => 'y', 'email' => 'nope']]),
     new Request('GET', '/users'),
     new Request('GET', '/users/bob'),
@@ -35,3 +36,9 @@ foreach ([
     $response = $traces->run('Users', $app, $request, "$request->method $request->path");
     echo "$request->method $request->path: $response->status $response->body\n";
 }
+
+// the user store down: saving a user throws, the exception becomes a BrokenPipe, answered with a 500
+$down = App::pipeline(new Users(up: false));
+$request = new Request('POST', '/users', ['name' => 'linus', 'email' => 'linus@example.com', ...$password]);
+$response = $traces->run('Users', $down, $request, "$request->method $request->path (store down)");
+echo "$request->method $request->path (store down): $response->status $response->body\n";
