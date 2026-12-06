@@ -71,19 +71,19 @@ final class App
             ->pipeError($answerConflict)
             ->pipeError(new ReportInvalidRows());
 
-        // two reads on one request, combined: the first that fails stops it
-        $showProfile = Pipeline::for(Request::class, 'Show a profile')
-            ->pipe(new Route('GET', '/profile/*'))
+        // two lookups on one request, combined: the first that fails stops it
+        $compareUsers = Pipeline::for(Request::class, 'Compare two users')
+            ->pipe(new Route('GET', '/compare/*'))
             ->pipe(Construct::all(
-                Pipeline::for(Request::class, 'the user')->pipe(new FindUser($users, '/profile/')),
-                Pipeline::for(Request::class, 'every user')->pipe(new ListUsers($users)),
-            )->into(new Profile()))
+                Pipeline::for(Request::class, 'the first')->pipe(new FindCompared($users, 0)),
+                Pipeline::for(Request::class, 'the second')->pipe(new FindCompared($users, 1)),
+            )->into(new Compare()))
             ->pipeError(#[NoThrow] static function (UserNotFound $e): Response {
                 return new Response(404, "no user $e->name");
             });
 
         return Pipeline::for(Request::class, 'Users')
-            ->pipe(Construct::choose($createUser, $importUsers, $listUsers, $getUser, $showProfile))
+            ->pipe(Construct::choose($createUser, $importUsers, $listUsers, $getUser, $compareUsers))
             // the handlers at the edge throw nothing: no error value, and no exception, leaves the app
             ->pipeError(#[NoThrow] static function (NoneAccepted $e): Response {
                 return new Response(404, 'no such page');
