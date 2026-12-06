@@ -4,8 +4,9 @@
 declare(strict_types=1);
 
 // The pipeline command:
-//   pipeline view [--port 8070] [--pipelines pipelines.php]
-//     serves the viewer and the pipelines a file lists (`return ['Users' => App::pipeline(), …];`)
+//   pipeline view [--port 8070] [--pipelines pipelines.php] [--traces var/traces]
+//     serves the viewer and the pipelines a file lists (`return ['Users' => App::pipeline(), …];`),
+//     and the runs kept in a folder of traces (Pipeline\Trace\Traces) to replay
 //   pipeline export [--pipelines pipelines.php]
 //     prints them as the viewer reads them: JSON, name → pipeline
 
@@ -23,7 +24,7 @@ if (!is_string($autoload)) {
 
 $arguments = array_slice($argv, 1);
 $command = array_shift($arguments);
-$options = ['port' => '8070', 'pipelines' => 'pipelines.php'];
+$options = ['port' => '8070', 'pipelines' => 'pipelines.php', 'traces' => ''];
 while ($arguments !== []) {
     $name = ltrim((string) array_shift($arguments), '-');
     if (!array_key_exists($name, $options) || $arguments === []) {
@@ -33,7 +34,7 @@ while ($arguments !== []) {
     $options[$name] = (string) array_shift($arguments);
 }
 if ($command !== 'view' && $command !== 'export') {
-    echo "pipeline view [--port 8070] [--pipelines pipelines.php]   the viewer of the pipelines a file lists\n";
+    echo "pipeline view [--port 8070] [--pipelines pipelines.php] [--traces var/traces]   the viewer of the pipelines a file lists, and their runs\n";
     echo "pipeline export [--pipelines pipelines.php]               them as JSON, as the viewer reads them\n";
     exit($command === null || $command === 'help' ? 0 : 1);
 }
@@ -59,5 +60,6 @@ if ($command === 'export') {
 echo "The viewer, on http://127.0.0.1:{$options['port']} (Ctrl+C to stop)\n";
 putenv("PIPELINE_AUTOLOAD=$autoload");
 putenv("PIPELINE_FILE=$pipelines");
+putenv('PIPELINE_TRACES=' . ($options['traces'] === '' ? '' : (realpath($options['traces']) ?: $options['traces'])));
 passthru(sprintf('%s -S 127.0.0.1:%d %s', escapeshellarg(PHP_BINARY), (int) $options['port'], escapeshellarg(__DIR__ . '/viewer-server.php')), $code);
 exit($code);
