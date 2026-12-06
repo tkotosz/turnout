@@ -14,7 +14,7 @@ use Pipeline\Pipeline;
 final class App
 {
     /** @return Pipeline<Request, Response, never> */
-    public static function pipeline(Users $users): Pipeline
+    public static function pipeline(Users $users, Log $log = new Log()): Pipeline
     {
         // every field checked, and every problem reported at once
         $signUp = Construct::validateAll(
@@ -24,11 +24,12 @@ final class App
             return new User($name, $email);
         });
 
-        // an error handler that is a pipeline: it starts from the error it takes. Logging can fail
-        // (LogConflict is not marked NoThrow): its exception becomes a BrokenPipe, answered by the app
+        // an error handler that is a pipeline: it starts from the error it takes. Logging can fail:
+        // LogConflict returns that as LogUnavailable, and the conflict is answered all the same
         $answerConflict = Pipeline::for(UserAlreadyExists::class, 'Answer a conflict')
-            ->tee(new LogConflict())
-            ->pipe(new Conflict());
+            ->tee(new LogConflict($log))
+            ->pipe(new Conflict())
+            ->pipeError(new AnswerWithoutLog());
 
         $createUser = Pipeline::for(Request::class, 'Create a user')
             ->pipe(new Route('POST', '/users'))
