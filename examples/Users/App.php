@@ -7,6 +7,7 @@ namespace Pipeline\Examples\Users;
 use Pipeline\BrokenPipe;
 use Pipeline\Construct;
 use Pipeline\NoneAccepted;
+use Pipeline\NoThrow;
 use Pipeline\Pipeline;
 
 /** The application: two routes, and every error answered. */
@@ -19,9 +20,12 @@ final class App
         $signUp = Construct::validateAll(
             Pipeline::for(Request::class, 'name')->pipe(new CheckName()),
             Pipeline::for(Request::class, 'email')->pipe(new CheckEmail()),
-        )->into(static fn (string $name, string $email): User => new User($name, $email));
+        )->into(#[NoThrow] static function (string $name, string $email): User {
+            return new User($name, $email);
+        });
 
-        // an error handler that is a pipeline: it starts from the error it takes
+        // an error handler that is a pipeline: it starts from the error it takes. Logging can fail
+        // (LogConflict is not marked NoThrow): its exception becomes a BrokenPipe, answered by the app
         $answerConflict = Pipeline::for(UserAlreadyExists::class, 'Answer a conflict')
             ->tee(new LogConflict())
             ->pipe(new Conflict());
@@ -38,7 +42,9 @@ final class App
             ->pipe(new Route('GET', '/users/*'))
             ->pipe(new FindUser($users))
             ->pipe(new Found())
-            ->pipeError(static fn (UserNotFound $e): Response => new Response(404, "no user $e->name"));
+            ->pipeError(#[NoThrow] static function (UserNotFound $e): Response {
+                return new Response(404, "no user $e->name");
+            });
 
         $describeAll = Pipeline::for(Request::class, 'Describe every user')
             ->pipe(new ListUsers($users))
@@ -52,7 +58,12 @@ final class App
 
         return Pipeline::for(Request::class, 'Users')
             ->pipe(Construct::choose($createUser, $listUsers, $getUser))
-            ->pipeError(static fn (NoneAccepted $e): Response => new Response(404, 'no such page'))
-            ->pipeError(static fn (BrokenPipe $e): Response => new Response(500, 'something broke'));
+            // the handlers at the edge throw nothing: no error value, and no exception, leaves the app
+            ->pipeError(#[NoThrow] static function (NoneAccepted $e): Response {
+                return new Response(404, 'no such page');
+            })
+            ->pipeError(#[NoThrow] static function (BrokenPipe $e): Response {
+                return new Response(500, 'something broke');
+            });
     }
 }

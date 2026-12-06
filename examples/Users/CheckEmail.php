@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Pipeline\Examples\Users;
 
+use Pipeline\NoThrow;
+
 final class CheckEmail
 {
+    #[NoThrow]
     public function __invoke(Request $request): string|InvalidField
     {
         $email = $request->body['email'] ?? '';

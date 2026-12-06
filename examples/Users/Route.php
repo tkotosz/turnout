@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Pipeline\Examples\Users;
 
+use Pipeline\NoThrow;
 use Pipeline\NotAccepted;
 
 /** A guard: the request is for this method and path (a path ending in `*` takes the rest). */
@@ -13,6 +14,7 @@ final readonly class Route
     {
     }
 
+    #[NoThrow]
     public function __invoke(Request $request): Request|NotAccepted
     {
         $matches = str_ends_with($this->path, '*')
