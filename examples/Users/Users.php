@@ -24,6 +24,12 @@ final class Users
         return $user;
     }
 
+    /** @return list<User> */
+    public function all(): array
+    {
+        return array_values($this->byName);
+    }
+
     public function find(string $name): User|UserNotFound
     {
         return $this->byName[$name] ?? new UserNotFound($name);

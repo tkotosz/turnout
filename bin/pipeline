@@ -5,7 +5,9 @@ declare(strict_types=1);
 
 // The pipeline command:
 //   pipeline view [--port 8070] [--pipelines pipelines.php]
-// serves the viewer and the pipelines a file lists (`return ['Users' => App::pipeline(), …];`).
+//     serves the viewer and the pipelines a file lists (`return ['Users' => App::pipeline(), …];`)
+//   pipeline export [--pipelines pipelines.php]
+//     prints them as the viewer reads them: JSON, name → pipeline
 
 $autoload = $GLOBALS['_composer_autoload_path'] ?? null;
 foreach ([$autoload, __DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $candidate) {
@@ -30,14 +32,28 @@ while ($arguments !== []) {
     }
     $options[$name] = (string) array_shift($arguments);
 }
-if ($command !== 'view') {
+if ($command !== 'view' && $command !== 'export') {
     echo "pipeline view [--port 8070] [--pipelines pipelines.php]   the viewer of the pipelines a file lists\n";
+    echo "pipeline export [--pipelines pipelines.php]               them as JSON, as the viewer reads them\n";
     exit($command === null || $command === 'help' ? 0 : 1);
 }
 $pipelines = realpath($options['pipelines']);
 if ($pipelines === false || !ctype_digit($options['port'])) {
     fwrite(STDERR, "pipeline: no file {$options['pipelines']} (it returns ['name' => \$pipeline, …]), or a port that is not a number\n");
     exit(1);
+}
+if ($command === 'export') {
+    require $autoload;
+    $listed = require $pipelines;
+    $listed = $listed instanceof Closure ? $listed() : $listed;
+    $exported = [];
+    foreach (is_array($listed) ? $listed : [] as $name => $pipeline) {
+        if ($pipeline instanceof Pipeline\Pipeline) {
+            $exported[(string) $name] = Pipeline\Picture\Export::of($pipeline->describe());
+        }
+    }
+    echo json_encode((object) $exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
+    exit(0);
 }
 
 echo "The viewer, on http://127.0.0.1:{$options['port']} (Ctrl+C to stop)\n";
