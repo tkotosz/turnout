@@ -57,8 +57,29 @@ final class App
             ->tee(new Audit())
             ->pipe(new Listed());
 
+        // every row checked, every problem reported at once; then each saved, the first conflict stopping it
+        $importUsers = Pipeline::for(Request::class, 'Import users')
+            ->pipe(new Route('POST', '/users/import'))
+            ->pipe(new ReadRows())
+            ->pipe(Construct::validateEach(Pipeline::for(Row::class, 'Check a row')->pipe(new CheckRow())))
+            ->pipe(Construct::each(Pipeline::for(User::class, 'Save a user')->pipe(new SaveUser($users))))
+            ->pipe(new Imported())
+            ->pipeError($answerConflict)
+            ->pipeError(new ReportInvalidRows());
+
+        // two reads on one request, combined: the first that fails stops it
+        $showProfile = Pipeline::for(Request::class, 'Show a profile')
+            ->pipe(new Route('GET', '/profile/*'))
+            ->pipe(Construct::all(
+                Pipeline::for(Request::class, 'the user')->pipe(new FindUser($users, '/profile/')),
+                Pipeline::for(Request::class, 'every user')->pipe(new ListUsers($users)),
+            )->into(new Profile()))
+            ->pipeError(#[NoThrow] static function (UserNotFound $e): Response {
+                return new Response(404, "no user $e->name");
+            });
+
         return Pipeline::for(Request::class, 'Users')
-            ->pipe(Construct::choose($createUser, $listUsers, $getUser))
+            ->pipe(Construct::choose($createUser, $importUsers, $listUsers, $getUser, $showProfile))
             // the handlers at the edge throw nothing: no error value, and no exception, leaves the app
             ->pipeError(#[NoThrow] static function (NoneAccepted $e): Response {
                 return new Response(404, 'no such page');
