@@ -21,12 +21,17 @@ final class App
             Pipeline::for(Request::class, 'email')->pipe(new CheckEmail()),
         )->into(static fn (string $name, string $email): User => new User($name, $email));
 
+        // an error handler that is a pipeline: it starts from the error it takes
+        $answerConflict = Pipeline::for(UserAlreadyExists::class, 'Answer a conflict')
+            ->tee(new LogConflict())
+            ->pipe(new Conflict());
+
         $createUser = Pipeline::for(Request::class, 'Create a user')
             ->pipe(new Route('POST', '/users'))
             ->pipe($signUp)
             ->pipe(new SaveUser($users))
             ->pipe(new Created())
-            ->pipeError(static fn (UserAlreadyExists $e): Response => new Response(409, "$e->email is taken"))
+            ->pipeError($answerConflict)
             ->pipeError(new ReportInvalid());
 
         $getUser = Pipeline::for(Request::class, 'Get a user')
