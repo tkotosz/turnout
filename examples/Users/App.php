@@ -20,7 +20,11 @@ final class App
         $signUp = Construct::validateAll(
             Pipeline::for(Request::class, 'name')->pipe(new CheckName()),
             Pipeline::for(Request::class, 'email')->pipe(new CheckEmail()),
-        )->into(#[NoThrow] static function (string $name, string $email): User {
+            Pipeline::for(Request::class, 'password')->pipe(new CheckPassword()),
+            Pipeline::for(Request::class, 'confirm')->pipe(new CheckConfirmation()),
+            Pipeline::for(Request::class, 'terms')->pipe(new CheckTerms()),
+        )->into(#[NoThrow] static function (string $name, string $email, string $password, string $confirmed, bool $terms): User {
+            // checked, not kept: the example keeps users in memory, without passwords
             return new User($name, $email);
         });
 
