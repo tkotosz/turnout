@@ -26,7 +26,7 @@ final class App
         )->into(#[NoThrow] static function (string $name, string $email, string $password, string $confirmed, bool $terms): User {
             // checked, not kept: the example keeps users in memory, without passwords
             return new User($name, $email);
-        });
+        }, 'Make the user');
 
         // an error handler that is a pipeline: it starts from the error it takes. Logging can fail:
         // LogConflict returns that as LogUnavailable, and the conflict is answered all the same
@@ -85,11 +85,12 @@ final class App
         return Pipeline::for(Request::class, 'Users')
             ->pipe(Construct::choose($createUser, $importUsers, $listUsers, $getUser, $compareUsers))
             // the handlers at the edge throw nothing: no error value, and no exception, leaves the app
+            // closures named for people reading the flow (the viewer shows the name; unnamed, their types)
             ->pipeError(#[NoThrow] static function (NoneAccepted $e): Response {
                 return new Response(404, 'no such page');
-            })
+            }, 'No such page')
             ->pipeError(#[NoThrow] static function (BrokenPipe $e): Response {
                 return new Response(500, 'something broke');
-            });
+            }, 'Something broke');
     }
 }
