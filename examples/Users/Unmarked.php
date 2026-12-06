@@ -8,12 +8,13 @@ use Pipeline\BrokenPipe;
 use Pipeline\Pipeline;
 
 /**
- * Finding a user, its handlers not marked NoThrow: no error value leaves it,
- * but an exception may (a handler's exception leaves the run). The viewer says so.
+ * Finding a user, its handlers not marked NoThrow: each may throw, and its exception becomes a
+ * BrokenPipe like a step's; the one from the last handler is left at the edge, with nothing after
+ * it to take it. The types and the viewer say so.
  */
 final class Unmarked
 {
-    /** @return Pipeline<Request, Response, never> */
+    /** @return Pipeline<Request, Response, BrokenPipe> the last handler's own exception may still give one */
     public static function pipeline(Users $users): Pipeline
     {
         return Pipeline::for(Request::class, 'Get a user, unmarked handlers')
