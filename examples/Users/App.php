@@ -15,13 +15,19 @@ final class App
     /** @return Pipeline<Request, Response, never> */
     public static function pipeline(Users $users): Pipeline
     {
+        // every field checked, and every problem reported at once
+        $signUp = Construct::validateAll(
+            Pipeline::for(Request::class, 'name')->pipe(new CheckName()),
+            Pipeline::for(Request::class, 'email')->pipe(new CheckEmail()),
+        )->into(static fn (string $name, string $email): User => new User($name, $email));
+
         $createUser = Pipeline::for(Request::class, 'Create a user')
             ->pipe(new Route('POST', '/users'))
-            ->pipe(new ParseUser())
+            ->pipe($signUp)
             ->pipe(new SaveUser($users))
             ->pipe(new Created())
             ->pipeError(static fn (UserAlreadyExists $e): Response => new Response(409, "$e->email is taken"))
-            ->pipeError(static fn (InvalidRequest $e): Response => new Response(400, $e->why));
+            ->pipeError(new ReportInvalid());
 
         $getUser = Pipeline::for(Request::class, 'Get a user')
             ->pipe(new Route('GET', '/users/*'))
