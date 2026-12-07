@@ -9,10 +9,10 @@ use Turnout\NoThrow;
 final class CheckName
 {
     #[NoThrow]
-    public function __invoke(Request $request): string|InvalidField
+    public function __invoke(Request $request): string|Problem
     {
         $name = $request->body['name'] ?? '';
 
-        return strlen($name) >= 2 ? $name : new InvalidField('name', 'at least 2 characters');
+        return strlen($name) >= 2 ? $name : new Problem('at least 2 characters');
     }
 }
