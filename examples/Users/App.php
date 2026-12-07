@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Turnout\Examples\Users;
 
 use Turnout\BrokenPipe;
-use Turnout\Construct;
 use Turnout\NoneAccepted;
 use Turnout\NoThrow;
 use Turnout\Pipeline;
@@ -18,7 +17,7 @@ final class App
     {
         // every field checked, and every problem reported at once: the fields by name, or an
         // Invalid holding every field's problem by name
-        $signUp = Construct::validateAll([
+        $signUp = Pipeline::validateAll([
             'name' => Pipeline::for(Request::class)->pipe(new CheckName()),
             'email' => Pipeline::for(Request::class)->pipe(new CheckEmail()),
             'password' => Pipeline::for(Request::class)->pipe(new CheckPassword()),
@@ -55,7 +54,7 @@ final class App
 
         $describeAll = Pipeline::for(Request::class, 'Describe every user')
             ->pipe(new ListUsers($users))
-            ->pipe(Construct::each(Pipeline::for(User::class, 'Describe a user')->pipe(new Describe())));
+            ->pipe(Pipeline::each(Pipeline::for(User::class, 'Describe a user')->pipe(new Describe())));
 
         $listUsers = Pipeline::for(Request::class, 'List users')
             ->pipe(new Route('GET', '/users'))
@@ -67,8 +66,8 @@ final class App
         $importUsers = Pipeline::for(Request::class, 'Import users')
             ->pipe(new Route('POST', '/users/import'))
             ->pipe(new ReadRows())
-            ->pipe(Construct::validateEach(Pipeline::for(Row::class, 'Check a row')->pipe(new CheckRow())))
-            ->pipe(Construct::each(Pipeline::for(User::class, 'Save a user')->pipe(new SaveUser($users))))
+            ->pipe(Pipeline::validateEach(Pipeline::for(Row::class, 'Check a row')->pipe(new CheckRow())))
+            ->pipe(Pipeline::each(Pipeline::for(User::class, 'Save a user')->pipe(new SaveUser($users))))
             ->pipe(new Imported())
             ->pipeError($answerConflict)
             ->pipeError(new ReportInvalidRows());
@@ -76,7 +75,7 @@ final class App
         // two lookups on one request, their users by name: the first that fails stops it
         $compareUsers = Pipeline::for(Request::class, 'Compare two users')
             ->pipe(new Route('GET', '/compare/*'))
-            ->pipe(Construct::all([
+            ->pipe(Pipeline::all([
                 'first' => Pipeline::for(Request::class)->pipe(new FindCompared($users, 0)),
                 'second' => Pipeline::for(Request::class)->pipe(new FindCompared($users, 1)),
             ]))
@@ -86,7 +85,7 @@ final class App
             });
 
         return Pipeline::for(Request::class, 'Users')
-            ->pipe(Construct::choose($createUser, $importUsers, $listUsers, $getUser, $compareUsers))
+            ->pipe(Pipeline::choose($createUser, $importUsers, $listUsers, $getUser, $compareUsers))
             // the handlers at the edge throw nothing: no error value, and no exception, leaves the app
             // closures named for people reading the flow (the viewer shows the name; unnamed, their types)
             ->pipeError(#[NoThrow] static function (NoneAccepted $e): Response {
