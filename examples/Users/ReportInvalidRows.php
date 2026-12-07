@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\Invalid;
-use Pipeline\NoThrow;
+use Turnout\Invalid;
+use Turnout\NoThrow;
 
 /** Every problem of an import at once, row by row (counted from 1). */
 final class ReportInvalidRows

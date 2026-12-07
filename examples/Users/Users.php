@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
 /** Where users are kept: in memory, for the example; it can be down, as a database can. */
 final class Users

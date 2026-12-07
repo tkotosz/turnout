@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-// The router `pipeline view` runs PHP's built-in server with: the viewer's files, and the
+// The router `turnout view` runs PHP's built-in server with: the viewer's files, and the
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
 // GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run).
 
-use Pipeline\Picture\Export;
-use Pipeline\Pipeline;
-use Pipeline\Trace\Traces;
+use Turnout\Picture\Export;
+use Turnout\Pipeline;
+use Turnout\Trace\Traces;
 
-require (string) getenv('PIPELINE_AUTOLOAD');
+require (string) getenv('TURNOUT_AUTOLOAD');
 
 $path = (string) parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
 
 if (str_starts_with($path, '/api/')) {
     header('Content-Type: application/json');
     try {
-        $listed = require (string) getenv('PIPELINE_FILE');
+        $listed = require (string) getenv('TURNOUT_FILE');
         $pipelines = $listed instanceof Closure ? $listed() : $listed;
         if (!is_array($pipelines)) {
             throw new RuntimeException('the pipelines file returns an array: name => pipeline');
@@ -28,7 +28,7 @@ if (str_starts_with($path, '/api/')) {
             return true;
         }
         $name = is_string($_GET['name'] ?? null) ? $_GET['name'] : '';
-        $folder = (string) getenv('PIPELINE_TRACES');
+        $folder = (string) getenv('TURNOUT_TRACES');
         if ($path === '/api/runs') {
             echo json_encode($folder === '' ? [] : new Traces($folder)->runs($name), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 

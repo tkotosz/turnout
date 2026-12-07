@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\NoThrow;
+use Turnout\NoThrow;
 
 /**
  * Logs a sign-up with an email already taken: a dead end, the error goes on unchanged. Writing a

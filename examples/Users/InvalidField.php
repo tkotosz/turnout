@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
+use Turnout\DomainError;
+use Turnout\NoThrow;
 
 /** A field of a sign-up that is not right, and what to tell the person. */
 final readonly class InvalidField implements DomainError

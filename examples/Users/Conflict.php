@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\NoThrow;
+use Turnout\NoThrow;
 
 /** The answer to an email already taken. */
 final class Conflict

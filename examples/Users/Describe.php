@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\NoThrow;
+use Turnout\NoThrow;
 
 /** One line about a user. */
 final class Describe

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\DomainError;
-use Pipeline\NoThrow;
+use Turnout\DomainError;
+use Turnout\NoThrow;
 
 /** The conflict could not be logged: it holds the conflict, so it can still be answered. */
 final readonly class LogUnavailable implements DomainError

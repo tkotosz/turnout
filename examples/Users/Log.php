@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
 /** Where the app writes what happened: in memory, for the example; it can be down, as a real one can. */
 final class Log

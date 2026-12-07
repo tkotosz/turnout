@@ -5,9 +5,9 @@ declare(strict_types=1);
 // Writes the example application's picture: var/pictures/users.mmd (the Mermaid text) and
 // var/pictures/users.html (a page drawing it; open it in a browser).
 
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Users;
-use Pipeline\Picture\Mermaid;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Users;
+use Turnout\Picture\Mermaid;
 
 require __DIR__ . '/../vendor/autoload.php';
 

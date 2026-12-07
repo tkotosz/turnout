@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
 /** One of the two users a comparison names: `/compare/<first>/<second>`. */
 final readonly class FindCompared

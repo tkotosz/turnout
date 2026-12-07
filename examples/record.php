@@ -6,15 +6,15 @@ declare(strict_types=1);
 // viewer to replay, values included: the example's data is made up. (An application keeps values
 // only when it may: traces are files, and values can be personal data.)
 //   php examples/record.php [folder]
-//   php bin/pipeline view --pipelines examples/pipelines.php --traces var/traces
+//   php bin/turnout view --pipelines examples/pipelines.php --traces var/traces
 
-use Pipeline\Examples\Users\App;
-use Pipeline\Examples\Users\Log;
-use Pipeline\Examples\Users\Request;
-use Pipeline\Examples\Users\User;
-use Pipeline\Examples\Users\Users;
-use Pipeline\Trace\Keep;
-use Pipeline\Trace\Traces;
+use Turnout\Examples\Users\App;
+use Turnout\Examples\Users\Log;
+use Turnout\Examples\Users\Request;
+use Turnout\Examples\Users\User;
+use Turnout\Examples\Users\Users;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
 
 require __DIR__ . '/../vendor/autoload.php';
 

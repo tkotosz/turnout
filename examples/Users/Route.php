@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\NoThrow;
-use Pipeline\NotAccepted;
+use Turnout\NoThrow;
+use Turnout\NotAccepted;
 
 /** A guard: the request is for this method and path (a path ending in `*` takes the rest). */
 final readonly class Route

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
 /** Notes who was listed: a dead end on the value track, the lines go on unchanged. */
 final class Audit

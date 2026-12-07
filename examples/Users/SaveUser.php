@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
 final readonly class SaveUser
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pipeline\Examples\Users;
+namespace Turnout\Examples\Users;
 
-use Pipeline\BrokenPipe;
-use Pipeline\Construct;
-use Pipeline\NoneAccepted;
-use Pipeline\NoThrow;
-use Pipeline\Pipeline;
+use Turnout\BrokenPipe;
+use Turnout\Construct;
+use Turnout\NoneAccepted;
+use Turnout\NoThrow;
+use Turnout\Pipeline;
 
 /** The application: two routes, and every error answered. */
 final class App
