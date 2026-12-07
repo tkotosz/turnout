@@ -50,7 +50,7 @@ if ($command === 'export') {
     $exported = [];
     foreach (is_array($listed) ? $listed : [] as $name => $pipeline) {
         if ($pipeline instanceof Turnout\Pipeline) {
-            $exported[(string) $name] = Turnout\Picture\Export::of($pipeline->describe());
+            $exported[(string) $name] = Turnout\Viewer\Export::of($pipeline->describe());
         }
     }
     echo json_encode((object) $exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
