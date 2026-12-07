@@ -16,17 +16,15 @@ final class App
     /** @return Pipeline<Request, Response, never> */
     public static function pipeline(Users $users, Log $log = new Log()): Pipeline
     {
-        // every field checked, and every problem reported at once
+        // every field checked, and every problem reported at once: the fields by name, or an
+        // Invalid holding every field's problem by name
         $signUp = Construct::validateAll(
-            Pipeline::for(Request::class, 'name')->pipe(new CheckName()),
-            Pipeline::for(Request::class, 'email')->pipe(new CheckEmail()),
-            Pipeline::for(Request::class, 'password')->pipe(new CheckPassword()),
-            Pipeline::for(Request::class, 'confirm')->pipe(new CheckConfirmation()),
-            Pipeline::for(Request::class, 'terms')->pipe(new CheckTerms()),
-        )->into(#[NoThrow] static function (string $name, string $email, string $password, string $confirmed, bool $terms): User {
-            // checked, not kept: the example keeps users in memory, without passwords
-            return new User($name, $email);
-        }, 'Make the user');
+            name: Pipeline::for(Request::class)->pipe(new CheckName()),
+            email: Pipeline::for(Request::class)->pipe(new CheckEmail()),
+            password: Pipeline::for(Request::class)->pipe(new CheckPassword()),
+            confirm: Pipeline::for(Request::class)->pipe(new CheckConfirmation()),
+            terms: Pipeline::for(Request::class)->pipe(new CheckTerms()),
+        );
 
         // an error handler that is a pipeline: it starts from the error it takes. Logging can fail:
         // LogConflict returns that as LogUnavailable, and the conflict is answered all the same
@@ -38,6 +36,10 @@ final class App
         $createUser = Pipeline::for(Request::class, 'Create a user')
             ->pipe(new Route('POST', '/users'))
             ->pipe($signUp)
+            ->pipe(#[NoThrow] static function (array $fields): User {
+                // checked, not kept: the example keeps users in memory, without passwords
+                return new User($fields['name'], $fields['email']);
+            }, 'Make the user')
             ->pipe(new SaveUser($users))
             ->pipe(new Created())
             ->pipeError($answerConflict)
@@ -71,13 +73,14 @@ final class App
             ->pipeError($answerConflict)
             ->pipeError(new ReportInvalidRows());
 
-        // two lookups on one request, combined: the first that fails stops it
+        // two lookups on one request, their users by name: the first that fails stops it
         $compareUsers = Pipeline::for(Request::class, 'Compare two users')
             ->pipe(new Route('GET', '/compare/*'))
             ->pipe(Construct::all(
-                Pipeline::for(Request::class, 'the first')->pipe(new FindCompared($users, 0)),
-                Pipeline::for(Request::class, 'the second')->pipe(new FindCompared($users, 1)),
-            )->into(new Compare()))
+                first: Pipeline::for(Request::class)->pipe(new FindCompared($users, 0)),
+                second: Pipeline::for(Request::class)->pipe(new FindCompared($users, 1)),
+            ))
+            ->pipe(new Compare())
             ->pipeError(#[NoThrow] static function (UserNotFound $e): Response {
                 return new Response(404, "no user $e->name");
             });

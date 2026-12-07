@@ -9,9 +9,11 @@ use Pipeline\NoThrow;
 /** Two users side by side. */
 final class Compare
 {
+    /** @param array{first: User, second: User} $users */
     #[NoThrow]
-    public function __invoke(User $first, User $second): Response
+    public function __invoke(array $users): Response
     {
+        ['first' => $first, 'second' => $second] = $users;
         $same = self::domain($first) === self::domain($second) ? 'the same' : 'different';
 
         return new Response(200, "$first->name and $second->name: $same email domains");
