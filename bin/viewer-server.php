@@ -6,7 +6,7 @@ declare(strict_types=1);
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
 // GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run).
 
-use Turnout\Picture\Export;
+use Turnout\Viewer\Export;
 use Turnout\Pipeline;
 use Turnout\Trace\Traces;
 
