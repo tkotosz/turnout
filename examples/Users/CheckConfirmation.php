@@ -10,10 +10,10 @@ use Turnout\NoThrow;
 final class CheckConfirmation
 {
     #[NoThrow]
-    public function __invoke(Request $request): string|InvalidField
+    public function __invoke(Request $request): string|Problem
     {
         $confirmation = $request->body['confirm'] ?? '';
 
-        return $confirmation === ($request->body['password'] ?? '') ? $confirmation : new InvalidField('confirm', 'the same password, typed again');
+        return $confirmation === ($request->body['password'] ?? '') ? $confirmation : new Problem('the same password, typed again');
     }
 }
