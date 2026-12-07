@@ -49,8 +49,8 @@ if ($command === 'export') {
     $listed = $listed instanceof Closure ? $listed() : $listed;
     $exported = [];
     foreach (is_array($listed) ? $listed : [] as $name => $pipeline) {
-        if ($pipeline instanceof Turnout\Pipeline) {
-            $exported[(string) $name] = Turnout\Viewer\Export::of($pipeline->describe());
+        if ($pipeline instanceof Turnout\Pipeline\Pipeline) {
+            $exported[(string) $name] = Turnout\Pipeline\Export\PipelineExport::of($pipeline->describe());
         }
     }
     echo json_encode((object) $exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";

@@ -1,97 +1,41 @@
 # Turnout
 
-Typed two-track pipelines for PHP. A flow is written by hand as a chain of small steps: values
-travel on one track, domain errors on the other. PHPStan knows, for every pipeline, what it
-takes, the value it gives and every error it can end with, and tells you when one is left
-unhandled. A viewer draws the flows as railways, for learning them and for finding where an
-error goes.
+A web framework on Turnout's typed two-track pipelines (`turnout/pipeline`), in the making. The
+pipelines themselves (steps, handlers, constructs, PHPStan's checks, a pipeline and a run as
+JSON) are the library, `turnout/pipeline`, with its own documentation; this package builds on it.
 
-```php
-<?php
+For now it holds the tooling:
 
-declare(strict_types=1);
+- **`vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]`**:
+  serves the viewer (its build is in `dist/viewer`) on the pipelines a `pipelines.php` returns
+  (`return ['Users' => $pipeline, …];`), exported fresh on every request, and on the runs kept in
+  a folder, to replay.
+- **`vendor/bin/turnout export [--pipelines pipelines.php]`**: prints those pipelines' documents
+  (`turnout.pipeline/1`) as JSON, by name.
+- **`Turnout\Trace\Traces`**: runs a pipeline as `$pipeline($input)` does, and keeps the run's
+  trace (`turnout.trace/1`, from the library's `Recorder`) as a file, one folder per pipeline:
 
-use Turnout\DomainError;
-use Turnout\NoThrow;
-use Turnout\Pipeline;
+  ```php
+  $traces = new Traces('var/traces', Keep::Failures, values: false, most: 200);
+  $response = $traces->run('Users', $app, $request, "$request->method $route");
+  ```
 
-require 'vendor/autoload.php';
+  `Keep::Every` keeps every run, `Keep::Failures` (the default) the runs where something broke or
+  that did not end with a value; at most `most` files per pipeline, the oldest removed first. An
+  exception leaving the run is kept, then thrown on.
 
-final readonly class Order
-{
-    public function __construct(public int $quantity)
-    {
-    }
-}
-
-final readonly class Total
-{
-    #[NoThrow]
-    public function __construct(public int $cents)
-    {
-    }
-}
-
-final readonly class EmptyOrder implements DomainError
-{
-}
-
-/** @return Pipeline<Order, Total, never> every error handled: PHPStan checks it */
-function checkout(): Pipeline
-{
-    return Pipeline::for(Order::class)
-        ->pipe(#[NoThrow] static function (Order $order): Order|EmptyOrder {
-            return $order->quantity > 0 ? $order : new EmptyOrder();
-        })
-        ->pipe(#[NoThrow] static function (Order $order): Total {
-            return new Total($order->quantity * 250);
-        })
-        ->pipeError(#[NoThrow] static function (EmptyOrder $e): Total {
-            return new Total(0);
-        });
-}
-
-echo checkout()(new Order(3))->cents, ' ', checkout()(new Order(0))->cents, "\n";
-```
-
-```text
-750 0
-```
-
-## The guide
-
-- [Getting started](docs/getting-started.md): install, the PHPStan extension, a first pipeline,
-  a pipeline from any value.
-- [Concepts](docs/concepts.md): what is what. The two tracks, steps, domain errors, handlers,
-  `BrokenPipe`, a pipeline's three types.
-- [Constructs](docs/constructs.md): `tee`, nesting, a pipeline as a handler, `choose`, `each`,
-  `all`, `validateAll`, `validateEach`, and which one for which job.
-- [Exceptions](docs/exceptions.md): every exception becomes a `BrokenPipe`, except in code
-  marked `#[NoThrow]`.
-- [PHPStan](docs/phpstan.md): what the extension types and checks, its setting, its limits.
-- [The viewer](docs/viewer.md): `turnout view`, `turnout export`, and how to read a board.
-- [Runs](docs/runs.md): record runs, and replay them in the viewer.
-- [Observing runs](docs/observing.md): `Observer` and `run()`.
-- [Describing pipelines](docs/describing.md): `describe()`, the export the viewer reads.
-- [Reference](docs/reference.md): every public class and method.
-- [Where it comes from](docs/fsharp.md): railway-oriented programming, and the names it uses.
-
-A whole application is in the demo repository (`turnout/demo`): routes chosen by `choose`, a
-sign-up validated with `validateAll`, an import with `validateEach` and `each`, a comparison with
-`all`, error handlers (one of them a pipeline), and every error handled.
+The viewer is also a project of its own, started on folders of documents wherever they come from.
 
 ## Developing it
 
 ```sh
-composer install
-vendor/bin/phpunit            # runtime, the docs' code, and PHPStan on tests/Fixtures
+composer install              # the library, its types and the PHPStan packages, from beside this folder until published
+vendor/bin/phpunit            # runs kept as files, the commands run as an application runs them
 vendor/bin/phpstan analyse    # level max
 ```
 
-`tests/Fixtures` holds files PHPStan analyses in the tests: `Types` asserts the types of
-pipelines (`assertType()`), `Rules` and `Edge` hold the mistakes that must be reported. Every
-PHP block of this README and of `docs/` is run and analysed by `tests/DocsTest.php`; a text
-block right after one is what it prints.
+`dist/viewer` is the viewer's build, copied in from the viewer repository (`npm run ship` there)
+and committed: an application needs no Node.
 
 ## License
 

@@ -6,8 +6,8 @@ declare(strict_types=1);
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
 // GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run).
 
-use Turnout\Viewer\Export;
-use Turnout\Pipeline;
+use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Traces;
 
 require (string) getenv('TURNOUT_AUTOLOAD');
@@ -50,7 +50,7 @@ if (str_starts_with($path, '/api/')) {
 
             return true;
         }
-        echo json_encode(Export::of($pipeline->describe()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(PipelineExport::of($pipeline->describe()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     } catch (Throwable $e) {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);
