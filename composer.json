@@ -27,10 +27,15 @@
     ],
     "require": {
         "php": ">=8.4",
+        "psr/http-factory": "^1.1",
+        "psr/http-message": "^2.0",
+        "psr/http-server-handler": "^1.0",
+        "psr/http-server-middleware": "^1.0",
         "turnout/pipeline": "dev-main",
         "turnout/types": "dev-main"
     },
     "require-dev": {
+        "nyholm/psr7": "^1.8",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
         "turnout/phpstan-extension": "dev-main"
