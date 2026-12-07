@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http;
 
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Turnout\Http\Handler;
+use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Middleware;
 use Turnout\Http\Respond;
 use Turnout\Http\ServerError;
@@ -29,7 +29,7 @@ final class EdgeTest extends TestCase
 {
     public function testTheHandlerAnswersEveryRequestWithItsPipeline(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $respond = new Respond($factory, $factory);
         $app = Pipeline::for(ServerRequestInterface::class, 'App')
             ->pipe(static fn (ServerRequestInterface $r): ResponseInterface|NoSuchPage => $r->getUri()->getPath() === '/' ? $respond->text(200, 'welcome') : new NoSuchPage())
@@ -44,7 +44,7 @@ final class EdgeTest extends TestCase
 
     public function testTheHandlersObserverIsToldAboutEveryRun(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $observer = new class implements Observer {
             public int $started = 0;
 
@@ -74,7 +74,7 @@ final class EdgeTest extends TestCase
 
     public function testAnApplicationEndingWithoutAResponseIsRefused(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $app = Pipeline::for(ServerRequestInterface::class, 'Unanswered')
             ->pipe(static fn (ServerRequestInterface $r): NoSuchPage => new NoSuchPage());
         // @phpstan-ignore argument.type (an error left unanswered, on purpose: PHPStan refuses it, the handler too)
@@ -87,7 +87,7 @@ final class EdgeTest extends TestCase
 
     public function testTheMiddlewareAnswersWhatItTakesAndHandsOnTheRest(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $respond = new Respond($factory, $factory);
         $users = Pipeline::for(ServerRequestInterface::class, 'Users')
             ->pipe(static fn (ServerRequestInterface $r): ServerRequestInterface|NotAccepted => str_starts_with($r->getUri()->getPath(), '/users') ? $r : new NotAccepted('not /users'))
@@ -111,7 +111,7 @@ final class EdgeTest extends TestCase
 
     public function testAServerErrorAnswersABrokenPipeWithTheResponsePreparedForIt(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $respond = new Respond($factory, $factory);
         $app = Pipeline::for(ServerRequestInterface::class, 'Fragile')
             ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => throw new \RuntimeException('the database is down'))
@@ -122,7 +122,7 @@ final class EdgeTest extends TestCase
 
     public function testRespondMakesEachKindOfResponse(): void
     {
-        $factory = new Psr17Factory();
+        $factory = new HttpFactory();
         $respond = new Respond($factory, $factory);
 
         $text = $respond->text(404, 'no such page');

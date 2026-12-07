@@ -6,6 +6,12 @@
          cacheDirectory=".phpunit.cache"
          failOnWarning="true"
          failOnRisky="true">
+    <php>
+        <!-- the PSR-7 conformance tests build their URIs, streams and uploaded files with Turnout's factory -->
+        <const name="URI_FACTORY" value="Turnout\Http\Message\HttpFactory"/>
+        <const name="STREAM_FACTORY" value="Turnout\Http\Message\HttpFactory"/>
+        <const name="UPLOADED_FILE_FACTORY" value="Turnout\Http\Message\HttpFactory"/>
+    </php>
     <testsuites>
         <testsuite name="turnout">
             <directory>tests</directory>
