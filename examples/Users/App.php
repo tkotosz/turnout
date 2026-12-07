@@ -18,13 +18,13 @@ final class App
     {
         // every field checked, and every problem reported at once: the fields by name, or an
         // Invalid holding every field's problem by name
-        $signUp = Construct::validateAll(
-            name: Pipeline::for(Request::class)->pipe(new CheckName()),
-            email: Pipeline::for(Request::class)->pipe(new CheckEmail()),
-            password: Pipeline::for(Request::class)->pipe(new CheckPassword()),
-            confirm: Pipeline::for(Request::class)->pipe(new CheckConfirmation()),
-            terms: Pipeline::for(Request::class)->pipe(new CheckTerms()),
-        );
+        $signUp = Construct::validateAll([
+            'name' => Pipeline::for(Request::class)->pipe(new CheckName()),
+            'email' => Pipeline::for(Request::class)->pipe(new CheckEmail()),
+            'password' => Pipeline::for(Request::class)->pipe(new CheckPassword()),
+            'confirm' => Pipeline::for(Request::class)->pipe(new CheckConfirmation()),
+            'terms' => Pipeline::for(Request::class)->pipe(new CheckTerms()),
+        ]);
 
         // an error handler that is a pipeline: it starts from the error it takes. Logging can fail:
         // LogConflict returns that as LogUnavailable, and the conflict is answered all the same
@@ -76,10 +76,10 @@ final class App
         // two lookups on one request, their users by name: the first that fails stops it
         $compareUsers = Pipeline::for(Request::class, 'Compare two users')
             ->pipe(new Route('GET', '/compare/*'))
-            ->pipe(Construct::all(
-                first: Pipeline::for(Request::class)->pipe(new FindCompared($users, 0)),
-                second: Pipeline::for(Request::class)->pipe(new FindCompared($users, 1)),
-            ))
+            ->pipe(Construct::all([
+                'first' => Pipeline::for(Request::class)->pipe(new FindCompared($users, 0)),
+                'second' => Pipeline::for(Request::class)->pipe(new FindCompared($users, 1)),
+            ]))
             ->pipe(new Compare())
             ->pipeError(#[NoThrow] static function (UserNotFound $e): Response {
                 return new Response(404, "no user $e->name");
