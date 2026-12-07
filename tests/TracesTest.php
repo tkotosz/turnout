@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Turnout\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\NoThrow;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
+
+/** Runs kept as files: every run or only failures, at most so many, read back by their pipeline. */
+final class TracesTest extends TestCase
+{
+    private string $folder;
+
+    protected function setUp(): void
+    {
+        $this->folder = sys_get_temp_dir() . '/turnout-traces-' . bin2hex(random_bytes(4));
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob("$this->folder/*/*.json") ?: [] as $file) {
+            unlink($file);
+        }
+        foreach (glob("$this->folder/*") ?: [] as $folder) {
+            rmdir($folder);
+        }
+        if (is_dir($this->folder)) {
+            rmdir($this->folder);
+        }
+    }
+
+    public function testARunIsKeptAsTheRecordersDocument(): void
+    {
+        $traces = new Traces($this->folder, Keep::Every);
+        $check = self::check();
+
+        self::assertSame('word', $traces->run('Check', $check, new Word('word'), 'a word'));
+
+        $runs = $traces->runs('Check');
+        self::assertCount(1, $runs);
+        self::assertSame([PipelineExport::of($check->describe())['version'], 'a word', 'value', false], [$runs[0]['version'], $runs[0]['label'], $runs[0]['outcome'], $runs[0]['failed']]);
+        $trace = $traces->trace('Check', $runs[0]['id']);
+        self::assertSame(['turnout.trace/1', 'Check'], [$trace['format'] ?? null, $trace['pipeline'] ?? null]);
+    }
+
+    public function testFailuresOnlyKeepsTheRunsWhereSomethingBroke(): void
+    {
+        $traces = new Traces($this->folder, Keep::Failures);
+        $check = self::check();
+
+        $traces->run('Check', $check, new Word('word'));
+        $traces->run('Check', $check, new Word('extraordinarily'));   // a word too long, answered: the flow working
+        $traces->run('Check', $check, new Word(''), 'an empty word');   // a step threw: something broke
+
+        $runs = $traces->runs('Check');
+        self::assertCount(1, $runs);
+        self::assertSame(['an empty word', true], [$runs[0]['label'], $runs[0]['failed']]);
+    }
+
+    public function testEveryRunIsKeptUpToTheMostOldestRemovedFirst(): void
+    {
+        $traces = new Traces($this->folder, Keep::Every, most: 2);
+        foreach (['one', 'two', 'three'] as $word) {
+            $traces->run('Check', self::check(), new Word($word), $word);
+        }
+
+        $runs = $traces->runs('Check');
+        self::assertSame(['three', 'two'], array_column($runs, 'label'), 'newest first');
+    }
+
+    public function testAnExceptionLeavingTheRunIsKeptThenThrownOn(): void
+    {
+        $exception = new \LogicException('the claim was wrong');
+        $pipeline = Pipeline::for(Word::class, 'Wrong claim')
+            // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
+            ->pipe(#[NoThrow] static fn (Word $w): string => throw $exception)
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+        $traces = new Traces($this->folder, Keep::Failures);
+
+        try {
+            $traces->run('Wrong claim', $pipeline, new Word('x'));
+            self::fail('thrown on');
+        } catch (\LogicException $thrown) {
+            self::assertSame($exception, $thrown);
+        }
+        self::assertSame(['thrown', 'LogicException'], [$traces->runs('Wrong claim')[0]['outcome'] ?? null, $traces->runs('Wrong claim')[0]['result']['type'] ?? null]);
+    }
+
+    public function testAnIdOutsideTheFolderIsRefused(): void
+    {
+        self::assertNull(new Traces($this->folder)->trace('Check', '../../etc/passwd'));
+    }
+
+    /** @return Pipeline<Word, string, never> */
+    private static function check(): Pipeline
+    {
+        return Pipeline::for(Word::class, 'Check')
+            ->pipe(static fn (Word $w): string|Long => match (true) {
+                $w->value === '' => throw new \RuntimeException('empty'),
+                strlen($w->value) > 10 => new Long(),
+                default => $w->value,
+            })
+            ->pipeError(static fn (Long $e): string => 'too long')
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+    }
+}

@@ -1,9 +1,13 @@
 {
     "name": "turnout/turnout",
-    "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
+    "description": "A web framework on Turnout's typed two-track pipelines, in the making: for now the tooling (a viewer of pipelines and their runs, runs kept as files)",
     "type": "library",
     "license": "MIT",
     "repositories": [
+        {
+            "type": "path",
+            "url": "../pipeline"
+        },
         {
             "type": "path",
             "url": "../types"
@@ -23,6 +27,7 @@
     ],
     "require": {
         "php": ">=8.4",
+        "turnout/pipeline": "dev-main",
         "turnout/types": "dev-main"
     },
     "require-dev": {

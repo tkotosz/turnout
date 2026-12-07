@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Turnout\Trace;
 
-use Turnout\DomainError;
-use Turnout\Pipeline;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Trace\Recorder;
 
 /**
- * Runs pipelines recording each run, and keeps the traces as JSON files in a folder, one folder
- * per pipeline: every run, or only failures; at most a number of files per pipeline, the oldest
- * removed first. The viewer replays them (`turnout view --traces <folder>`).
+ * Runs pipelines recording each run with the library's Recorder, and keeps the traces (its
+ * `turnout.trace/1` documents) as JSON files in a folder, one folder per pipeline: every run, or
+ * only failures; at most a number of files per pipeline, the oldest removed first. The viewer
+ * replays them (`turnout view --traces <folder>`, or the viewer started on the folder).
  *
- * @phpstan-import-type Event from Recorder
- * @phpstan-type Trace array{id: string, pipeline: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, input: array<string, mixed>, result: array<string, mixed>, events: list<Event>}
- * @phpstan-type Run array{id: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
+ * @phpstan-import-type Trace from Recorder
+ * @phpstan-type Run array{id: string, version: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
  */
 final readonly class Traces
 {
@@ -44,10 +45,10 @@ final readonly class Traces
         try {
             $result = $pipeline->run($input, $recorder);
         } catch (\Throwable $exception) {
-            $this->keep($name, $label, $recorder, $input, 'thrown', $exception);
+            $this->keep($name, $recorder->thrown($input, $exception, $label));
             throw $exception;
         }
-        $this->keep($name, $label, $recorder, $input, $result instanceof DomainError ? 'error' : 'value', $result);
+        $this->keep($name, $recorder->trace($input, $result, $label));
 
         return $result;
     }
@@ -65,7 +66,7 @@ final readonly class Traces
         foreach ($files as $file) {
             $trace = self::read($file);
             if ($trace !== null) {
-                $runs[] = ['id' => $trace['id'], 'label' => $trace['label'] ?? null, 'at' => $trace['at'], 'ms' => $trace['ms'], 'outcome' => $trace['outcome'], 'failed' => $trace['failed'], 'result' => $trace['result']];
+                $runs[] = ['id' => $trace['id'], 'version' => $trace['version'], 'label' => $trace['label'] ?? null, 'at' => $trace['at'], 'ms' => $trace['ms'], 'outcome' => $trace['outcome'], 'failed' => $trace['failed'], 'result' => $trace['result']];
             }
         }
 
@@ -86,35 +87,17 @@ final readonly class Traces
         return self::read($this->folderOf($name) . "/$id.json");
     }
 
-    /** @param 'value'|'error'|'thrown' $outcome */
-    private function keep(string $name, ?string $label, Recorder $recorder, mixed $input, string $outcome, mixed $result): void
+    /** @param Trace $trace */
+    private function keep(string $name, array $trace): void
     {
-        $events = $recorder->events();
-        // something broke (a step threw), or the run did not end with a value; a domain error handled
-        // on the way is the flow working (a route not taken, a 404 answered)
-        $failed = $outcome !== 'value' || array_any($events, static fn (array $e): bool => $e['event'] === 'failed' || ($e['value']['broken'] ?? false) === true);
-        if ($this->keep === Keep::Failures && !$failed) {
+        if ($this->keep === Keep::Failures && !$trace['failed']) {
             return;
         }
         $folder = $this->folderOf($name);
         if (!is_dir($folder) && !mkdir($folder, 0o777, true) && !is_dir($folder)) {
             return;
         }
-        $now = new \DateTimeImmutable();
-        $id = $now->format('Ymd-His-u') . '-' . bin2hex(random_bytes(2));
-        $trace = [
-            'id' => $id,
-            'pipeline' => $name,
-            'label' => $label,
-            'at' => $now->format(\DATE_ATOM),
-            'ms' => $recorder->elapsed(),
-            'outcome' => $outcome,
-            'failed' => $failed,
-            'input' => Summary::of($input, $this->values),
-            'result' => Summary::of($result, $this->values),
-            'events' => $events,
-        ];
-        file_put_contents("$folder/$id.json", json_encode($trace, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));
+        file_put_contents("$folder/{$trace['id']}.json", json_encode($trace, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));
         $this->prune($folder);
     }
 
