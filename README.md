@@ -4,7 +4,35 @@ A web framework on Turnout's typed two-track pipelines (`turnout/pipeline`), in 
 pipelines themselves (steps, handlers, constructs, PHPStan's checks, a pipeline and a run as
 JSON) are the library, `turnout/pipeline`, with its own documentation; this package builds on it.
 
-For now it holds the tooling:
+## The HTTP edge
+
+An application is one pipeline from a PSR-7 request to a response, with every error answered on
+the way; any PSR-7 implementation and any server speaking PSR-15 run it:
+
+```php
+$respond = new Respond($factory, $factory);   // the application's PSR-17 factories
+
+$app = Pipeline::for(ServerRequestInterface::class, 'App')
+    ->pipe(new FindPage())                                        // ResponseInterface|NoSuchPage
+    ->pipeError(static fn (NoSuchPage $e): ResponseInterface => $respond->text(404, 'no such page'))
+    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
+
+Emitter::emit(new Handler($app)->handle($request));               // a front controller
+```
+
+- **`Handler`** (`RequestHandlerInterface`) runs `Pipeline<ServerRequestInterface,
+  ResponseInterface, never>`: PHPStan refuses an application with an error left unanswered. An
+  observer may be given, told about every stage of every request.
+- **`Middleware`** (`MiddlewareInterface`) mounts a pipeline in an existing PSR-15 stack, one route
+  at a time: it answers what it takes, and hands on what it gives `NotAccepted` for.
+- **`Respond`**: responses from PSR-17 factories: `text()`, `html()`, `json()`, `empty()`,
+  `redirect()`.
+- **`ServerError`**: the last handler, answering a `BrokenPipe` with a response prepared in
+  advance. It calls nothing, so PHPStan can tell it throws nothing, and the application ends with
+  no error left (making a response with a factory is not code that says it throws nothing).
+- **`Emitter`**: sends a response from a front controller: status, headers, body in chunks.
+
+## The tooling
 
 - **`vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]`**:
   serves the viewer (its build is in `dist/viewer`) on the pipelines a `pipelines.php` returns
@@ -30,7 +58,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library, its types and the PHPStan packages, from beside this folder until published
-vendor/bin/phpunit            # runs kept as files, the commands run as an application runs them
+vendor/bin/phpunit            # the HTTP edge, runs kept as files, the commands run as an application runs them
 vendor/bin/phpstan analyse    # level max
 ```
 
