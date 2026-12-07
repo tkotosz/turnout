@@ -32,6 +32,22 @@ Emitter::emit(new Handler($app)->handle($request));               // a front con
   no error left (making a response with a factory is not code that says it throws nothing).
 - **`Emitter`**: sends a response from a front controller: status, headers, body in chunks.
 
+## HTTP messages
+
+`Turnout\Http\Message\` is a PSR-7 and PSR-17 implementation of its own (the framework works with
+any other too): `Request`, `ServerRequest`, `Response`, `Stream`, `Uri`, `UploadedFile`, and
+`HttpFactory`, every PSR-17 factory in one. `HttpFactory::fromGlobals()` reads the request PHP
+received (method, URI, headers, protocol, cookies, query, a form posted, files uploaded in the
+shape of the form, the body to read), for a front controller:
+
+```php
+$factory = new HttpFactory();
+$respond = new Respond($factory, $factory);
+Emitter::emit(new Handler(App::pipeline($respond))->handle(HttpFactory::fromGlobals()));
+```
+
+The PSR-7 conformance tests (`php-http/psr7-integration-tests`) run on it with the others.
+
 ## The tooling
 
 - **`vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]`**:
@@ -58,7 +74,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library, its types and the PHPStan packages, from beside this folder until published
-vendor/bin/phpunit            # the HTTP edge, runs kept as files, the commands run as an application runs them
+vendor/bin/phpunit            # the HTTP edge and messages (PSR-7 conformance too), runs kept as files, the commands
 vendor/bin/phpstan analyse    # level max
 ```
 
