@@ -6,3 +6,5 @@
 /composer.lock     export-ignore
 /phpstan.dist.neon export-ignore
 /phpunit.xml.dist  export-ignore
+/docs              export-ignore
+/.readthedocs.yaml export-ignore
