@@ -19,7 +19,7 @@ final readonly class SayHello
     }
 
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
-    public function pipeline(): Pipeline
+    public function __invoke(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Say hello')
             ->pipe(Route::get('/hello/{name}'))

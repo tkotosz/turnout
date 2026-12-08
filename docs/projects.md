@@ -81,7 +81,7 @@ final readonly class Api implements Application
     {
         return Pipeline::for(ServerRequestInterface::class, 'My API')
             ->pipe(Pipeline::choose(
-                $this->sayHello->pipeline(),
+                $this->sayHello,
             ))
             ->pipeError(new NoSuchRoute())
             ->pipeError(new ServerError());
@@ -97,9 +97,10 @@ application with an error unanswered. Two answers come with the framework:
 
 ## A route
 
-A route has the application's shape: what it needs comes in through its constructor, and
-`pipeline()` returns its flow. A flow several routes share (answering a conflict, say) is a class
-of the same shape.
+A route is a class that makes its pipeline: what it needs comes in through its constructor, and
+`__invoke()` returns its flow. `choose` takes it as it is, and calls it once when the application
+is built. A flow several routes share (answering a conflict, say) is a class of the same shape;
+where a step goes (`pipeError`, `pipe`), it is called: `->pipeError(($this->answerConflict)())`.
 
 ```{code-block} php
 :caption: src/Hello/SayHello.php
@@ -125,7 +126,7 @@ final readonly class SayHello
     }
 
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
-    public function pipeline(): Pipeline
+    public function __invoke(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Say hello')
             ->pipe(Route::get('/hello/{name}'))
