@@ -168,8 +168,9 @@ return [
     // the application the kernel runs
     Application::class => Api::class,
 
-    // each failed request's run kept, to replay in the viewer (vendor/bin/turnout view)
-    Traces::class => static fn (): Traces => new Traces(dirname(__DIR__) . '/var/traces', Keep::Failures),
+    // every request's run kept, to replay in the viewer (vendor/bin/turnout view): its values left
+    // out, 200 at most, the oldest removed first; Keep::Failures keeps the runs where something broke
+    Traces::class => static fn (): Traces => new Traces(dirname(__DIR__) . '/var/traces', Keep::Every),
 ];
 ```
 
