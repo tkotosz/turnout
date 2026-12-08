@@ -96,6 +96,30 @@ final class TracesTest extends TestCase
         self::assertSame(['thrown', 'LogicException'], [$traces->runs('Wrong claim')[0]['outcome'] ?? null, $traces->runs('Wrong claim')[0]['result']['type'] ?? null]);
     }
 
+    public function testThePipelinesDocumentIsKeptOncePerVersionItRanOn(): void
+    {
+        $traces = new Traces($this->folder, Keep::Every);
+        $check = self::check();
+        $longer = $check->pipe(static fn (string $s): string => strtoupper($s));
+
+        $traces->run('Check', $check, new Word('one'));
+        $traces->run('Check', $check, new Word('two'));
+        $traces->run('Check', $longer, new Word('three'));
+
+        $documents = glob("$this->folder/_pipelines/*.json") ?: [];
+        $versions = [PipelineExport::of($check->describe())['version'], PipelineExport::of($longer->describe())['version']];
+        sort($versions);
+        self::assertSame(array_map(static fn (string $v): string => "check-$v.json", $versions), array_map(basename(...), $documents));
+        self::assertCount(3, $traces->runs('Check'), 'the documents are not runs');
+    }
+
+    public function testNoDocumentForARunNotKept(): void
+    {
+        new Traces($this->folder, Keep::Failures)->run('Check', self::check(), new Word('fine'));
+
+        self::assertSame([], glob("$this->folder/_pipelines/*.json") ?: []);
+    }
+
     public function testAnIdOutsideTheFolderIsRefused(): void
     {
         self::assertNull(new Traces($this->folder)->trace('Check', '../../etc/passwd'));

@@ -8,9 +8,12 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Turnout\Http\Routing\RouteLabel;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Trace\Observers;
+use Turnout\Trace\Traces;
 
 /**
  * A pipeline mounted in a PSR-15 middleware stack (an existing application, one route at a time):
@@ -22,17 +25,36 @@ final readonly class Middleware implements MiddlewareInterface
     /**
      * @param Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted> $app
      * @param Observer|null $observer told about every stage of every request's run
+     * @param Traces|null $traces keeps the run of each request it answers (every one, or the
+     *                            failures), labeled with the route it took; a request it hands on
+     *                            is not its own: not kept
      */
     public function __construct(
         private Pipeline $app,
         private ?Observer $observer = null,
+        private ?Traces $traces = null,
     ) {
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $answer = $this->app->run($request, $this->observer);
+        $answer = $this->traces === null ? $this->app->run($request, $this->observer) : $this->traced($this->traces, $request);
 
         return $answer instanceof NotAccepted ? $handler->handle($request) : $answer;
+    }
+
+    /** @return ResponseInterface|NotAccepted */
+    private function traced(Traces $traces, ServerRequestInterface $request): ResponseInterface|NotAccepted
+    {
+        $route = new RouteLabel();
+
+        return $traces->run(
+            $this->app->describe()->name,
+            $this->app,
+            $request,
+            label: static fn (): string => $route->of($request),
+            observer: $this->observer === null ? $route : new Observers($route, $this->observer),
+            keepIf: static fn (ResponseInterface|NotAccepted $answer): bool => !$answer instanceof NotAccepted,
+        );
     }
 }

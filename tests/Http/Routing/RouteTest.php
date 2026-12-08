@@ -13,6 +13,7 @@ use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
 use Turnout\Http\ServerError;
+use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\NoThrow;
@@ -54,6 +55,13 @@ final class RouteTest extends TestCase
             ['GET /', 'POST /', 'PUT /', 'PATCH /', 'DELETE /'],
             [(string) Route::get('/'), (string) Route::post('/'), (string) Route::put('/'), (string) Route::patch('/'), (string) Route::delete('/')],
         );
+    }
+
+    public function testOnTheBoardARouteIsTitledByItsMethodAndPattern(): void
+    {
+        $document = PipelineExport::of(Pipeline::for(ServerRequestInterface::class, 'Show')->pipe(Route::get('/users/{name}'))->describe());
+
+        self::assertSame('GET /users/{name}', $document['stages'][0]['title'] ?? null);
     }
 
     public function testAMethodThatIsNotOneIsRefused(): void

@@ -26,7 +26,8 @@ Emitter::emit(new Handler($app)->handle($request));               // a front con
   request's run (every one, or the failures: `new Handler($app, traces: new Traces('var/traces'))`),
   labeled with the route it took (`GET /users/{name}`, or `GET (no route)`), never its path.
 - **`Middleware`** (`MiddlewareInterface`) mounts a pipeline in an existing PSR-15 stack, one route
-  at a time: it answers what it takes, and hands on what it gives `NotAccepted` for.
+  at a time: it answers what it takes, and hands on what it gives `NotAccepted` for. With
+  `Traces`, it keeps the runs of the requests it answers; one it hands on is not its own.
 - **`Respond`**: responses from PSR-17 factories: `text()`, `html()`, `json()`, `empty()`,
   `redirect()`, and `problem()`: problem details as RFC 9457 has them (`application/problem+json`;
   `type`, `title`, `status`, `detail`, `instance`, and members of the application's own). What
@@ -70,8 +71,8 @@ $app = Pipeline::for(ServerRequestInterface::class, 'App')
   `Route::get('/users/{name}/orders/{id:int}')` is a `Route<array{name: non-empty-string, id:
   int}>`, a step taking `Matched<array{id: string}>` after it is refused, and a pattern that is not
   one is reported where it is written.
-- On the board, a route is a step named `Route`; name it as the route
-  (`->pipe(Route::get('/users'), 'GET /users')`) to read it there.
+- On the board, a route is titled by its method and pattern (`GET /users/{name}`): an object step
+  given no name is titled by its `__toString()`.
 
 ## HTTP messages
 
@@ -107,7 +108,9 @@ The PSR-7 conformance tests (`php-http/psr7-integration-tests`) run on it with t
 
   `Keep::Every` keeps every run, `Keep::Failures` (the default) the runs where something broke or
   that did not end with a value; at most `most` files per pipeline, the oldest removed first. An
-  exception leaving the run is kept, then thrown on. A label may also be a function, asked once
+  exception leaving the run is kept, then thrown on. Beside the runs, in `_pipelines/`, it writes
+  the document of each version of a pipeline a kept run ran on, once: started on the folder, the
+  viewer replays every run on the board it ran on. A label may also be a function, asked once
   the run has ended, and an observer may be told about the run beside the recorder (`Handler`
   uses both, with `Routing\RouteLabel`). `Observers` tells several observers about a run as one.
 
