@@ -6,7 +6,7 @@ namespace Turnout\Http\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Pipeline\Description\StepDescription;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Observer;
 
 /**

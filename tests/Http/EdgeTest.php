@@ -16,7 +16,7 @@ use Turnout\Http\ServerError;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 

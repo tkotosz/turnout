@@ -7,7 +7,7 @@ namespace Turnout\Tests;
 use PHPUnit\Framework\TestCase;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
