@@ -39,6 +39,7 @@
     ],
     "require": {
         "php": ">=8.4",
+        "cuyz/valinor": "^2.8",
         "php-http/discovery": "^1.21",
         "psr/container": "^2.0",
         "psr/http-factory": "^1.1",

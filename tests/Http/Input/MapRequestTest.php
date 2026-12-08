@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Turnout\Tests\Http\Input;
+
+use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Input\Fields;
+use Turnout\Http\Input\InvalidInput;
+use Turnout\Http\Input\MapRequest;
+use Turnout\Http\Input\UnreadableBody;
+use Turnout\Http\Routing\Matched;
+
+/** A request is read into an object: route, query and body by name, each checked against its type. */
+final class MapRequestTest extends TestCase
+{
+    public function testTheRouteTheQueryAndAJsonBodyAreMappedOntoTheConstructor(): void
+    {
+        $request = self::json('{"email": "ada@example.com", "password": "s3cret", "age": 36, "rows": [{"name": "tea", "quantity": 2}], "extra": true}', '?notify=1');
+
+        $signUp = MapRequest::to(SignUp::class)(new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7]));
+
+        self::assertEquals(new SignUp(7, 'ada@example.com', 's3cret', 36, [new Row('tea', 2)], true), $signUp);
+    }
+
+    public function testAFormIsMappedWithItsTextReadAsTheTypesAsk(): void
+    {
+        $request = self::request('team=3&email=ada%40example.com&password=x&age=36&rows%5B0%5D%5Bname%5D=tea', 'application/x-www-form-urlencoded');
+
+        self::assertEquals(new SignUp(3, 'ada@example.com', 'x', 36, [new Row('tea')]), MapRequest::to(SignUp::class)($request));
+    }
+
+    public function testABodyTheServerParsedIsMapped(): void
+    {
+        $request = self::request('', '')->withParsedBody(['team' => '3', 'email' => 'a@b', 'password' => 'x', 'age' => '20']);
+
+        self::assertEquals(new SignUp(3, 'a@b', 'x', 20), MapRequest::to(SignUp::class)($request));
+    }
+
+    public function testEveryProblemIsListedByThePathOfItsFieldWithoutTheValueSent(): void
+    {
+        $request = self::json('{"email": "", "password": 12345, "age": 200, "rows": [{"name": "tea"}, {"name": "", "quantity": 0}]}');
+
+        $invalid = MapRequest::to(SignUp::class)(new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7]));
+
+        self::assertInstanceOf(InvalidInput::class, $invalid);
+        self::assertSame(['email', 'password', 'age', 'rows.1.name', 'rows.1.quantity'], array_keys($invalid->errors));
+        self::assertSame('The value sent is not a valid non-empty string.', $invalid->errors['email']);
+        self::assertStringNotContainsString('12345', implode(' ', $invalid->errors));
+    }
+
+    public function testAMissingFieldIsSaidToBeMissing(): void
+    {
+        $invalid = MapRequest::to(SignUp::class)(self::json('{"team": 1, "email": "a@b", "age": 3}'));
+
+        self::assertInstanceOf(InvalidInput::class, $invalid);
+        self::assertSame(['password' => 'Value *missing* is not a valid string.'], $invalid->errors);
+    }
+
+    public function testAFieldSentInTwoPlacesIsAProblem(): void
+    {
+        $invalid = MapRequest::to(SignUp::class)(new Matched(self::json('{"team": 9, "email": "a@b", "password": "x", "age": 3}'), 'r', ['team' => 7]));
+
+        self::assertInstanceOf(InvalidInput::class, $invalid);
+        self::assertSame(['team'], array_keys($invalid->errors));
+    }
+
+    public function testABodyThatCannotBeReadIsUnreadable(): void
+    {
+        $map = MapRequest::to(SignUp::class);
+        $reasons = [];
+        foreach ([self::json('{"email": '), self::json('[1, 2]'), self::json('"text"'), self::request('<xml/>', 'application/xml'), self::request('hello', '')] as $request) {
+            $unreadable = $map($request);
+            self::assertInstanceOf(UnreadableBody::class, $unreadable);
+            $reasons[] = $unreadable->reason;
+        }
+
+        self::assertSame([
+            'the body is not JSON: Syntax error',
+            'the body is JSON, but not an object',
+            'the body is JSON, but not an object',
+            'a body of type application/xml: send JSON (application/json) or a form',
+            'a body with no Content-Type: send JSON (application/json) or a form',
+        ], $reasons);
+    }
+
+    public function testABodyTooLongIsUnreadable(): void
+    {
+        $unreadable = MapRequest::to(SignUp::class)(self::json('"' . str_repeat('a', Fields::MOST) . '"'));
+
+        self::assertInstanceOf(UnreadableBody::class, $unreadable);
+        self::assertSame('the body is longer than 1048576 bytes', $unreadable->reason);
+    }
+
+    public function testAJsonTypeWithAParameterOrASuffixIsJson(): void
+    {
+        $body = '{"team": 1, "email": "a@b", "password": "x", "age": 3}';
+
+        self::assertInstanceOf(SignUp::class, MapRequest::to(SignUp::class)(self::request($body, 'application/json; charset=utf-8')));
+        self::assertInstanceOf(SignUp::class, MapRequest::to(SignUp::class)(self::request($body, 'application/vnd.api+json')));
+    }
+
+    public function testItSaysWhatItGivesAndHasATitle(): void
+    {
+        $map = MapRequest::to(SignUp::class);
+
+        self::assertSame(SignUp::class . '|' . InvalidInput::class . '|' . UnreadableBody::class, $map->outputType());
+        self::assertSame('Read SignUp', (string) $map);
+    }
+
+    private static function json(string $body, string $query = ''): ServerRequestInterface
+    {
+        return self::request($body, 'application/json', $query);
+    }
+
+    private static function request(string $body, string $type, string $query = ''): ServerRequestInterface
+    {
+        $factory = new Psr17Factory();
+        $request = $factory->createServerRequest('POST', '/teams/7/users' . $query)->withBody($factory->createStream($body));
+        parse_str(ltrim($query, '?'), $params);
+
+        return ($type === '' ? $request : $request->withHeader('Content-Type', $type))->withQueryParams($params);
+    }
+}
