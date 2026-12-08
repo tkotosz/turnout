@@ -39,7 +39,7 @@ use Turnout\Pipeline\Pipeline;
 require 'vendor/autoload.php';
 
 $factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 // the application there already: answers everything else
 $existing = new class ($respond) implements RequestHandlerInterface {
@@ -72,15 +72,17 @@ foreach (['/orders/7', '/about'] as $path) {
 
 ## A front controller
 
-A front controller reads the request PHP received into a PSR-7 server request (with Nyholm's,
-`nyholm/psr7-server`'s `ServerRequestCreator`; Guzzle's `ServerRequest::fromGlobals()`; Laminas
-Diactoros' `ServerRequestFactory::fromGlobals()`), has the `Handler` answer it, and sends the
-response with `Emitter::emit()`: its status, its headers, its body in chunks. See
+`Server::serve($app)` is a front controller in one call: the request PHP received (its method,
+URI, headers, query, form, cookies, files and body), answered by a `Handler`, the response sent by
+`Emitter::emit()` (its status, its headers, its body in chunks). It takes `Traces` and an observer
+as `Handler` does, and a request read some other way (`request:`). See
 [Getting started](getting-started.md#on-the-web).
 
 ## The messages
 
 The framework uses only the PSR-7 and PSR-17 interfaces: the application installs the
-implementation it likes, and gives its factories to `Respond`. The examples here use Nyholm's
-(`nyholm/psr7`, one `Psr17Factory` for every factory); Guzzle's (`guzzlehttp/psr7`) and Laminas
-Diactoros work the same.
+implementation it likes (`nyholm/psr7`, `guzzlehttp/psr7`, Laminas Diactoros, …), and
+`php-http/discovery` finds it, for `Server::serve()` reading the request and for `new Respond()`.
+Given factories are used instead: `new Respond($responseFactory, $streamFactory)`, and
+`Server::serve($app, request: …)` with a request made any way. The examples here make their
+requests with Nyholm's `Psr17Factory`.

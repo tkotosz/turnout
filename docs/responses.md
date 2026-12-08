@@ -1,20 +1,19 @@
 # Responses
 
-`Respond` makes the responses the steps and handlers answer with, from the PSR-17 factories the
-application uses (Nyholm's `Psr17Factory` here, or any other):
+`Respond` makes the responses the steps and handlers answer with, with the PSR-7 implementation
+installed (found by `php-http/discovery`), or the PSR-17 factories given
+(`new Respond($responseFactory, $streamFactory)`):
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Turnout\Http\Respond;
 
 require 'vendor/autoload.php';
 
-$factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $responses = [
     $respond->text(200, 'plain text'),
@@ -57,13 +56,11 @@ happened to (a URI), and members of the application's own:
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Turnout\Http\Respond;
 
 require 'vendor/autoload.php';
 
-$factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 echo $respond->problem(
     422,
@@ -108,7 +105,7 @@ use Turnout\Pipeline\Pipeline;
 require 'vendor/autoload.php';
 
 $factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Fragile')
     ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => throw new \RuntimeException('the database is down'))
