@@ -24,7 +24,7 @@ use Turnout\Pipeline\Pipeline;
 require 'vendor/autoload.php';
 
 $factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
     ->pipe(Pipeline::choose(
@@ -50,13 +50,12 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 
 ```sh
 composer require turnout/turnout
-composer require nyholm/psr7 nyholm/psr7-server             # a PSR-7/17 implementation: this one, or any other
+composer require nyholm/psr7                        # a PSR-7/17 implementation: this one, or any other
 composer require --dev turnout/phpstan-extension   # Turnout's PHPStan support: errors left, routes' parameters
 ```
 
-The framework uses only the PSR-7/17 interfaces: the examples use Nyholm's implementation
-(`nyholm/psr7`, and `nyholm/psr7-server` for the request PHP received); Guzzle's
-(`guzzlehttp/psr7`) or Laminas Diactoros work the same.
+The framework uses only the PSR-7/17 interfaces, and finds the implementation installed
+(`php-http/discovery`): Nyholm's (`nyholm/psr7`), Guzzle's (`guzzlehttp/psr7`), Laminas Diactoros.
 
 The documentation, in `docs/`:
 

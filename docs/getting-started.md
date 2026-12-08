@@ -107,7 +107,7 @@ final readonly class ReadUser
 }
 
 $factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 $users = new Users();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Users')
@@ -169,7 +169,6 @@ Take a handler away and PHPStan says which error is left:
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
@@ -181,8 +180,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
     ->pipe(Pipeline::choose(
@@ -198,8 +196,8 @@ $handler = new Handler($app);
 
 ## On the web
 
-A front controller makes the server request PHP received (here with `nyholm/psr7-server`'s
-`ServerRequestCreator`), has the `Handler` answer it, and sends the response (`Emitter`):
+The front controller hands the application to `Server::serve()`: it reads the request PHP
+received, has the application answer it (a `Handler`), and sends the response (the `Emitter`):
 
 ```php
 <?php
@@ -207,22 +205,18 @@ A front controller makes the server request PHP received (here with `nyholm/psr7
 declare(strict_types=1);
 
 // public/index.php
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Nyholm\Psr7Server\ServerRequestCreator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Emitter;
-use Turnout\Http\Handler;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Route;
+use Turnout\Http\Server;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Site')
     ->pipe(Pipeline::choose(
@@ -233,16 +227,17 @@ $app = Pipeline::for(ServerRequestInterface::class, 'Site')
     ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->html(404, '<h1>Not found</h1>'))
     ->pipeError(new ServerError($respond->html(500, '<h1>Something broke</h1>')));
 
-$request = new ServerRequestCreator($factory, $factory, $factory, $factory)->fromGlobals();
-Emitter::emit(new Handler($app)->handle($request));
+Server::serve($app);
 ```
 
 ```sh
 php -S 127.0.0.1:8080 -t public
 ```
 
-The application is built once per request here. A long-running worker (FrankenPHP's worker
-mode, RoadRunner) builds it once, and has the same `Handler` answer every request.
+The request and the responses are made with the PSR-7 implementation installed, found by
+`php-http/discovery`; see [PSR-15, PSR-7 and PSR-17](psr-15.md#the-messages) for giving factories
+explicitly. The application is built once per request here. A long-running worker (FrankenPHP's
+worker mode, RoadRunner) builds it once, and has the same `Handler` answer every request.
 
 ## Testing it
 

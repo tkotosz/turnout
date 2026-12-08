@@ -31,7 +31,7 @@ use Turnout\Trace\Traces;
 require 'vendor/autoload.php';
 
 $factory = new Psr17Factory();
-$respond = new Respond($factory, $factory);
+$respond = new Respond();
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
     ->pipe(Pipeline::choose(

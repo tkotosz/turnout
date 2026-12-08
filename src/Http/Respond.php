@@ -4,21 +4,28 @@ declare(strict_types=1);
 
 namespace Turnout\Http;
 
+use Http\Discovery\Psr17Factory;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
 /**
- * Responses for the steps and handlers that answer, made with the PSR-17 factories the
- * application uses: `$respond->text(404, 'no such page')`, `$respond->json(201, $user)`, and problem details
- * (RFC 9457): `$respond->problem(404, 'No such user', "There is no user named $name.")`.
+ * Responses for the steps and handlers that answer: `$respond->text(404, 'no such page')`,
+ * `$respond->json(201, $user)`, and problem details (RFC 9457):
+ * `$respond->problem(404, 'No such user', "There is no user named $name.")`. Made with the PSR-17
+ * factories given, or those of the PSR-7 implementation installed (found by php-http/discovery).
  */
 final readonly class Respond
 {
-    public function __construct(
-        private ResponseFactoryInterface $responses,
-        private StreamFactoryInterface $streams,
-    ) {
+    private ResponseFactoryInterface $responses;
+
+    private StreamFactoryInterface $streams;
+
+    public function __construct(?ResponseFactoryInterface $responses = null, ?StreamFactoryInterface $streams = null)
+    {
+        $installed = new Psr17Factory();
+        $this->responses = $responses ?? $installed;
+        $this->streams = $streams ?? $installed;
     }
 
     public function text(int $status, string $text): ResponseInterface
