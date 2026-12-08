@@ -4,6 +4,9 @@ A small application: showing a user, and creating one from a JSON body. Every st
 class; every domain error it can give is answered by a handler; the last handler answers an
 exception. PHPStan checks the whole: `Handler` takes only an application with no error left.
 
+The application is built by hand here, all in one file, to show its parts. A project made from the
+skeleton holds the same parts in classes, built by a container (see [A project](projects.md)).
+
 ## The application
 
 ```php
@@ -196,8 +199,10 @@ $handler = new Handler($app);
 
 ## On the web
 
-The front controller hands the application to `Server::serve()`: it reads the request PHP
-received, has the application answer it (a `Handler`), and sends the response (the `Emitter`):
+In a project, the front controller boots the kernel: `Kernel::boot(dirname(__DIR__))->serve()`
+(see [A project](projects.md)). Built by hand, the application goes to `Server::serve()`: it reads
+the request PHP received, has the application answer it (a `Handler`), and sends the response (the
+`Emitter`):
 
 ```php
 <?php

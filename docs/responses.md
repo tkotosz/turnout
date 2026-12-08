@@ -87,7 +87,8 @@ answer is a handler on the board.
 An exception in a step becomes a `BrokenPipe` on the error track; the application's last handler
 answers it. That handler has to be one PHPStan can tell throws nothing, or a `BrokenPipe` could
 still leave the application: making a response with a factory is code that does not say it throws
-nothing. `ServerError` answers with a response made in advance:
+nothing. `ServerError` answers with a response made in advance: a 500 problem
+(`new ServerError()`), or the response given:
 
 ```php
 <?php
@@ -118,3 +119,9 @@ echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
 ```text
 500 Something broke.
 ```
+
+## When no route takes the request
+
+`choose` gives `NoneAccepted` when none of its routes takes the request. `NoSuchRoute` answers it
+with a 404 problem (`{"title":"Not Found","status":404}`); a handler of the application's own
+taking `NoneAccepted` answers it otherwise (a page, say).

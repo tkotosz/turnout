@@ -3,12 +3,16 @@
 
 declare(strict_types=1);
 
-// The turnout command:
-//   turnout view [--port 8070] [--pipelines pipelines.php] [--traces var/traces]
-//     serves the viewer and the pipelines a file lists (`return ['Users' => App::pipeline(), …];`),
-//     and the runs kept in a folder of traces (Turnout\Trace\Traces) to replay
-//   turnout export [--pipelines pipelines.php]
-//     prints them as the viewer reads them: JSON, name → pipeline
+// The turnout command, run in a project's folder (one with config/services.php):
+//   turnout serve [--port 8000]
+//     serves the project with PHP's built-in server (public/index.php answers every request)
+//   turnout view [--port 8070] [--traces <folder>]
+//     serves the viewer: the project's application, and the runs its Traces keep, to replay
+//   turnout export
+//     prints the application's document as the viewer reads it: JSON, name → pipeline
+// Outside a project, view and export take the pipelines a file lists
+// (--pipelines pipelines.php, returning ['Users' => App::pipeline(), …]), and view the runs kept
+// in a folder (--traces var/traces).
 
 $autoload = $GLOBALS['_composer_autoload_path'] ?? null;
 foreach ([$autoload, __DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $candidate) {
@@ -24,7 +28,7 @@ if (!is_string($autoload)) {
 
 $arguments = array_slice($argv, 1);
 $command = array_shift($arguments);
-$options = ['port' => '8070', 'pipelines' => 'pipelines.php', 'traces' => ''];
+$options = ['port' => '', 'pipelines' => '', 'traces' => ''];
 while ($arguments !== []) {
     $name = ltrim((string) array_shift($arguments), '-');
     if (!array_key_exists($name, $options) || $arguments === []) {
@@ -33,20 +37,46 @@ while ($arguments !== []) {
     }
     $options[$name] = (string) array_shift($arguments);
 }
-if ($command !== 'view' && $command !== 'export') {
-    echo "turnout view [--port 8070] [--pipelines pipelines.php] [--traces var/traces]   the viewer of the pipelines a file lists, and their runs\n";
-    echo "turnout export [--pipelines pipelines.php]               them as JSON, as the viewer reads them\n";
+if (!in_array($command, ['serve', 'view', 'export'], true)) {
+    echo "Run in a project's folder (one with config/services.php):\n";
+    echo "turnout serve [--port 8000]                 the project, served by PHP's built-in server\n";
+    echo "turnout view [--port 8070] [--traces dir]   the viewer: the application, and the runs kept\n";
+    echo "turnout export                              the application's document, as JSON\n";
+    echo "Outside a project: view and export take --pipelines pipelines.php (it returns ['name' => \$pipeline, …])\n";
     exit($command === null || $command === 'help' ? 0 : 1);
 }
-$pipelines = realpath($options['pipelines']);
-if ($pipelines === false || !ctype_digit($options['port'])) {
-    fwrite(STDERR, "turnout: no file {$options['pipelines']} (it returns ['name' => \$pipeline, …]), or a port that is not a number\n");
+$port = $options['port'] === '' ? ($command === 'serve' ? '8000' : '8070') : $options['port'];
+if (!ctype_digit($port)) {
+    fwrite(STDERR, "turnout: the port $port is not a number\n");
+    exit(1);
+}
+$root = (string) getcwd();
+$project = $options['pipelines'] === '' && is_file("$root/config/services.php");
+
+if ($command === 'serve') {
+    if (!is_file("$root/public/index.php")) {
+        fwrite(STDERR, "turnout: no public/index.php here: serve runs in a project's folder\n");
+        exit(1);
+    }
+    echo "The project, on http://127.0.0.1:$port (Ctrl+C to stop)\n";
+    passthru(sprintf('%s -S 127.0.0.1:%d -t %s %s', escapeshellarg(PHP_BINARY), (int) $port, escapeshellarg("$root/public"), escapeshellarg("$root/public/index.php")), $code);
+    exit($code);
+}
+
+$pipelines = $project ? false : realpath($options['pipelines'] === '' ? 'pipelines.php' : $options['pipelines']);
+if (!$project && $pipelines === false) {
+    fwrite(STDERR, "turnout: no project here (config/services.php), and no file {$options['pipelines']} (it returns ['name' => \$pipeline, …])\n");
     exit(1);
 }
 if ($command === 'export') {
     require $autoload;
-    $listed = require $pipelines;
-    $listed = $listed instanceof Closure ? $listed() : $listed;
+    if ($project) {
+        $app = Turnout\Kernel::boot($root)->app();
+        $listed = [$app->describe()->name => $app];
+    } else {
+        $listed = require (string) $pipelines;
+        $listed = $listed instanceof Closure ? $listed() : $listed;
+    }
     $exported = [];
     foreach (is_array($listed) ? $listed : [] as $name => $pipeline) {
         if ($pipeline instanceof Turnout\Pipeline\Pipeline) {
@@ -57,9 +87,10 @@ if ($command === 'export') {
     exit(0);
 }
 
-echo "The viewer, on http://127.0.0.1:{$options['port']} (Ctrl+C to stop)\n";
-putenv("TURNOUT_AUTOLOAD=$autoload");
-putenv("TURNOUT_FILE=$pipelines");
-putenv('TURNOUT_TRACES=' . ($options['traces'] === '' ? '' : (realpath($options['traces']) ?: $options['traces'])));
-passthru(sprintf('%s -S 127.0.0.1:%d %s', escapeshellarg(PHP_BINARY), (int) $options['port'], escapeshellarg(__DIR__ . '/viewer-server.php')), $code);
+echo "The viewer, on http://127.0.0.1:$port (Ctrl+C to stop)\n";
+putenv("TURNOUT_VIEW_AUTOLOAD=$autoload");
+putenv('TURNOUT_VIEW_ROOT=' . ($project ? $root : ''));
+putenv('TURNOUT_VIEW_FILE=' . ($project ? '' : $pipelines));
+putenv('TURNOUT_VIEW_TRACES=' . ($options['traces'] === '' ? '' : (realpath($options['traces']) ?: $options['traces'])));
+passthru(sprintf('%s -S 127.0.0.1:%d %s', escapeshellarg(PHP_BINARY), (int) $port, escapeshellarg(__DIR__ . '/viewer-server.php')), $code);
 exit($code);
