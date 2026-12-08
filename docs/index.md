@@ -1,0 +1,75 @@
+# Turnout
+
+`turnout/turnout`: a web framework on Turnout's typed two-track pipelines (`turnout/pipeline`,
+with its own documentation). An application is one pipeline from a PSR-7
+request to a response: routes are steps, every domain error on the way is answered by a handler,
+and PHPStan checks that none is left unanswered. It runs on any PSR-7 implementation and any
+server speaking PSR-15, and has PSR-7 messages of its own.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Handler;
+use Turnout\Http\Message\HttpFactory;
+use Turnout\Http\Respond;
+use Turnout\Http\Routing\Matched;
+use Turnout\Http\Routing\Route;
+use Turnout\Http\ServerError;
+use Turnout\Pipeline\NoneAccepted;
+use Turnout\Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+$factory = new HttpFactory();
+$respond = new Respond($factory, $factory);
+
+$app = Pipeline::for(ServerRequestInterface::class, 'Hello')
+    ->pipe(Pipeline::choose(
+        Pipeline::for(ServerRequestInterface::class, 'Greet')
+            ->pipe(Route::get('/hello/{name}'))
+            ->pipe(static fn (Matched $m): ResponseInterface => $respond->text(200, "Hello, {$m->params['name']}!")),
+    ))
+    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'Not found.'))
+    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
+
+$handler = new Handler($app);   // refused by PHPStan if an error were left unanswered
+
+foreach (['/hello/ada', '/goodbye'] as $path) {
+    $response = $handler->handle($factory->createServerRequest('GET', $path));
+    echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
+}
+```
+
+```text
+200 Hello, ada!
+404 Not found.
+```
+
+## Installing
+
+```sh
+composer require turnout/turnout
+composer require --dev turnout/phpstan-extension
+```
+
+`turnout/phpstan-extension` is Turnout's PHPStan support: it works out the errors a pipeline can
+end with, and reads a route's pattern into the types of its parameters. With
+[phpstan/extension-installer](https://github.com/phpstan/extension-installer) it is picked up by
+itself.
+
+The framework hands the application the request as PSR-7 has it. What the application reads from
+it (a body into a typed value, a header), and how, is its own: a step like any other.
+
+```{toctree}
+:maxdepth: 2
+
+getting-started
+routes
+responses
+psr-15
+tracing
+```
