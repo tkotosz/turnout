@@ -8,11 +8,13 @@ use CuyZ\Valinor\Mapper\Http\HttpRequest;
 use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\MapperBuilder;
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Routing\Matched;
 use Turnout\Pipeline\Description\TypedOutput;
 
 /**
- * A step reading a request into an object of the application's: the route's parameters, the
+ * A step reading a request into an object of the application's (after a route, or an
+ * authenticating step: `Authenticated`, whose user it leaves out): the route's parameters, the
  * query's and the body's fields (JSON, or a form) given to its constructor by name, each checked
  * against its type, PHPDoc included (`non-empty-string`, `int<1, 100>`, `list<Row>`), with
  * cuyz/valinor. A parameter may say where it comes from (`#[FromRoute]`, `#[FromQuery]`,
@@ -47,12 +49,12 @@ final readonly class MapRequest implements TypedOutput
     }
 
     /**
-     * @param Matched<array<string, string|int>>|ServerRequestInterface $request
+     * @param Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface $request
      * @return T|InvalidInput|UnreadableBody
      */
-    public function __invoke(Matched|ServerRequestInterface $request): object
+    public function __invoke(Matched|Authenticated|ServerRequestInterface $request): object
     {
-        [$params, $request] = $request instanceof Matched ? [$request->params, $request->request] : [[], $request];
+        [$params, $request] = $request instanceof ServerRequestInterface ? [[], $request] : [$request->params, $request->request];
         $body = Fields::of($request);
         if ($body instanceof UnreadableBody) {
             return $body;
