@@ -1,8 +1,8 @@
 # PSR-15, PSR-7 and PSR-17
 
 The framework speaks the PHP standards for HTTP: an application is answered by a PSR-15 request
-handler, on PSR-7 messages made by PSR-17 factories. Any implementation of them works; the
-framework has one of its own.
+handler, on PSR-7 messages made by PSR-17 factories. Any implementation of them works: the
+application chooses one.
 
 ## Handler
 
@@ -25,10 +25,10 @@ with `NotAccepted`, a request not its own, as a route gives:
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Middleware;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
@@ -38,7 +38,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 // the application there already: answers everything else
@@ -72,15 +72,15 @@ foreach (['/orders/7', '/about'] as $path) {
 
 ## A front controller
 
-`HttpFactory::fromGlobals()` reads the request PHP received: its method, URI, headers and
-protocol, the cookies, the query's parameters, a form posted, the files uploaded (in the shape of
-the form), and the body to read. `Emitter::emit()` sends a response: its status, its headers, its
-body in chunks. See [Getting started](getting-started.md#on-the-web).
+A front controller reads the request PHP received into a PSR-7 server request (with Nyholm's,
+`nyholm/psr7-server`'s `ServerRequestCreator`; Guzzle's `ServerRequest::fromGlobals()`; Laminas
+Diactoros' `ServerRequestFactory::fromGlobals()`), has the `Handler` answer it, and sends the
+response with `Emitter::emit()`: its status, its headers, its body in chunks. See
+[Getting started](getting-started.md#on-the-web).
 
-## The framework's messages
+## The messages
 
-`Turnout\Http\Message\` implements PSR-7 and PSR-17: `Request`, `ServerRequest`, `Response`,
-`Stream`, `Uri`, `UploadedFile`, and `HttpFactory`, every PSR-17 factory in one. The PSR-7
-conformance tests (`php-http/psr7-integration-tests`) run on them. Another implementation
-(`nyholm/psr7`, `guzzlehttp/psr7`, Laminas Diactoros) works the same: the framework uses only the
-interfaces.
+The framework uses only the PSR-7 and PSR-17 interfaces: the application installs the
+implementation it likes, and gives its factories to `Respond`. The examples here use Nyholm's
+(`nyholm/psr7`, one `Psr17Factory` for every factory); Guzzle's (`guzzlehttp/psr7`) and Laminas
+Diactoros work the same.

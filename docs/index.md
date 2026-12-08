@@ -3,18 +3,18 @@
 `turnout/turnout`: a web framework on Turnout's typed two-track pipelines (`turnout/pipeline`,
 with its own documentation). An application is one pipeline from a PSR-7
 request to a response: routes are steps, every domain error on the way is answered by a handler,
-and PHPStan checks that none is left unanswered. It runs on any PSR-7 implementation and any
-server speaking PSR-15, and has PSR-7 messages of its own.
+and PHPStan checks that none is left unanswered. It runs on any server speaking PSR-15,
+with the PSR-7/17 implementation the application chooses.
 
 ```php
 <?php
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -24,7 +24,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
@@ -53,8 +53,14 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 
 ```sh
 composer require turnout/turnout
+composer require nyholm/psr7 nyholm/psr7-server
 composer require --dev turnout/phpstan-extension
 ```
+
+The framework uses only the PSR-7/17 interfaces: the application installs an implementation. The
+examples use Nyholm's (`nyholm/psr7`, and `nyholm/psr7-server` for the request PHP received);
+Guzzle's (`guzzlehttp/psr7`) or Laminas Diactoros work the same. See
+[PSR-15, PSR-7 and PSR-17](psr-15.md#the-messages).
 
 `turnout/phpstan-extension` is Turnout's PHPStan support: it works out the errors a pipeline can
 end with, and reads a route's pattern into the types of its parameters. With

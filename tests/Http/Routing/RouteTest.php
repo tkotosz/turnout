@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Routing;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -73,7 +73,7 @@ final class RouteTest extends TestCase
 
     public function testRoutesInAChooseAnswerTheirRequestsAndNoneIsA404(): void
     {
-        $respond = new Respond(new HttpFactory(), new HttpFactory());
+        $respond = new Respond(new Psr17Factory(), new Psr17Factory());
         $app = Pipeline::for(ServerRequestInterface::class, 'App')
             ->pipe(Pipeline::choose(
                 Pipeline::for(ServerRequestInterface::class, 'Show an order')
@@ -104,6 +104,6 @@ final class RouteTest extends TestCase
 
     private static function request(string $method, string $uri): ServerRequestInterface
     {
-        return new HttpFactory()->createServerRequest($method, $uri);
+        return new Psr17Factory()->createServerRequest($method, $uri);
     }
 }

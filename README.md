@@ -3,17 +3,17 @@
 A web framework on Turnout's typed two-track pipelines (`turnout/pipeline`), in the making. An
 application is one pipeline from a PSR-7 request to a response: routes are steps, every domain
 error on the way is answered by a handler, and PHPStan checks that none is left unanswered. It runs
-on any PSR-7 implementation and any server speaking PSR-15, and has PSR-7 messages of its own.
+on any server speaking PSR-15, with the PSR-7/17 implementation the application chooses.
 
 ```php
 <?php
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -23,7 +23,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
@@ -50,8 +50,13 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 
 ```sh
 composer require turnout/turnout
+composer require nyholm/psr7 nyholm/psr7-server             # a PSR-7/17 implementation: this one, or any other
 composer require --dev turnout/phpstan-extension   # Turnout's PHPStan support: errors left, routes' parameters
 ```
+
+The framework uses only the PSR-7/17 interfaces: the examples use Nyholm's implementation
+(`nyholm/psr7`, and `nyholm/psr7-server` for the request PHP received); Guzzle's
+(`guzzlehttp/psr7`) or Laminas Diactoros work the same.
 
 The documentation, in `docs/`:
 
@@ -59,7 +64,7 @@ The documentation, in `docs/`:
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`.
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
-  framework's own messages.
+  PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
 
 ## The tooling
@@ -77,7 +82,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library and the packages it builds on, from beside this folder until published
-vendor/bin/phpunit            # the edge, routes, messages (PSR-7 conformance too), traces, the commands, every code block of the docs
+vendor/bin/phpunit            # the edge, routes, traces, the commands, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 ```
 
