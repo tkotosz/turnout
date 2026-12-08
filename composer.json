@@ -23,6 +23,10 @@
         {
             "type": "path",
             "url": "../phpstan-no-throw"
+        },
+        {
+            "type": "path",
+            "url": "../schemas"
         }
     ],
     "require": {
@@ -35,10 +39,12 @@
         "turnout/types": "dev-main"
     },
     "require-dev": {
+        "opis/json-schema": "^2.6",
         "php-http/psr7-integration-tests": "^1.5",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
-        "turnout/phpstan-extension": "dev-main"
+        "turnout/phpstan-extension": "dev-main",
+        "turnout/schemas": "dev-main"
     },
     "minimum-stability": "dev",
     "prefer-stable": true,

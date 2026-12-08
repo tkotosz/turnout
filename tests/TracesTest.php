@@ -24,6 +24,10 @@ final class TracesTest extends TestCase
 
     protected function tearDown(): void
     {
+        // every run kept is a document its schema accepts
+        foreach (glob("$this->folder/*/*.json") ?: [] as $file) {
+            Documents::assertValidJson((string) file_get_contents($file));
+        }
         foreach (glob("$this->folder/*/*.json") ?: [] as $file) {
             unlink($file);
         }

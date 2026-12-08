@@ -20,6 +20,9 @@ final class CommandTest extends TestCase
         self::assertSame(['Check'], array_keys($exported));
         self::assertIsArray($exported['Check']);
         self::assertSame(['turnout.pipeline/1', 'Check'], [$exported['Check']['format'] ?? null, $exported['Check']['name'] ?? null]);
+        $document = json_decode($output, false, flags: JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(\stdClass::class, $document);
+        Documents::assertValidJson(json_encode($document->Check, JSON_THROW_ON_ERROR));
     }
 
     public function testViewServesTheViewerAndThePipelines(): void
