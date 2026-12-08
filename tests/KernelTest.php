@@ -6,7 +6,7 @@ namespace Turnout\Tests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
-use Turnout\Container\CannotBuild;
+use Tkotosz\Container\CannotBuild;
 use Turnout\Kernel;
 use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Trace\Keep;

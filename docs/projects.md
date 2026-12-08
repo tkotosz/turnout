@@ -153,7 +153,9 @@ Adding a route takes two edits:
 
 ## The services
 
-The container builds a class from its constructor:
+The container is [`tkotosz/container`](https://github.com/tkotosz/container), a small PSR-11
+container of its own package (its README compares it with the others). It builds a class from
+its constructor:
 - a parameter typed with a class or an interface gets the container's entry for that type;
 - any other parameter gets its default value, or null when it takes null.
 
@@ -204,8 +206,8 @@ declare(strict_types=1);
 
 namespace App;
 
-use Turnout\Container\CannotBuild;
-use Turnout\Container\Container;
+use Tkotosz\Container\CannotBuild;
+use Tkotosz\Container\Container;
 
 require 'vendor/autoload.php';
 
@@ -261,7 +263,7 @@ try {
 
 ```text
 to ada@example.com: Welcome!
-Cannot build App\Reports → App\Database: its parameter $url (string) has no default value: give the class a definition (config/services.php)
+Cannot build App\Reports → App\Database: its parameter $url (string) has no default value: give the class a definition
 ```
 
 ## Testing it
