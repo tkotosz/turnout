@@ -6,7 +6,7 @@ namespace Turnout\Http\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 
 /**
  * A route: the first step of a pipeline answering one method and path. It takes the request when

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Http\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 
 /**
  * A request a route took: the request as it came, the route (its method and pattern: what a label

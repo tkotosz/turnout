@@ -16,7 +16,7 @@ use Turnout\Http\ServerError;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\NoThrow;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 /** A route takes the requests of its method and path, with their parameters typed; it hands on the others. */
