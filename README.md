@@ -32,6 +32,43 @@ Emitter::emit(new Handler($app)->handle($request));               // a front con
   no error left (making a response with a factory is not code that says it throws nothing).
 - **`Emitter`**: sends a response from a front controller: status, headers, body in chunks.
 
+## Routes
+
+A route is the first step of a pipeline answering one method and path. It takes the request when
+both match, and gives it on with the parameters read from the path, typed (`Matched`); otherwise it
+gives `NotAccepted`, so `Pipeline::choose()` tries the next pipeline, and `NoneAccepted` (none took
+it) is the application's 404:
+
+```php
+$app = Pipeline::for(ServerRequestInterface::class, 'App')
+    ->pipe(Pipeline::choose(
+        Pipeline::for(ServerRequestInterface::class, 'Show an order')
+            ->pipe(Route::get('/users/{name}/orders/{id:int}'))
+            ->pipe(new ShowOrder($orders)),   // takes Matched<array{name: string, id: int}>
+        Pipeline::for(ServerRequestInterface::class, 'Create a user')
+            ->pipe(Route::post('/users'))
+            ->pipe(new CreateUser($users)),   // reads the body from $matched->request, as it likes
+    ))
+    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'not found'))
+    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
+```
+
+- **`Route::get|post|put|patch|delete($pattern)`**, `Route::of($method, $pattern)`. A `GET` route
+  takes `HEAD` too.
+- **Patterns**: literal segments and parameters, each a whole segment: `{name}` a string (decoded),
+  `{id:int}` an integer (digits, no leading zeros, within PHP's range). A value that is not of its
+  type is not accepted, as a path that does not match. A pattern that is not one is an
+  `InvalidArgumentException` when the route is made, never when a request comes.
+- **`Matched`**: the `request` as it came (PSR-7: the body, headers and query are the
+  application's to read), the `route` (`GET /users/{name}`: no value from the path in it, so a
+  label may show it), the `params`.
+- **PHPStan** (with `turnout/phpstan-extension`) reads a constant pattern:
+  `Route::get('/users/{name}/orders/{id:int}')` is a `Route<array{name: non-empty-string, id:
+  int}>`, a step taking `Matched<array{id: string}>` after it is refused, and a pattern that is not
+  one is reported where it is written.
+- On the board, a route is a step named `Route`; name it as the route
+  (`->pipe(Route::get('/users'), 'GET /users')`) to read it there.
+
 ## HTTP messages
 
 `Turnout\Http\Message\` is a PSR-7 and PSR-17 implementation of its own (the framework works with
@@ -74,7 +111,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library, its types and the PHPStan packages, from beside this folder until published
-vendor/bin/phpunit            # the HTTP edge and messages (PSR-7 conformance too), runs kept as files, the commands
+vendor/bin/phpunit            # the HTTP edge, routes and messages (PSR-7 conformance too), runs kept as files, the commands
 vendor/bin/phpstan analyse    # level max
 ```
 
