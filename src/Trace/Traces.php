@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Trace;
 
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 
@@ -30,25 +31,28 @@ final readonly class Traces
     /**
      * Runs the pipeline on the input, as `$pipeline($input)` does, and keeps the trace. An
      * exception leaving the run is recorded, then thrown on. The label tells the run apart in the
-     * viewer's list (`GET /users/ada`): the application chooses what it may show.
+     * viewer's list (`GET /users/{name}`): the application chooses what it may show; given as a
+     * function, it is asked once the run has ended (what the run went through decides it).
      *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
      * @param Pipeline<TIn, TOut, TErr> $pipeline
      * @param TIn $input
+     * @param string|(\Closure(): ?string)|null $label
+     * @param Observer|null $observer told about the run too, beside the recorder
      * @return TOut|TErr
      */
-    public function run(string $name, Pipeline $pipeline, mixed $input, ?string $label = null): mixed
+    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null): mixed
     {
         $recorder = new Recorder($pipeline, $this->values);
         try {
-            $result = $pipeline->run($input, $recorder);
+            $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer));
         } catch (\Throwable $exception) {
-            $this->keep($name, $recorder->thrown($input, $exception, $label));
+            $this->keep($name, $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label));
             throw $exception;
         }
-        $this->keep($name, $recorder->trace($input, $result, $label));
+        $this->keep($name, $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label));
 
         return $result;
     }
