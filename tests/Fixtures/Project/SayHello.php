@@ -14,15 +14,12 @@ use Turnout\Pipeline\Pipeline;
 /** GET /hello/{name}: a greeting, in the words the salutation has. */
 final readonly class SayHello
 {
-    public function __construct(private Greet $greet)
-    {
-    }
 
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
     public function __invoke(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Say hello')
             ->pipe(Route::get('/hello/{name}'))
-            ->pipe($this->greet);
+            ->pipe(Greet::class);
     }
 }

@@ -3,7 +3,8 @@
 An application usually starts as a project made from the skeleton. In it:
 - the front controller is written once and never edited;
 - the application is a class, and its routes are classes beside it;
-- a container builds them all, each with what its constructor takes.
+- the pipelines name their routes, steps and handlers by class, and a container builds them, each
+  with what its constructor takes.
 
 The application stays one pipeline, written out from request to response. Nothing is found by
 scanning: a route answers requests because the application lists it.
@@ -45,7 +46,8 @@ Kernel::boot(dirname(__DIR__))->serve();
 
 `Kernel::boot()` reads the project's `config/services.php` and makes the container. `serve()` then
 does four things:
-1. it asks the container for the application;
+1. it asks the container for the application, and the container for each class its pipeline
+   names;
 2. it reads the request PHP received;
 3. it has the application answer the request;
 4. it sends the response.
@@ -72,19 +74,15 @@ use Turnout\Pipeline\Pipeline;
 /** The whole application: its routes (the first that takes the request answers it), then the errors they give, answered. */
 final readonly class Api implements Application
 {
-    public function __construct(private SayHello $sayHello)
-    {
-    }
-
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
     public function pipeline(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'My API')
             ->pipe(Pipeline::choose(
-                $this->sayHello,
+                SayHello::class,
             ))
-            ->pipeError(new NoSuchRoute())
-            ->pipeError(new ServerError());
+            ->pipeError(NoSuchRoute::class)
+            ->pipeError(ServerError::class);
     }
 }
 ```
@@ -93,14 +91,32 @@ final readonly class Api implements Application
 application with an error unanswered. Two answers come with the framework:
 - `NoSuchRoute` answers a request no route takes with a 404 problem;
 - `ServerError` answers an exception in any step with a 500 problem, made in advance (see
-  [Responses](responses.md#when-something-broke)).
+  [Responses](responses.md#when-something-broke)). Given as an object, it takes the response to
+  give instead: `new ServerError($respond->text(500, 'Something broke.'))`.
+
+## Classes named, made by the container
+
+A pipeline names its routes, steps and handlers by class (`SayHello::class`), and the kernel has
+the container make them when it builds the application: the pipeline's `resolve()` (see the
+library's "Steps named by class"). So a class's dependencies are its own business: a route does
+not take its steps in its constructor to hand them on, and the application does not take its
+routes.
+
+- A class whose `__invoke()` takes nothing and returns a pipeline (a route) stands for the
+  pipeline it makes, wherever it is named: in `choose`, and where a step or a handler goes too
+  (`->pipeError(AnswerConflict::class)`, a flow several routes share).
+- Objects go beside class names: `Route::get('/hello/{name}')` is one, and so is a step given
+  something by hand.
+- The application is built once, before the first request, and every class it names is built
+  then: a class the container can't build fails at once, naming the chain of classes that led to
+  it ("Cannot build App\SignUp\SaveUser → App\Database: …").
+- PHPStan reads a class named as its object (with `turnout/phpstan-extension`): the types are the
+  ones the objects would give, and a step that does not fit is reported where it is named.
 
 ## A route
 
-A route is a class that makes its pipeline: what it needs comes in through its constructor, and
-`__invoke()` returns its flow. `choose` takes it as it is, and calls it once when the application
-is built. A flow several routes share (answering a conflict, say) is a class of the same shape;
-where a step goes (`pipeError`, `pipe`), it is called: `->pipeError(($this->answerConflict)())`.
+A route is a class that makes its pipeline: `__invoke()` returns its flow, its steps named by
+class. The application names it in `choose`.
 
 ```{code-block} php
 :caption: src/Hello/SayHello.php
@@ -121,23 +137,19 @@ use Turnout\Pipeline\Pipeline;
 /** GET /hello/{name}: a greeting for the name in the path. */
 final readonly class SayHello
 {
-    public function __construct(private Greet $greet)
-    {
-    }
-
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
     public function __invoke(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Say hello')
             ->pipe(Route::get('/hello/{name}'))
-            ->pipe($this->greet);
+            ->pipe(Greet::class);
     }
 }
 ```
 
 Adding a route takes two edits:
 1. write its class;
-2. add it to the application: a constructor parameter, and a line in `choose`.
+2. name it in the application's `choose`.
 
 ## The services
 
@@ -283,7 +295,8 @@ final class ApiTest extends TestCase
 }
 ```
 
-A step is tested on its own too, built by hand: `new Greet(new Respond())`.
+A step is tested on its own too, built by hand: `new Greet(new Respond())`. So is a route's
+pipeline, its classes made by a container: `(new SayHello())()->resolve($container->get(...))`.
 
 ## The command line
 

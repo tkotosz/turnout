@@ -6,6 +6,7 @@ namespace Turnout\Tests;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
+use Turnout\Container\CannotBuild;
 use Turnout\Kernel;
 use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Trace\Keep;
@@ -26,6 +27,17 @@ final class KernelTest extends TestCase
         self::assertSame([200, 'Hello, ada!'], [$hello->getStatusCode(), (string) $hello->getBody()]);
         self::assertSame([404, '{"title":"Not Found","status":404}'], [$missing->getStatusCode(), (string) $missing->getBody()]);
         self::assertSame('Hello API', $kernel->app()->describe()->name);
+    }
+
+    public function testTheClassesTheApplicationNamesAreMadeByTheContainerOnceItIsBuilt(): void
+    {
+        self::assertSame([], Kernel::boot(self::PROJECT)->app()->unresolved());
+
+        // a step the container cannot build fails when the application is built, before any request
+        $kernel = Kernel::boot(self::PROJECT, [Salutation::class => static fn (): Salutation => throw new \RuntimeException('no words today')]);
+        $this->expectException(CannotBuild::class);
+        $this->expectExceptionMessage('Greet');
+        $kernel->app();
     }
 
     public function testTheServicesGivenGoOverThoseOfTheProject(): void

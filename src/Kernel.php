@@ -75,7 +75,9 @@ final class Kernel implements RequestHandlerInterface
     }
 
     /**
-     * The application's pipeline, built once.
+     * The application's pipeline, built once: the classes it names (its routes, steps and
+     * handlers named by class) resolved by the container, so a class the container cannot build
+     * fails here, before any request.
      *
      * @return Pipeline<ServerRequestInterface, ResponseInterface, never>
      */
@@ -84,8 +86,9 @@ final class Kernel implements RequestHandlerInterface
         if (!$this->container->has(Application::class)) {
             throw new \LogicException('No application: config/services.php names its class, Application::class => Api::class');
         }
+        $container = $this->container;
 
-        return $this->app ??= $this->container->get(Application::class)->pipeline();
+        return $this->app ??= $container->get(Application::class)->pipeline()->resolve(static fn (string $class): object => $container->get($class));
     }
 
     public function container(): Container
