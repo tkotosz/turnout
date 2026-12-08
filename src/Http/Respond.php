@@ -10,7 +10,8 @@ use Psr\Http\Message\StreamFactoryInterface;
 
 /**
  * Responses for the steps and handlers that answer, made with the PSR-17 factories the
- * application uses: `$respond->text(404, 'no such page')`, `$respond->json(201, $user)`.
+ * application uses: `$respond->text(404, 'no such page')`, `$respond->json(201, $user)`, and problem details
+ * (RFC 9457): `$respond->problem(404, 'No such user', "There is no user named $name.")`.
  */
 final readonly class Respond
 {
@@ -34,6 +35,30 @@ final readonly class Respond
     public function json(int $status, mixed $data): ResponseInterface
     {
         return $this->with($status, 'application/json', json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * A problem, as RFC 9457 has it (`application/problem+json`): what kind (`type`, a URI; left
+     * out for the default, `about:blank`, whose `title` is then the status's own phrase), a
+     * `title` people read, the `status`, a `detail` about this occurrence, the `instance` it
+     * happened to (a URI), and members of the application's own (`['errors' => […]]`).
+     *
+     * @param array<string, mixed> $extensions members of the application's own, after the standard ones
+     * @throws \InvalidArgumentException an extension member named like a standard one
+     * @throws \JsonException when an extension member has no JSON form
+     */
+    public function problem(int $status, string $title, ?string $detail = null, ?string $type = null, ?string $instance = null, array $extensions = []): ResponseInterface
+    {
+        $standard = array_filter(
+            ['type' => $type, 'title' => $title, 'status' => $status, 'detail' => $detail, 'instance' => $instance],
+            static fn (mixed $member): bool => $member !== null,
+        );
+        $clashing = array_intersect(array_keys($extensions), ['type', 'title', 'status', 'detail', 'instance']);
+        if ($clashing !== []) {
+            throw new \InvalidArgumentException('A problem\'s own members are given as its arguments, not as extensions: ' . implode(', ', $clashing));
+        }
+
+        return $this->with($status, 'application/problem+json', json_encode($standard + $extensions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
     /** A response with no body (204 No Content by default). */
