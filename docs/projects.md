@@ -254,7 +254,8 @@ Cannot build App\Reports → App\Database: its parameter $url (string) has no de
 
 The kernel is a PSR-15 request handler, so a test boots the project and hands it requests. No
 server is needed. The services given to `boot()` go over the project's, so a test can replace a
-part: a store that is down, a clock that is fixed.
+part (a store that is down, a clock that is fixed), or take one away with null
+(`[Traces::class => null]` keeps no runs).
 
 ```{code-block} php
 :caption: tests/ApiTest.php

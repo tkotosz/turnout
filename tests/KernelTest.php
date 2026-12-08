@@ -35,6 +35,14 @@ final class KernelTest extends TestCase
         self::assertSame('Hi, ada!', (string) $kernel->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'))->getBody());
     }
 
+    public function testAServiceGivenAsNullIsTakenAway(): void
+    {
+        $kernel = Kernel::boot(self::PROJECT, [Traces::class => new Traces(sys_get_temp_dir())]);
+
+        self::assertNotNull($kernel->traces());
+        self::assertNull(Kernel::boot(self::PROJECT, [Traces::class => null])->traces());
+    }
+
     public function testRunsAreKeptWhenTheServicesDefineTraces(): void
     {
         $folder = sys_get_temp_dir() . '/turnout-kernel-' . bin2hex(random_bytes(4));

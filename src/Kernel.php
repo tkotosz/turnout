@@ -35,9 +35,10 @@ final class Kernel implements RequestHandlerInterface
     /**
      * The project in a folder: `config/services.php` there returns its definitions (see
      * `Container`). The services given go over them: a test replaces a part
-     * (`[Users::class => new Users(up: false)]`).
+     * (`[Users::class => new Users(up: false)]`), or takes one away with null (`[Traces::class
+     * => null]`: no runs kept).
      *
-     * @param array<string, string|object> $services
+     * @param array<string, string|object|null> $services
      */
     public static function boot(string $root, array $services = []): self
     {
@@ -57,7 +58,7 @@ final class Kernel implements RequestHandlerInterface
             $definitions[$id] = $definition;
         }
 
-        return new self(new Container([...$definitions, ...$services]));
+        return new self(new Container(array_filter([...$definitions, ...$services], static fn (string|object|null $definition): bool => $definition !== null)));
     }
 
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
