@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Trace;
 
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
@@ -12,14 +13,19 @@ use Turnout\Pipeline\Trace\Recorder;
 /**
  * Runs pipelines recording each run with the library's Recorder, and keeps the traces (its
  * `turnout.trace/1` documents) as JSON files in a folder, one folder per pipeline: every run, or
- * only failures; at most a number of files per pipeline, the oldest removed first. The viewer
- * replays them (`turnout view --traces <folder>`, or the viewer started on the folder).
+ * only failures; at most a number of files per pipeline, the oldest removed first. Beside them,
+ * in `_pipelines/`, the document of each version of a pipeline a kept run ran on
+ * (`turnout.pipeline/1`), written once: every run kept has its board. The viewer replays them
+ * (the viewer started on the folder, or `turnout view --traces <folder>`).
  *
  * @phpstan-import-type Trace from Recorder
  * @phpstan-type Run array{id: string, version: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
  */
 final readonly class Traces
 {
+    /** the folder of the pipelines' documents, beside the runs' */
+    private const string DOCUMENTS = '_pipelines';
+
     public function __construct(
         private string $folder,
         private Keep $keep = Keep::Failures,
@@ -41,18 +47,23 @@ final readonly class Traces
      * @param TIn $input
      * @param string|(\Closure(): ?string)|null $label
      * @param Observer|null $observer told about the run too, beside the recorder
+     * @param (\Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
+     *                                               run is not kept, whatever `Keep` says (a
+     *                                               request a middleware hands on)
      * @return TOut|TErr
      */
-    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null): mixed
+    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null, ?\Closure $keepIf = null): mixed
     {
         $recorder = new Recorder($pipeline, $this->values);
         try {
             $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer));
         } catch (\Throwable $exception) {
-            $this->keep($name, $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label));
+            $this->keep($name, $pipeline, $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label));
             throw $exception;
         }
-        $this->keep($name, $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label));
+        if ($keepIf === null || $keepIf($result)) {
+            $this->keep($name, $pipeline, $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label));
+        }
 
         return $result;
     }
@@ -91,18 +102,49 @@ final readonly class Traces
         return self::read($this->folderOf($name) . "/$id.json");
     }
 
-    /** @param Trace $trace */
-    private function keep(string $name, array $trace): void
+    /**
+     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param Trace $trace
+     */
+    private function keep(string $name, Pipeline $pipeline, array $trace): void
     {
         if ($this->keep === Keep::Failures && !$trace['failed']) {
             return;
         }
         $folder = $this->folderOf($name);
-        if (!is_dir($folder) && !mkdir($folder, 0o777, true) && !is_dir($folder)) {
+        if (!self::folder($folder)) {
             return;
         }
-        file_put_contents("$folder/{$trace['id']}.json", json_encode($trace, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE));
+        file_put_contents("$folder/{$trace['id']}.json", self::json($trace));
         $this->prune($folder);
+        $this->keepDocument($name, $pipeline, $trace['version']);
+    }
+
+    /**
+     * The document of the version of the pipeline a run kept ran on, once: in `_pipelines/` (a
+     * name no pipeline's folder has: theirs are letters, digits and `-`).
+     *
+     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     */
+    private function keepDocument(string $name, Pipeline $pipeline, string $version): void
+    {
+        $folder = rtrim($this->folder, '/') . '/' . self::DOCUMENTS;
+        $file = $folder . '/' . basename($this->folderOf($name)) . "-$version.json";
+        if (is_file($file) || !self::folder($folder)) {
+            return;
+        }
+        file_put_contents($file, self::json(PipelineExport::of($pipeline->describe())));
+    }
+
+    private static function folder(string $folder): bool
+    {
+        return is_dir($folder) || mkdir($folder, 0o777, true) || is_dir($folder);
+    }
+
+    /** @param array<string, mixed> $document */
+    private static function json(array $document): string
+    {
+        return (string) json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     private function prune(string $folder): void

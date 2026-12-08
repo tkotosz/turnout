@@ -7,7 +7,9 @@ namespace Turnout\Tests\Http;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Turnout\Http\Handler;
+use Turnout\Http\Middleware;
 use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
@@ -94,6 +96,36 @@ final class TracedEdgeTest extends TestCase
 
         self::assertGreaterThan(0, $observer->gave);
         self::assertCount(1, $traces->runs('Shop'));
+    }
+
+    public function testAMiddlewareKeepsTheRequestsItAnswersNotThoseItHandsOn(): void
+    {
+        $factory = new HttpFactory();
+        $respond = new Respond($factory, $factory);
+        $orders = Pipeline::for(ServerRequestInterface::class, 'Orders')
+            ->pipe(Route::get('/orders/{id:int}'))
+            ->pipe(static fn (Matched $m): ResponseInterface => $respond->text(200, "order {$m->params['id']}"))
+            ->pipeError(new ServerError($respond->text(500, 'broken')));
+        $traces = new Traces($this->folder, Keep::Every);
+        $middleware = new Middleware($orders, traces: $traces);
+        $rest = new class ($respond) implements RequestHandlerInterface {
+            public function __construct(private Respond $respond)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->respond->text(404, 'elsewhere');
+            }
+        };
+
+        $answers = [
+            (string) $middleware->process(self::request('GET', '/orders/7'), $rest)->getBody(),
+            (string) $middleware->process(self::request('GET', '/users/ada'), $rest)->getBody(),
+        ];
+
+        self::assertSame(['order 7', 'elsewhere'], $answers);
+        self::assertSame(['GET /orders/{id:int}'], array_column($traces->runs('Orders'), 'label'));
     }
 
     public function testTheLabelIsTheLastRouteTaken(): void
