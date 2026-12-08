@@ -83,6 +83,9 @@ it (a body into a typed value, a header), and how, is its own: a step like any o
 getting-started
 projects
 routes
+input
+authentication
+negotiation
 responses
 psr-15
 tracing
