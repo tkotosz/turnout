@@ -31,6 +31,10 @@
         {
             "type": "path",
             "url": "../no-throw"
+        },
+        {
+            "type": "path",
+            "url": "../container"
         }
     ],
     "require": {
@@ -43,6 +47,7 @@
         "psr/http-message-implementation": "^1.0 || ^2.0",
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0",
+        "tkotosz/container": "dev-main",
         "tkotosz/no-throw": "dev-main",
         "tkotosz/types": "dev-main",
         "turnout/pipeline": "dev-main"

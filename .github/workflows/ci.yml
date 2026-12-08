@@ -69,6 +69,11 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
+          repository: tkotosz/container   # a package of its own (tkotosz/), not Turnout's
+          path: container
+
+      - uses: actions/checkout@v7
+        with:
           repository: tkotosz/types   # a package of its own (tkotosz/), not Turnout's
           path: types
 

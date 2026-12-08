@@ -7,7 +7,7 @@ namespace Turnout;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Turnout\Container\Container;
+use Tkotosz\Container\Container;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
 use Turnout\Pipeline\Observer;
