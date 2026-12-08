@@ -4,21 +4,34 @@ declare(strict_types=1);
 
 // The router `turnout view` runs PHP's built-in server with: the viewer's files, and the
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
-// GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run).
+// GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run). The
+// pipelines are a project's application (TURNOUT_VIEW_ROOT, its Traces keeping the runs), or
+// those a file lists (TURNOUT_VIEW_FILE); a folder of runs given (TURNOUT_VIEW_TRACES) is read
+// instead.
 
+use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Traces;
 
-require (string) getenv('TURNOUT_AUTOLOAD');
+require (string) getenv('TURNOUT_VIEW_AUTOLOAD');
 
 $path = (string) parse_url(is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
 
 if (str_starts_with($path, '/api/')) {
     header('Content-Type: application/json');
     try {
-        $listed = require (string) getenv('TURNOUT_FILE');
-        $pipelines = $listed instanceof Closure ? $listed() : $listed;
+        $root = (string) getenv('TURNOUT_VIEW_ROOT');
+        $folder = (string) getenv('TURNOUT_VIEW_TRACES');
+        $traces = $folder === '' ? null : new Traces($folder);
+        if ($root !== '') {
+            $kernel = Kernel::boot($root);
+            $pipelines = [$kernel->app()->describe()->name => $kernel->app()];
+            $traces ??= $kernel->traces();
+        } else {
+            $listed = require (string) getenv('TURNOUT_VIEW_FILE');
+            $pipelines = $listed instanceof Closure ? $listed() : $listed;
+        }
         if (!is_array($pipelines)) {
             throw new RuntimeException('the pipelines file returns an array: name => pipeline');
         }
@@ -28,14 +41,13 @@ if (str_starts_with($path, '/api/')) {
             return true;
         }
         $name = is_string($_GET['name'] ?? null) ? $_GET['name'] : '';
-        $folder = (string) getenv('TURNOUT_TRACES');
         if ($path === '/api/runs') {
-            echo json_encode($folder === '' ? [] : new Traces($folder)->runs($name), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode($traces === null ? [] : $traces->runs($name), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             return true;
         }
         if ($path === '/api/run') {
-            $trace = $folder === '' ? null : new Traces($folder)->trace($name, is_string($_GET['id'] ?? null) ? $_GET['id'] : '');
+            $trace = $traces?->trace($name, is_string($_GET['id'] ?? null) ? $_GET['id'] : '');
             if ($trace === null) {
                 http_response_code(404);
             }

@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace Turnout\Tests;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
+use Turnout\Kernel;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
 
-/** `turnout export` and `turnout view`, run as an application runs them. */
+/** `turnout serve`, `turnout export` and `turnout view`, run as an application runs them: in a project's folder, or on a file listing pipelines. */
 final class CommandTest extends TestCase
 {
     private const string PIPELINES = __DIR__ . '/Fixtures/pipelines.php';
+
+    private const string PROJECT = __DIR__ . '/Fixtures/Project';
 
     public function testExportPrintsEachPipelinesDocumentByName(): void
     {
@@ -48,6 +54,86 @@ final class CommandTest extends TestCase
         self::assertStringContainsString('<div id="root">', $page, 'the viewer, for any address');
     }
 
+    public function testServeAnswersWithTheProjectsFrontController(): void
+    {
+        $folder = self::folder();
+        $port = self::freePort();
+        $stop = self::start(['serve', '--port', (string) $port], ['TURNOUT_TRACES' => $folder]);
+        try {
+            $hello = self::get($port, '/hello/ada');
+            $missing = self::get($port, '/nowhere');
+        } finally {
+            $stop();
+        }
+        $labels = array_column(new Traces($folder)->runs('Hello API'), 'label');
+        self::remove($folder);
+
+        self::assertSame(['Hello, ada!', '{"title":"Not Found","status":404}'], [$hello, $missing]);
+        self::assertSame(['GET (no route)', 'GET /hello/{name}'], $labels, 'kept by the Traces its services define');
+    }
+
+    public function testExportInAProjectPrintsItsApplication(): void
+    {
+        $process = proc_open([PHP_BINARY, self::bin(), 'export'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, self::PROJECT);
+        self::assertIsResource($process);
+        $exported = json_decode((string) stream_get_contents($pipes[1]), true);
+        proc_close($process);
+
+        self::assertIsArray($exported);
+        self::assertSame(['Hello API'], array_keys($exported));
+    }
+
+    public function testViewInAProjectServesItsApplicationAndTheRunsKept(): void
+    {
+        $folder = self::folder();
+        Kernel::boot(self::PROJECT, [Traces::class => new Traces($folder, Keep::Every)])->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], ['TURNOUT_TRACES' => $folder]);
+        try {
+            $names = self::get($port, '/api/pipelines');
+            $runs = json_decode(self::get($port, '/api/runs?name=' . rawurlencode('Hello API')), true);
+        } finally {
+            $stop();
+        }
+        self::remove($folder);
+
+        self::assertSame('["Hello API"]', $names);
+        self::assertIsArray($runs);
+        self::assertSame(['GET /hello/{name}'], array_column($runs, 'label'));
+    }
+
+    /**
+     * The command started in the project's folder; the function stopping it (and PHP's built-in
+     * server it runs as a child).
+     *
+     * @param list<string> $arguments
+     * @param array<string, string> $environment
+     * @return \Closure(): void
+     */
+    private static function start(array $arguments, array $environment): \Closure
+    {
+        $process = proc_open([PHP_BINARY, self::bin(), ...$arguments], [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $pipes, self::PROJECT, $environment + getenv());
+        self::assertIsResource($process);
+
+        return static function () use ($process): void {
+            exec('pkill -P ' . proc_get_status($process)['pid']);
+            proc_terminate($process);
+            proc_close($process);
+        };
+    }
+
+    private static function folder(): string
+    {
+        return sys_get_temp_dir() . '/turnout-command-' . bin2hex(random_bytes(4));
+    }
+
+    private static function remove(string $folder): void
+    {
+        array_map(unlink(...), glob("$folder/*/*.json") ?: []);
+        array_map(rmdir(...), glob("$folder/*", GLOB_ONLYDIR) ?: []);
+        @rmdir($folder);
+    }
+
     private static function bin(): string
     {
         return dirname(__DIR__) . '/bin/turnout';
@@ -63,11 +149,11 @@ final class CommandTest extends TestCase
         return (int) substr($name, (int) strrpos($name, ':') + 1);
     }
 
-    /** What the server answers, once it is up. */
+    /** What the server answers, once it is up (an error's body too). */
     private static function get(int $port, string $path): string
     {
         for ($tries = 0; $tries < 50; $tries++) {
-            $body = @file_get_contents("http://127.0.0.1:$port$path");
+            $body = @file_get_contents("http://127.0.0.1:$port$path", false, stream_context_create(['http' => ['ignore_errors' => true]]));
             if ($body !== false) {
                 return $body;
             }

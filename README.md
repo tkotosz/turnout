@@ -48,6 +48,15 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 404 Not found.
 ```
 
+A new application starts from the skeleton: a project with its front controller, its application
+class and a container building it (see [A project](docs/projects.md)).
+
+```sh
+composer create-project turnout/skeleton my-api
+```
+
+In an existing project:
+
 ```sh
 composer require turnout/turnout
 composer require nyholm/psr7                        # a PSR-7/17 implementation: this one, or any other
@@ -60,6 +69,8 @@ The framework uses only the PSR-7/17 interfaces, and finds the implementation in
 The documentation, in `docs/`:
 
 - [Getting started](docs/getting-started.md): an application step by step, on the web, tested.
+- [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`,
+  the command line.
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`.
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
@@ -68,12 +79,17 @@ The documentation, in `docs/`:
 
 ## The tooling
 
-- **`vendor/bin/turnout view [--pipelines pipelines.php] [--port 8070] [--traces var/traces]`**:
-  serves the viewer (its build is in `dist/viewer`) on the pipelines a `pipelines.php` returns
-  (`return ['Users' => $pipeline, …];`), exported fresh on every request, and on the runs kept in
-  a folder, to replay.
-- **`vendor/bin/turnout export [--pipelines pipelines.php]`**: prints those pipelines' documents
-  (`turnout.pipeline/1`) as JSON, by name.
+In a project's folder (one with `config/services.php`):
+
+- **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
+- **`vendor/bin/turnout view [--port 8070]`**: serves the viewer (its build is in `dist/viewer`) on
+  the application, exported fresh on every request, and on the runs its `Traces` keep, to replay.
+- **`vendor/bin/turnout export`**: prints the application's document (`turnout.pipeline/1`) as
+  JSON, by name.
+
+Outside a project, `view` and `export` take the pipelines a file returns (`--pipelines
+pipelines.php`, `return ['Users' => $pipeline, …];`), and `view` the runs kept in a folder
+(`--traces var/traces`).
 
 The viewer is also a project of its own, started on folders of documents wherever they come from.
 
@@ -81,7 +97,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library and the packages it builds on, from beside this folder until published
-vendor/bin/phpunit            # the edge, routes, traces, the commands, every code block of the docs
+vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the commands, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 ```
 

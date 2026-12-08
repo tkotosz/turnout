@@ -72,6 +72,9 @@ foreach (['/orders/7', '/about'] as $path) {
 
 ## A front controller
 
+In a project, the front controller is `Kernel::boot(dirname(__DIR__))->serve()`: the kernel
+builds the application and hands it to `Server::serve()` (see [A project](projects.md)).
+
 `Server::serve($app)` is a front controller in one call: the request PHP received (its method,
 URI, headers, query, form, cookies, files and body), answered by a `Handler`, the response sent by
 `Emitter::emit()` (its status, its headers, its body in chunks). It takes `Traces` and an observer

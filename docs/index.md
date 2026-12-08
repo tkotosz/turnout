@@ -51,6 +51,14 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 
 ## Installing
 
+A new application starts from the skeleton, a project ready to serve (see [A project](projects.md)):
+
+```sh
+composer create-project turnout/skeleton my-api
+```
+
+In an existing project:
+
 ```sh
 composer require turnout/turnout
 composer require nyholm/psr7
@@ -73,6 +81,7 @@ it (a body into a typed value, a header), and how, is its own: a step like any o
 :maxdepth: 2
 
 getting-started
+projects
 routes
 responses
 psr-15

@@ -1,6 +1,6 @@
 {
     "name": "turnout/turnout",
-    "description": "A web framework on Turnout's typed two-track pipelines, in the making: for now the tooling (a viewer of pipelines and their runs, runs kept as files)",
+    "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, a kernel and a container for projects, the viewer of pipelines and their runs",
     "type": "library",
     "license": "MIT",
     "repositories": [
@@ -32,6 +32,7 @@
     "require": {
         "php": ">=8.4",
         "php-http/discovery": "^1.21",
+        "psr/container": "^2.0",
         "psr/http-factory": "^1.1",
         "psr/http-factory-implementation": "^1.0",
         "psr/http-message": "^2.0",
