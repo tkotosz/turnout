@@ -73,6 +73,11 @@ The documentation, in `docs/`:
 - [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`,
   routes and steps named by class and made by the container, the command line.
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
+- [Request input](docs/input.md): a request read into a typed object (route, query, JSON or form
+  body), problems by field (422), unreadable bodies (400).
+- [Authentication](docs/authentication.md): credentials, `Authenticated`, 401 and 403, sessions and
+  their cookie, cross-site requests.
+- [Content negotiation](docs/negotiation.md): `Accept` with weights, `Negotiated`, 406.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`.
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.

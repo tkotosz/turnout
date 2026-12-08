@@ -84,6 +84,8 @@ getting-started
 projects
 routes
 input
+authentication
+negotiation
 responses
 psr-15
 tracing
