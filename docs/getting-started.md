@@ -11,10 +11,10 @@ exception. PHPStan checks the whole: `Handler` takes only an application with no
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -106,7 +106,7 @@ final readonly class ReadUser
     }
 }
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 $users = new Users();
 
@@ -169,10 +169,10 @@ Take a handler away and PHPStan says which error is left:
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -181,7 +181,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Hello')
@@ -198,8 +198,8 @@ $handler = new Handler($app);
 
 ## On the web
 
-A front controller makes the server request PHP received (`HttpFactory::fromGlobals()`), has the
-`Handler` answer it, and sends the response (`Emitter`):
+A front controller makes the server request PHP received (here with `nyholm/psr7-server`'s
+`ServerRequestCreator`), has the `Handler` answer it, and sends the response (`Emitter`):
 
 ```php
 <?php
@@ -207,11 +207,12 @@ A front controller makes the server request PHP received (`HttpFactory::fromGlob
 declare(strict_types=1);
 
 // public/index.php
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7Server\ServerRequestCreator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Emitter;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Route;
 use Turnout\Http\ServerError;
@@ -220,7 +221,7 @@ use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Site')
@@ -232,7 +233,8 @@ $app = Pipeline::for(ServerRequestInterface::class, 'Site')
     ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->html(404, '<h1>Not found</h1>'))
     ->pipeError(new ServerError($respond->html(500, '<h1>Something broke</h1>')));
 
-Emitter::emit(new Handler($app)->handle(HttpFactory::fromGlobals()));
+$request = new ServerRequestCreator($factory, $factory, $factory, $factory)->fromGlobals();
+Emitter::emit(new Handler($app)->handle($request));
 ```
 
 ```sh

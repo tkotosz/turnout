@@ -10,15 +10,15 @@ when none took the request.
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
 
 require 'vendor/autoload.php';
 
 $route = Route::get('/users/{name}/orders/{id:int}');
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 
 foreach (['/users/ada/orders/7', '/users/ada/orders/seven', '/users/ada'] as $path) {
     $given = $route($factory->createServerRequest('GET', $path));

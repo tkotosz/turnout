@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http;
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Turnout\Http\Handler;
 use Turnout\Http\Middleware;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
@@ -100,7 +100,7 @@ final class TracedEdgeTest extends TestCase
 
     public function testAMiddlewareKeepsTheRequestsItAnswersNotThoseItHandsOn(): void
     {
-        $factory = new HttpFactory();
+        $factory = new Psr17Factory();
         $respond = new Respond($factory, $factory);
         $orders = Pipeline::for(ServerRequestInterface::class, 'Orders')
             ->pipe(Route::get('/orders/{id:int}'))
@@ -144,7 +144,7 @@ final class TracedEdgeTest extends TestCase
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
     private static function app(): Pipeline
     {
-        $factory = new HttpFactory();
+        $factory = new Psr17Factory();
         $respond = new Respond($factory, $factory);
 
         return Pipeline::for(ServerRequestInterface::class, 'Shop')
@@ -159,6 +159,6 @@ final class TracedEdgeTest extends TestCase
 
     private static function request(string $method, string $uri): ServerRequestInterface
     {
-        return new HttpFactory()->createServerRequest($method, $uri);
+        return new Psr17Factory()->createServerRequest($method, $uri);
     }
 }

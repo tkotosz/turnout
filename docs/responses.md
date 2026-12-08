@@ -1,19 +1,19 @@
 # Responses
 
 `Respond` makes the responses the steps and handlers answer with, from the PSR-17 factories the
-application uses (the framework's own `HttpFactory`, or any other):
+application uses (Nyholm's `Psr17Factory` here, or any other):
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-use Turnout\Http\Message\HttpFactory;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Turnout\Http\Respond;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $responses = [
@@ -57,12 +57,12 @@ happened to (a URI), and members of the application's own:
 
 declare(strict_types=1);
 
-use Turnout\Http\Message\HttpFactory;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Turnout\Http\Respond;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 echo $respond->problem(
@@ -97,17 +97,17 @@ nothing. `ServerError` answers with a response made in advance:
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
-use Turnout\Http\Message\HttpFactory;
 use Turnout\Http\Respond;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Pipeline;
 
 require 'vendor/autoload.php';
 
-$factory = new HttpFactory();
+$factory = new Psr17Factory();
 $respond = new Respond($factory, $factory);
 
 $app = Pipeline::for(ServerRequestInterface::class, 'Fragile')
