@@ -7,6 +7,7 @@ namespace Turnout\Tests\Http\Input;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Input\Fields;
 use Turnout\Http\Input\InvalidInput;
 use Turnout\Http\Input\MapRequest;
@@ -23,6 +24,15 @@ final class MapRequestTest extends TestCase
         $signUp = MapRequest::to(SignUp::class)(new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7]));
 
         self::assertEquals(new SignUp(7, 'ada@example.com', 's3cret', 36, [new Row('tea', 2)], true), $signUp);
+    }
+
+    public function testAnAuthenticatedRequestIsMappedWithItsRouteParameters(): void
+    {
+        $request = self::json('{"email": "a@b", "password": "x", "age": 20}');
+
+        $signUp = MapRequest::to(SignUp::class)(Authenticated::as('ada', new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7])));
+
+        self::assertEquals(new SignUp(7, 'a@b', 'x', 20), $signUp);
     }
 
     public function testAFormIsMappedWithItsTextReadAsTheTypesAsk(): void

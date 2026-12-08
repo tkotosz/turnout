@@ -7,6 +7,7 @@ namespace Turnout\Http\Input;
 use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\MapperBuilder;
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Routing\Matched;
 use Turnout\Pipeline\Description\TypedOutput;
 
@@ -39,12 +40,12 @@ final readonly class MapList implements TypedOutput
     }
 
     /**
-     * @param Matched<array<string, string|int>>|ServerRequestInterface $request
+     * @param Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface $request
      * @return list<T>|InvalidInput|UnreadableBody
      */
-    public function __invoke(Matched|ServerRequestInterface $request): array|InvalidInput|UnreadableBody
+    public function __invoke(Matched|Authenticated|ServerRequestInterface $request): array|InvalidInput|UnreadableBody
     {
-        $request = $request instanceof Matched ? $request->request : $request;
+        $request = $request instanceof ServerRequestInterface ? $request : $request->request;
         $body = Fields::of($request, list: true);
         if ($body instanceof UnreadableBody) {
             return $body;

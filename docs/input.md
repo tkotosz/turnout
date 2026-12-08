@@ -72,7 +72,8 @@ foreach (['{"email": "ada@example.com", "password": "s3cret", "age": 36}', '{"em
 
 ## Where each value comes from
 
-- The route's parameters (`Matched`, when the step comes after a route), typed as the pattern says.
+- The route's parameters (`Matched`, when the step comes after a route, or `Authenticated`, after
+  an authenticating step: the user is left out), typed as the pattern says.
 - The query, and the body: JSON (`Content-Type: application/json`, or a type ending in `+json`),
   or a form (`application/x-www-form-urlencoded`, or what the server parsed already). Another type
   of body is unreadable; so is JSON that is not an object, and a body longer than 1 MiB.
