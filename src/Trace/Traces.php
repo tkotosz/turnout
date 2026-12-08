@@ -18,6 +18,11 @@ use Turnout\Pipeline\Trace\Recorder;
  * (`turnout.pipeline/1`), written once: every run kept has its board. The viewer replays them
  * (the viewer started on the folder, or `turnout view --traces <folder>`).
  *
+ * Values are kept only when asked for (`values: true`): requests and responses as data (method,
+ * path, headers, body: see HttpMessages), and anything named like a secret as `***` (the
+ * library's `Recorder::SECRETS`, or the words given). The pipeline's documents give where its
+ * steps are written relative to the project's root (`root`), never from the machine's.
+ *
  * @phpstan-import-type Trace from Recorder
  * @phpstan-type Run array{id: string, version: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
  */
@@ -26,11 +31,17 @@ final readonly class Traces
     /** the folder of the pipelines' documents, beside the runs' */
     private const string DOCUMENTS = '_pipelines';
 
+    /**
+     * @param string|null $root the project's folder: the documents give files relative to it
+     * @param list<string> $secrets words of names whose values are kept as `***`
+     */
     public function __construct(
         private string $folder,
         private Keep $keep = Keep::Failures,
         private bool $values = false,
         private int $most = 200,
+        private ?string $root = null,
+        private array $secrets = Recorder::SECRETS,
     ) {
     }
 
@@ -54,7 +65,7 @@ final readonly class Traces
      */
     public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null, ?\Closure $keepIf = null): mixed
     {
-        $recorder = new Recorder($pipeline, $this->values);
+        $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
         try {
             $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer));
         } catch (\Throwable $exception) {
@@ -133,7 +144,7 @@ final readonly class Traces
         if (is_file($file) || !self::folder($folder)) {
             return;
         }
-        file_put_contents($file, self::json(PipelineExport::of($pipeline->describe())));
+        file_put_contents($file, self::json(PipelineExport::of($pipeline->describe(), $this->root)));
     }
 
     private static function folder(string $folder): bool

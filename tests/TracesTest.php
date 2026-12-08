@@ -113,6 +113,45 @@ final class TracesTest extends TestCase
         self::assertCount(3, $traces->runs('Check'), 'the documents are not runs');
     }
 
+    public function testThePipelinesDocumentGivesFilesRelativeToTheProject(): void
+    {
+        new Traces($this->folder, Keep::Every, root: dirname(__DIR__))->run('Check', self::check(), new Word('one'));
+        new Traces("$this->folder/elsewhere", Keep::Every)->run('Check', self::check(), new Word('one'));
+
+        $document = (string) file_get_contents((glob("$this->folder/_pipelines/*.json") ?: [''])[0]);
+        self::assertSame('tests/TracesTest.php', self::firstFile($document));
+        self::assertStringNotContainsString(dirname(__DIR__), $document, 'no path from the machine\'s root');
+        $named = (string) file_get_contents((glob("$this->folder/elsewhere/_pipelines/*.json") ?: [''])[0]);
+        self::assertSame('TracesTest.php', self::firstFile($named), 'with no root: the name only');
+        foreach (glob("$this->folder/elsewhere/*/*.json") ?: [] as $file) {
+            unlink($file);
+        }
+        foreach (glob("$this->folder/elsewhere/*") ?: [] as $folder) {
+            rmdir($folder);
+        }
+        rmdir("$this->folder/elsewhere");
+    }
+
+    public function testValuesKeptAreMaskedWhereNamedLikeASecret(): void
+    {
+        $traces = new Traces($this->folder, Keep::Every, values: true, secrets: ['word']);
+        $traces->run('Check', self::check(), new Word('one'));
+
+        $trace = $traces->trace('Check', $traces->runs('Check')[0]['id'] ?? '');
+        self::assertSame(['@' => 'Word', 'value' => 'one'], $trace['input']['full'] ?? null, 'the words given: not "value"');
+        $masked = new Traces("$this->folder-b", Keep::Every, values: true, secrets: ['value']);
+        $masked->run('Check', self::check(), new Word('one'));
+        $trace = $masked->trace('Check', $masked->runs('Check')[0]['id'] ?? '');
+        self::assertSame(['@' => 'Word', 'value' => '***'], $trace['input']['full'] ?? null);
+        foreach (glob("$this->folder-b/*/*.json") ?: [] as $file) {
+            unlink($file);
+        }
+        foreach (glob("$this->folder-b/*") ?: [] as $folder) {
+            rmdir($folder);
+        }
+        rmdir("$this->folder-b");
+    }
+
     public function testNoDocumentForARunNotKept(): void
     {
         new Traces($this->folder, Keep::Failures)->run('Check', self::check(), new Word('fine'));
@@ -123,6 +162,14 @@ final class TracesTest extends TestCase
     public function testAnIdOutsideTheFolderIsRefused(): void
     {
         self::assertNull(new Traces($this->folder)->trace('Check', '../../etc/passwd'));
+    }
+
+    /** The file of a document's first stage. */
+    private static function firstFile(string $document): mixed
+    {
+        $read = json_decode($document, true);
+
+        return is_array($read) && is_array($read['stages'] ?? null) && is_array($read['stages'][0] ?? null) ? $read['stages'][0]['file'] ?? null : null;
     }
 
     /** @return Pipeline<Word, string, never> */

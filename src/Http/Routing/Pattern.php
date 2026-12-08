@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Routing;
 
+use Tkotosz\NoThrow\NoThrow;
+
 /**
  * A route's path pattern, read: segments that are literal (`users`) or a parameter, a whole
  * segment, with its type: `{name}` a string, `{id:int}` an integer (`{name:string}` also says
@@ -63,6 +65,7 @@ final readonly class Pattern
      *
      * @return array<string, 'string'|'int'>
      */
+    #[NoThrow]
     public function parameters(): array
     {
         $parameters = [];

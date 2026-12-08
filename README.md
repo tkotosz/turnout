@@ -83,8 +83,10 @@ The documentation, in `docs/`:
 In a project's folder (one with `config/services.php`):
 
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
-- **`vendor/bin/turnout view [--port 8070]`**: serves the viewer (its build is in `dist/viewer`) on
-  the application, exported fresh on every request, and on the runs its `Traces` keep, to replay.
+- **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: serves the viewer
+  (its build is in `dist/viewer`) on the application, exported fresh on every request, and on the
+  runs its `Traces` keep, to replay. With an editor (or `TURNOUT_EDITOR`), a step's file is a
+  link opening it there; with none, no links.
 - **`vendor/bin/turnout export`**: prints the application's document (`turnout.pipeline/1`) as
   JSON, by name.
 

@@ -6,8 +6,9 @@ declare(strict_types=1);
 // The turnout command, run in a project's folder (one with config/services.php):
 //   turnout serve [--port 8000]
 //     serves the project with PHP's built-in server (public/index.php answers every request)
-//   turnout view [--port 8070] [--traces <folder>]
-//     serves the viewer: the project's application, and the runs its Traces keep, to replay
+//   turnout view [--port 8070] [--traces <folder>] [--editor vscode|zed|phpstorm]
+//     serves the viewer: the project's application, and the runs its Traces keep, to replay;
+//     with an editor (or TURNOUT_EDITOR), a step's file is a link opening it there
 //   turnout export
 //     prints the application's document as the viewer reads it: JSON, name → pipeline
 // Outside a project, view and export take the pipelines a file lists
@@ -28,7 +29,7 @@ if (!is_string($autoload)) {
 
 $arguments = array_slice($argv, 1);
 $command = array_shift($arguments);
-$options = ['port' => '', 'pipelines' => '', 'traces' => ''];
+$options = ['port' => '', 'pipelines' => '', 'traces' => '', 'editor' => (string) getenv('TURNOUT_EDITOR')];
 while ($arguments !== []) {
     $name = ltrim((string) array_shift($arguments), '-');
     if (!array_key_exists($name, $options) || $arguments === []) {
@@ -41,6 +42,7 @@ if (!in_array($command, ['serve', 'view', 'export'], true)) {
     echo "Run in a project's folder (one with config/services.php):\n";
     echo "turnout serve [--port 8000]                 the project, served by PHP's built-in server\n";
     echo "turnout view [--port 8070] [--traces dir]   the viewer: the application, and the runs kept\n";
+    echo "             [--editor vscode|zed|phpstorm]   a step's file opens in the editor (or TURNOUT_EDITOR; none: no links)\n";
     echo "turnout export                              the application's document, as JSON\n";
     echo "Outside a project: view and export take --pipelines pipelines.php (it returns ['name' => \$pipeline, …])\n";
     exit($command === null || $command === 'help' ? 0 : 1);
@@ -80,14 +82,20 @@ if ($command === 'export') {
     $exported = [];
     foreach (is_array($listed) ? $listed : [] as $name => $pipeline) {
         if ($pipeline instanceof Turnout\Pipeline\Pipeline) {
-            $exported[(string) $name] = Turnout\Pipeline\Export\PipelineExport::of($pipeline->describe());
+            $exported[(string) $name] = Turnout\Pipeline\Export\PipelineExport::of($pipeline->describe(), $root);
         }
     }
     echo json_encode((object) $exported, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
     exit(0);
 }
 
+$editor = $options['editor'];
+if ($editor !== '' && !in_array($editor, ['vscode', 'zed', 'phpstorm'], true) && !(str_contains($editor, '{file}') && str_contains($editor, '{line}'))) {
+    fwrite(STDERR, "turnout: --editor is vscode, zed, phpstorm, or an address with {file} and {line}: \"$editor\"\n");
+    exit(1);
+}
 echo "The viewer, on http://127.0.0.1:$port (Ctrl+C to stop)\n";
+putenv("TURNOUT_VIEW_EDITOR=$editor");
 putenv("TURNOUT_VIEW_AUTOLOAD=$autoload");
 putenv('TURNOUT_VIEW_ROOT=' . ($project ? $root : ''));
 putenv('TURNOUT_VIEW_FILE=' . ($project ? '' : $pipelines));

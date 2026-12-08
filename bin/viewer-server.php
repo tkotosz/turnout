@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 // The router `turnout view` runs PHP's built-in server with: the viewer's files, and the
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
-// GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run). The
+// GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run;
+// GET /api/editor: the address opening a step's file in the editor, or null). The
 // pipelines are a project's application (TURNOUT_VIEW_ROOT, its Traces keeping the runs), or
 // those a file lists (TURNOUT_VIEW_FILE); a folder of runs given (TURNOUT_VIEW_TRACES) is read
 // instead.
@@ -22,6 +23,13 @@ if (str_starts_with($path, '/api/')) {
     header('Content-Type: application/json');
     try {
         $root = (string) getenv('TURNOUT_VIEW_ROOT');
+        if ($path === '/api/editor') {
+            // the documents give files relative to the project: the address makes them whole
+            $base = $root !== '' ? $root : (string) getcwd();
+            echo json_encode(['link' => Turnout\Trace\EditorLink::template((string) getenv('TURNOUT_VIEW_EDITOR'), $base)], JSON_UNESCAPED_SLASHES);
+
+            return true;
+        }
         $folder = (string) getenv('TURNOUT_VIEW_TRACES');
         $traces = $folder === '' ? null : new Traces($folder);
         if ($root !== '') {
@@ -62,7 +70,7 @@ if (str_starts_with($path, '/api/')) {
 
             return true;
         }
-        echo json_encode(PipelineExport::of($pipeline->describe()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(PipelineExport::of($pipeline->describe(), $root !== '' ? $root : (string) getcwd()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     } catch (Throwable $e) {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);

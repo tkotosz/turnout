@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Http\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\NotAccepted;
 use Tkotosz\NoThrow\NoThrow;
 
@@ -24,7 +25,7 @@ use Tkotosz\NoThrow\NoThrow;
  *
  * @template-covariant TParams of array<string, string|int>
  */
-final readonly class Route
+final readonly class Route implements TypedOutput
 {
     private function __construct(private string $method, private Pattern $pattern)
     {
@@ -109,6 +110,21 @@ final readonly class Route
 
         /** @var TParams $params the pattern's parameters, typed as it says */
         return new Matched($request, (string) $this, $params);
+    }
+
+    /**
+     * What it gives, its parameters typed from its pattern, for its description (the viewer):
+     * `Matched<array{name: non-empty-string, id: int}>|NotAccepted`, as PHPStan types it.
+     */
+    #[NoThrow]
+    public function outputType(): string
+    {
+        $shape = [];
+        foreach ($this->pattern->parameters() as $name => $type) {
+            $shape[] = "$name: " . ($type === 'int' ? 'int' : 'non-empty-string');
+        }
+
+        return Matched::class . '<array{' . implode(', ', $shape) . '}>|' . NotAccepted::class;
     }
 
     /** `GET /users/{name}` */
