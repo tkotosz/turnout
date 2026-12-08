@@ -102,6 +102,42 @@ final class CommandTest extends TestCase
         self::assertSame(['GET /hello/{name}'], array_column($runs, 'label'));
     }
 
+    public function testViewLinksFilesToTheEditorOnlyWhenOneIsGiven(): void
+    {
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], []);
+        try {
+            $none = self::get($port, '/api/editor');
+            $pipeline = self::get($port, '/api/pipeline?name=' . rawurlencode('Hello API'));
+        } finally {
+            $stop();
+        }
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port, '--editor', 'zed'], []);
+        try {
+            $zed = self::get($port, '/api/editor');
+        } finally {
+            $stop();
+        }
+
+        self::assertSame('{"link":null}', $none);
+        self::assertSame('{"link":"zed://file' . realpath(self::PROJECT) . '/{file}:{line}"}', $zed);
+        $document = json_decode($pipeline, true);
+        self::assertIsArray($document);
+        self::assertStringNotContainsString((string) realpath(self::PROJECT), $pipeline, 'the document: files relative to the project');
+        preg_match_all('/"file":"([^"]+)"/', $pipeline, $files);
+        self::assertContains('SayHello.php', $files[1], 'a class of the project (it made the route): its path in the project');
+        self::assertContains('Route.php', $files[1], 'a class outside the project: its name only');
+    }
+
+    public function testViewRefusesAnEditorItDoesNotKnow(): void
+    {
+        exec(sprintf('cd %s && %s %s view --editor notepad 2>&1', escapeshellarg(self::PROJECT), escapeshellarg(PHP_BINARY), escapeshellarg(self::bin())), $output, $status);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString('--editor is vscode, zed, phpstorm, or an address with {file} and {line}', implode("\n", $output));
+    }
+
     /**
      * The command started in the project's folder; the function stopping it (and PHP's built-in
      * server it runs as a child).

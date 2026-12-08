@@ -64,6 +64,15 @@ final class RouteTest extends TestCase
         self::assertSame('GET /users/{name}', $document['stages'][0]['title'] ?? null);
     }
 
+    public function testOnTheBoardARouteGivesItsParametersTypedFromItsPattern(): void
+    {
+        $value = static fn (Route $route): mixed => PipelineExport::of(Pipeline::for(ServerRequestInterface::class, 'Show')->pipe($route)->describe())['stages'][0]['value'] ?? null;
+
+        self::assertSame(['Matched<array{name: non-empty-string, id: int}>'], $value(Route::get('/users/{name}/orders/{id:int}')));
+        self::assertSame(['Matched<array{}>'], $value(Route::get('/')));
+        self::assertSame('Turnout\\Http\\Routing\\Matched<array{id: int}>|Turnout\\Pipeline\\NotAccepted', Route::get('/{id:int}')->outputType());
+    }
+
     public function testAMethodThatIsNotOneIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

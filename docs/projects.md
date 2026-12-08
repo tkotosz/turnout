@@ -183,9 +183,10 @@ return [
     // the application the kernel runs
     Application::class => Api::class,
 
-    // every request's run kept, to replay in the viewer (vendor/bin/turnout view): its values left
-    // out, 200 at most, the oldest removed first; Keep::Failures keeps the runs where something broke
-    Traces::class => static fn (): Traces => new Traces(dirname(__DIR__) . '/var/traces', Keep::Every),
+    // every request's run kept, to replay in the viewer (vendor/bin/turnout view), its values
+    // with secrets masked (fine in development; in production, Keep::Failures and no values), 200
+    // at most, the oldest removed first; files given relative to the project
+    Traces::class => static fn (): Traces => new Traces(dirname(__DIR__) . '/var/traces', Keep::Every, values: true, root: dirname(__DIR__)),
 ];
 ```
 
@@ -304,8 +305,9 @@ pipeline, its classes made by a container: `(new SayHello())()->resolve($contain
 
 Run these in the project's folder:
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
-- **`vendor/bin/turnout view [--port 8070]`**: the viewer. It draws the application, lists the
-  runs its `Traces` kept, and replays each one.
+- **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: the viewer. It
+  draws the application, lists the runs its `Traces` kept, and replays each one. With an editor
+  (or `TURNOUT_EDITOR`), a step's file opens in it ([Tracing](tracing.md#viewing-them)).
 - **`vendor/bin/turnout export`**: prints the application's document (`turnout.pipeline/1`) as
   JSON.
 

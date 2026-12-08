@@ -77,7 +77,18 @@ hello/<run>.json
   something broke, or that did not end with a value. At most `most` runs a pipeline (200 by
   default), the oldest removed first.
 - **Values** are left out unless asked for (`new Traces($folder, values: true)`): a run keeps types,
-  errors' and exceptions' classes, and times. Values may be personal data.
+  errors' and exceptions' classes, and times. Values may be personal data. Kept, a request is its
+  method, path, query, headers, cookies and body (parsed, or its text; JSON read as data), a
+  response its status, headers and body (`Trace\HttpMessages`); other objects their public
+  fields.
+- **Secrets** are kept as `***` when values are: a field, a key or a header named with one of
+  the library's `Recorder::SECRETS` (`password`, `token`, `authorization`, `cookie`, `apikey`,
+  `session`, …; `X-Api-Key`, `csrf_token` too), or of the words given instead (`new
+  Traces($folder, values: true, secrets: ['password', 'pin'])`). A step named so (`HashPassword`),
+  or in a part of `all` named so, has what it takes and gives masked as a whole.
+- **Where steps are written**: the pipeline's documents give each step's file relative to the
+  project (`new Traces($folder, root: $projectFolder)`; with none, the file's name only), never a
+  path from the machine's root, so the files can be shared.
 - **The label** is the route the request took (`GET /hello/{name}`): the last route given on the
   way, so a route inside a route's pipeline is the more precise. A request no route took: its
   method and `(no route)`.
@@ -138,3 +149,9 @@ in by themselves. In a project, `vendor/bin/turnout view` serves the viewer from
 the application and the runs its `Traces` keep (see [A project](projects.md#the-command-line)).
 Outside one, `vendor/bin/turnout view --pipelines pipelines.php --traces <folder>` serves it on
 the pipelines the file returns.
+
+The viewer shows each step's class by its full name, and its file and line, each with a copy
+button. Started with an editor (`--editor vscode`, `zed` or `phpstorm`, or `TURNOUT_EDITOR`), the
+file is a link opening the editor at that line; with none, there are no links. Another editor is
+given as its address, with `{path}` (the file's whole path) or `{file}` (relative to the
+project), and `{line}`: `--editor 'subl://open?url=file://{path}&line={line}'`.
