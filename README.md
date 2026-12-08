@@ -22,7 +22,9 @@ Emitter::emit(new Handler($app)->handle($request));               // a front con
 
 - **`Handler`** (`RequestHandlerInterface`) runs `Pipeline<ServerRequestInterface,
   ResponseInterface, never>`: PHPStan refuses an application with an error left unanswered. An
-  observer may be given, told about every stage of every request.
+  observer may be given, told about every stage of every request; and `Traces`, keeping each
+  request's run (every one, or the failures: `new Handler($app, traces: new Traces('var/traces'))`),
+  labeled with the route it took (`GET /users/{name}`, or `GET (no route)`), never its path.
 - **`Middleware`** (`MiddlewareInterface`) mounts a pipeline in an existing PSR-15 stack, one route
   at a time: it answers what it takes, and hands on what it gives `NotAccepted` for.
 - **`Respond`**: responses from PSR-17 factories: `text()`, `html()`, `json()`, `empty()`,
@@ -103,7 +105,9 @@ The PSR-7 conformance tests (`php-http/psr7-integration-tests`) run on it with t
 
   `Keep::Every` keeps every run, `Keep::Failures` (the default) the runs where something broke or
   that did not end with a value; at most `most` files per pipeline, the oldest removed first. An
-  exception leaving the run is kept, then thrown on.
+  exception leaving the run is kept, then thrown on. A label may also be a function, asked once
+  the run has ended, and an observer may be told about the run beside the recorder (`Handler`
+  uses both, with `Routing\RouteLabel`). `Observers` tells several observers about a run as one.
 
 The viewer is also a project of its own, started on folders of documents wherever they come from.
 
