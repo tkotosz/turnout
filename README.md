@@ -49,7 +49,8 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 ```
 
 A new application starts from the skeleton: a project with its front controller, its application
-class and a container building it (see [A project](docs/projects.md)).
+class, and a container building the routes and steps its pipeline names by class (see
+[A project](docs/projects.md)).
 
 ```sh
 composer create-project turnout/skeleton my-api
@@ -70,7 +71,7 @@ The documentation, in `docs/`:
 
 - [Getting started](docs/getting-started.md): an application step by step, on the web, tested.
 - [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`,
-  the command line.
+  routes and steps named by class and made by the container, the command line.
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`.
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the

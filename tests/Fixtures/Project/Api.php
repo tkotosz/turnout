@@ -14,18 +14,15 @@ use Turnout\Pipeline\Pipeline;
 /** The project's application: one route, the request no route takes, and what broke. */
 final readonly class Api implements Application
 {
-    public function __construct(private SayHello $sayHello)
-    {
-    }
 
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
     public function pipeline(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Hello API')
             ->pipe(Pipeline::choose(
-                $this->sayHello,
+                SayHello::class,
             ))
-            ->pipeError(new NoSuchRoute())
+            ->pipeError(NoSuchRoute::class)
             ->pipeError(new ServerError());
     }
 }
