@@ -28,7 +28,9 @@ Emitter::emit(new Handler($app)->handle($request));               // a front con
 - **`Middleware`** (`MiddlewareInterface`) mounts a pipeline in an existing PSR-15 stack, one route
   at a time: it answers what it takes, and hands on what it gives `NotAccepted` for.
 - **`Respond`**: responses from PSR-17 factories: `text()`, `html()`, `json()`, `empty()`,
-  `redirect()`.
+  `redirect()`, and `problem()`: problem details as RFC 9457 has them (`application/problem+json`;
+  `type`, `title`, `status`, `detail`, `instance`, and members of the application's own). What
+  each domain error says stays the application's, in its handlers.
 - **`ServerError`**: the last handler, answering a `BrokenPipe` with a response prepared in
   advance. It calls nothing, so PHPStan can tell it throws nothing, and the application ends with
   no error left (making a response with a factory is not code that says it throws nothing).

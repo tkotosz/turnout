@@ -136,6 +136,31 @@ final class EdgeTest extends TestCase
         self::assertSame([303, '/users/ada'], [$redirect->getStatusCode(), $redirect->getHeaderLine('Location')]);
     }
 
+    public function testAProblemIsAnsweredAsRfc9457Has(): void
+    {
+        $factory = new HttpFactory();
+        $respond = new Respond($factory, $factory);
+
+        $problem = $respond->problem(422, 'Your request is not valid', 'Two fields are wrong.', 'https://example.com/problems/invalid', '/users', ['errors' => ['name' => 'too short', 'email' => 'not an address']]);
+        self::assertSame([422, 'application/problem+json'], [$problem->getStatusCode(), $problem->getHeaderLine('Content-Type')]);
+        self::assertSame(
+            '{"type":"https://example.com/problems/invalid","title":"Your request is not valid","status":422,"detail":"Two fields are wrong.","instance":"/users","errors":{"name":"too short","email":"not an address"}}',
+            (string) $problem->getBody(),
+        );
+        // the default type (about:blank) left out, as are the members not given
+        self::assertSame('{"title":"Not Found","status":404}', (string) $respond->problem(404, 'Not Found')->getBody());
+    }
+
+    public function testAnExtensionMemberNamedLikeAStandardOneIsRefused(): void
+    {
+        $factory = new HttpFactory();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('status');
+
+        new Respond($factory, $factory)->problem(404, 'Not Found', extensions: ['status' => 200]);
+    }
+
     /** @return array{int, string} */
     private static function read(ResponseInterface $response): array
     {
