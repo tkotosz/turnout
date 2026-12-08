@@ -36,7 +36,7 @@
         "psr/http-server-handler": "^1.0",
         "psr/http-server-middleware": "^1.0",
         "turnout/pipeline": "dev-main",
-        "turnout/types": "dev-main"
+        "tkotosz/types": "dev-main"
     },
     "require-dev": {
         "opis/json-schema": "^2.6",
