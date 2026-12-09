@@ -47,8 +47,9 @@ final class EnvironmentTest extends TestCase
     public function testTheEnvFilesAreReadTheLocalOneLastAndTheRealEnvironmentWins(): void
     {
         $this->set = ['APP_ENV', 'GREETING', 'DATABASE_PATH', 'COLOR'];
+        // as PHP's built-in server has it: in getenv() only, not in $_SERVER or $_ENV
         putenv('COLOR=red');
-        $_SERVER['COLOR'] = 'red';
+        unset($_SERVER['COLOR'], $_ENV['COLOR']);
         $folder = $this->project([
             '.env' => "APP_ENV=dev\nGREETING=hello\nDATABASE_PATH=var/app.sqlite\nCOLOR=blue\n",
             '.env.local' => "GREETING=hi\n",
