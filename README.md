@@ -70,7 +70,7 @@ The framework uses only the PSR-7/17 interfaces, and finds the implementation in
 The documentation, in `docs/`:
 
 - [Getting started](docs/getting-started.md): an application step by step, on the web, tested.
-- [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`,
+- [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`, the environment (`APP_ENV`, `.env`), logging,
   routes and steps named by class and made by the container, the command line.
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
 - [Request input](docs/input.md): a request read into a typed object (route, query, JSON or form, files uploaded
