@@ -7,6 +7,7 @@ namespace Turnout\Http;
 use Http\Discovery\Psr17Factory;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
 /**
@@ -78,6 +79,81 @@ final readonly class Respond
     public function redirect(string $to, int $status = 303): ResponseInterface
     {
         return $this->responses->createResponse($status)->withHeader('Location', $to);
+    }
+
+    /**
+     * Content to save (`Content-Disposition: attachment`): a file the client downloads under the
+     * name given, written as RFC 6266 says (an ASCII name, and the whole name in UTF-8).
+     */
+    public function download(string|StreamInterface $content, string $filename, string $type = 'application/octet-stream'): ResponseInterface
+    {
+        return $this->responses->createResponse(200)
+            ->withHeader('Content-Type', $type)
+            ->withHeader('Content-Disposition', self::disposition('attachment', $filename))
+            ->withBody(is_string($content) ? $this->streams->createStream($content) : $content);
+    }
+
+    /**
+     * A file, read as it is sent (never whole into memory): shown in the browser, or, with a
+     * name, downloaded under it.
+     *
+     * @throws \RuntimeException when the file cannot be read
+     */
+    public function file(string $path, string $type, ?string $filename = null): ResponseInterface
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            throw new \RuntimeException("No file to send at $path");
+        }
+        $response = $this->responses->createResponse(200)
+            ->withHeader('Content-Type', $type)
+            ->withHeader('Content-Length', (string) filesize($path))
+            ->withBody($this->streams->createStreamFromFile($path, 'r'));
+
+        return $filename === null ? $response : $response->withHeader('Content-Disposition', self::disposition('attachment', $filename));
+    }
+
+    /**
+     * A body written as it comes: each chunk of the iterable (a generator writing a CSV row at a
+     * time) sent as it is made, so a large export takes no memory and starts at once. Its length is
+     * not known in advance.
+     *
+     * @param iterable<string> $chunks
+     */
+    public function stream(int $status, iterable $chunks, string $type): ResponseInterface
+    {
+        return $this->responses->createResponse($status)
+            ->withHeader('Content-Type', $type)
+            ->withBody(new IterableStream($chunks));
+    }
+
+    /**
+     * A response clients may keep: an `ETag` (the hash of its body) and `Cache-Control` (`private`,
+     * for one client, or public; kept `$seconds`, or, with 0, asked about again every time). A
+     * request sending the `ETag` back (`If-None-Match`) is answered 304, with no body, by the
+     * `Handler`. A streamed body has no hash: it gets `Cache-Control` only.
+     */
+    public function cached(ResponseInterface $response, int $seconds = 0, bool $private = true): ResponseInterface
+    {
+        $control = ($private ? 'private' : 'public') . ($seconds > 0 ? ", max-age=$seconds" : ', no-cache');
+        $response = $response->withHeader('Cache-Control', $control);
+        $body = $response->getBody();
+        if (!$body->isSeekable()) {
+            return $response;
+        }
+        $body->rewind();
+        $hash = hash('xxh128', $body->getContents());
+        $body->rewind();
+
+        return $response->withHeader('ETag', "\"$hash\"");
+    }
+
+    /** `attachment; filename="report.csv"; filename*=UTF-8''r%C3%A9sum%C3%A9.csv` */
+    private static function disposition(string $kind, string $filename): string
+    {
+        $ascii = (string) preg_replace('/[^\x20-\x7e]|["\\\\]/u', '_', $filename);
+        $header = sprintf('%s; filename="%s"', $kind, $ascii);
+
+        return $ascii === $filename ? $header : $header . "; filename*=UTF-8''" . rawurlencode($filename);
     }
 
     private function with(int $status, string $type, string $body): ResponseInterface

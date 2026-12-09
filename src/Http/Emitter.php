@@ -31,6 +31,8 @@ final class Emitter
         }
         while (!$body->eof()) {
             echo $body->read(max(1, $chunk));
+            // a body written as it comes reaches the client as it comes
+            flush();
         }
     }
 }
