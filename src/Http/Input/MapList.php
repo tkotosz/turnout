@@ -9,6 +9,7 @@ use CuyZ\Valinor\MapperBuilder;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Routing\Matched;
+use Turnout\Mapping\Problems;
 use Turnout\Pipeline\Description\TypedOutput;
 
 /**
@@ -61,7 +62,7 @@ final readonly class MapList implements TypedOutput
             try {
                 $rows[] = $mapper->map($this->class, $row);
             } catch (MappingError $error) {
-                $errors += Fields::problems($error, (string) $i);
+                $errors += Problems::of($error, (string) $i);
             }
         }
 

@@ -6,13 +6,13 @@ declare(strict_types=1);
 // pipelines as JSON (GET /api/pipelines: their names; GET /api/pipeline?name=…: one, exported;
 // GET /api/runs?name=…: its runs kept, newest first; GET /api/run?name=…&id=…: one run;
 // GET /api/editor: the address opening a step's file in the editor, or null). The
-// pipelines are a project's application (TURNOUT_VIEW_ROOT, its Traces keeping the runs), or
-// those a file lists (TURNOUT_VIEW_FILE); a folder of runs given (TURNOUT_VIEW_TRACES) is read
-// instead.
+// pipelines are a project's application and console commands (TURNOUT_VIEW_ROOT, its Traces
+// keeping the runs), or those a file lists (TURNOUT_VIEW_FILE); a folder of runs given
+// (TURNOUT_VIEW_TRACES) is read instead.
 
+use Turnout\Console\Tools\Pipelines;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Traces;
 
 require (string) getenv('TURNOUT_VIEW_AUTOLOAD');
@@ -34,14 +34,10 @@ if (str_starts_with($path, '/api/')) {
         $traces = $folder === '' ? null : new Traces($folder);
         if ($root !== '') {
             $kernel = Kernel::boot($root);
-            $pipelines = [$kernel->app()->describe()->name => $kernel->app()];
+            $pipelines = $kernel->pipelines();
             $traces ??= $kernel->traces();
         } else {
-            $listed = require (string) getenv('TURNOUT_VIEW_FILE');
-            $pipelines = $listed instanceof Closure ? $listed() : $listed;
-        }
-        if (!is_array($pipelines)) {
-            throw new RuntimeException('the pipelines file returns an array: name => pipeline');
+            $pipelines = Pipelines::fromFile((string) getenv('TURNOUT_VIEW_FILE'));
         }
         if ($path === '/api/pipelines') {
             echo json_encode(array_map(strval(...), array_keys($pipelines)));
@@ -64,7 +60,7 @@ if (str_starts_with($path, '/api/')) {
             return true;
         }
         $pipeline = $pipelines[$name] ?? null;
-        if (!$pipeline instanceof Pipeline) {
+        if ($pipeline === null) {
             http_response_code(404);
             echo json_encode(['error' => "no pipeline $name"]);
 

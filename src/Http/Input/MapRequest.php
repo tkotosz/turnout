@@ -10,6 +10,7 @@ use CuyZ\Valinor\MapperBuilder;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Routing\Matched;
+use Turnout\Mapping\Problems;
 use Turnout\Pipeline\Description\TypedOutput;
 
 /**
@@ -67,7 +68,7 @@ final readonly class MapRequest implements TypedOutput
         try {
             return $builder->mapper()->map($this->class, new HttpRequest($params, $request->getQueryParams(), $body[0], $request));
         } catch (MappingError $error) {
-            $errors = Fields::problems($error);
+            $errors = Problems::of($error);
 
             return $errors === [] ? new UnreadableBody('the request could not be read') : new InvalidInput($errors);
         }

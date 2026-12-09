@@ -82,18 +82,23 @@ The documentation, in `docs/`:
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
+- [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
+  objects, `Outcome`, tests and runs.
 
 ## The tooling
 
-In a project's folder (one with `config/services.php`):
+`vendor/bin/turnout` runs on Symfony Console: `list` lists the commands, `help <command>` explains
+one. In a project's folder (one with `config/services.php`), it has the application's console
+commands beside these tools:
 
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
 - **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: serves the viewer
-  (its build is in `dist/viewer`) on the application, exported fresh on every request, and on the
+  (its build is in `dist/viewer`) on the application and the console commands, exported fresh on
+  every request, and on the
   runs its `Traces` keep, to replay. With an editor (or `TURNOUT_EDITOR`), a step's file is a
   link opening it there; with none, no links.
-- **`vendor/bin/turnout export`**: prints the application's document (`turnout.pipeline/1`) as
-  JSON, by name.
+- **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
+  and the console commands as JSON, by name.
 
 Outside a project, `view` and `export` take the pipelines a file returns (`--pipelines
 pipelines.php`, `return ['Users' => $pipeline, …];`), and `view` the runs kept in a folder
@@ -105,7 +110,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 
 ```sh
 composer install              # the library and the packages it builds on, from beside this folder until published
-vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the commands, every code block of the docs
+vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the console, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 ```
 

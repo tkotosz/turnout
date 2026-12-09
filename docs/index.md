@@ -74,6 +74,9 @@ end with, and reads a route's pattern into the types of its parameters. With
 [phpstan/extension-installer](https://github.com/phpstan/extension-installer) it is picked up by
 itself.
 
+Console commands are pipelines too, run by `vendor/bin/turnout` on Symfony Console (see
+[Console commands](console.md)).
+
 The framework hands the application the request as PSR-7 has it. What the application reads from
 it (a body into a typed value, a header), and how, is its own: a step like any other.
 
@@ -89,4 +92,5 @@ negotiation
 responses
 psr-15
 tracing
+console
 ```

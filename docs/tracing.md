@@ -146,7 +146,7 @@ as one.
 The Turnout viewer (a project of its own) is started on the folder: it draws each pipeline, lists
 its runs, and replays each on the board of the version it ran on; runs kept while it is open come
 in by themselves. In a project, `vendor/bin/turnout view` serves the viewer from this package, on
-the application and the runs its `Traces` keep (see [A project](projects.md#the-command-line)).
+the application, the console commands and the runs its `Traces` keep (see [A project](projects.md#the-command-line)).
 Outside one, `vendor/bin/turnout view --pipelines pipelines.php --traces <folder>` serves it on
 the pipelines the file returns.
 
