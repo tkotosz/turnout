@@ -182,6 +182,37 @@ A command with no arguments and no options takes `NoInput`.
 A value that cannot be read as its type (`--times many` for an `int`) is a usage error. It exits
 with 2 and lists the problems by name, never repeating the value given (it may be a secret).
 
+### Asking for what was not typed
+
+An argument may be asked for when it was not typed. Beside its `#[Argument]` goes Symfony's
+`#[Ask]`, or `#[AskChoice]` for a choice:
+
+```{code-block} php
+final readonly class SignUpInput
+{
+    public function __construct(
+        #[Argument('Their email address')] #[Ask('Their email address?')] public string $email,
+        #[Argument('Their password')] #[Ask('Their password?', hidden: true)] public string $password,
+        #[Argument('Their plan')] #[AskChoice('Which plan?')] public Plan $plan,
+    ) {
+    }
+}
+```
+
+The questions are asked before the pipeline runs, so the pipeline gets the same input object
+either way. An answer is taken as if it had been typed. An answer its type cannot take (`many` for
+an `int`) is asked again, the problem said, unless the attribute has a validator of its own.
+`hidden: true` keeps a password off the screen and out of the shell's history.
+
+A choice offers the attribute's choices, or a backed enum's cases (`[pro] Pro`, the value the
+answer). For an `array` argument, `#[Ask]` asks again until the answer is empty, and `#[AskChoice]`
+takes several, separated by commas.
+
+Nothing is asked with `--no-interaction` (`-n`), or when no one is at the terminal: a required
+argument not typed is then Symfony's usage error, `Not enough arguments`. An option is never asked
+for, and a question that cannot be asked (on an option, a choice with no choices) is refused when
+the command is made.
+
 ## The outcome
 
 | Made with | Written | Exit code |
@@ -198,6 +229,37 @@ written as they are: a `<` in a name is not taken for markup.
 `BrokenPipe` (an exception a step threw) with a failure that says where and what:
 `Something broke in SaveAccount: the database is not there`. The person typing the command runs
 the application, so they are told what an HTTP client is not.
+
+## Seeing the steps
+
+Every command has a `--steps` option: the pipeline's steps written as they run, on the error output,
+so the output stays as it is. A step is written when it is done, with how it ended and how long it
+took; a nested pipeline is a heading, its steps under it:
+
+```text
+$ vendor/bin/turnout users:sign-up grace ada@example.com 'correct horse' --terms --steps
+✓ ToNewUser  0.1 ms
+Sign up
+  validate all
+    ✓ CheckName  0.0 ms
+    ✓ CheckEmail  0.0 ms
+    ✓ CheckPassword  0.0 ms
+    ✓ CheckConfirmation  0.0 ms
+    ✓ CheckTerms  0.0 ms
+  ✓ NewAccount  0.0 ms
+  ✗ SaveAccount → UserAlreadyExists  0.0 ms
+  Note a conflict (answers the error)
+    ✓ LogConflict  0.0 ms
+✓ EmailTaken (answers the error)  0.1 ms
+
+ [ERROR] ada@example.com is taken.
+```
+
+`✗` is a step that gave a domain error, `!` one that threw. A construct (`each`, `all`, `choose`)
+adds no heading of its own: it is the one step of the pipeline made for it, whose name says it
+(`each Save a user`), and the steps it runs are under that. The names are the ones the viewer
+shows: the name given to a step, else its class. `--steps` is an option of its own, so `-v` and the
+other verbosity levels keep the meaning Symfony gives them.
 
 ## Testing it
 
