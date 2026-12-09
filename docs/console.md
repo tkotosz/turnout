@@ -272,6 +272,65 @@ A step yielding effects without `#[Effects]` never runs. A command whose last st
 an error saying so, and `SomethingBroke` adds the library's hint when the step after it broke on the
 generator.
 
+## Stopping with Ctrl+C
+
+A command whose steps yield reports can be stopped cleanly: following a log until Ctrl+C, or an
+import cut off halfway. The step asks for the answer to its reports and ends when it is `Stop` (the
+library's "Stopping a step"):
+
+```{code-block} php
+/** @return \Generator<int, LogLine|Waiting, mixed, Followed> */
+#[Effects]
+public function __invoke(OpenTails $tails): \Generator
+{
+    $lines = 0;
+    while ($tails->open()) {
+        foreach ($tails->read(timeout: 1.0) as $line) {
+            ++$lines;
+            if ((yield from Ask::for(new LogLine($line->node, $line->text))) instanceof Stop) {
+                return $tails->close(new Followed($lines, stopped: true));
+            }
+        }
+        if ((yield from Ask::for(new Waiting())) instanceof Stop) {
+            return $tails->close(new Followed($lines, stopped: true));
+        }
+    }
+
+    return new Followed($lines, stopped: false);
+}
+```
+
+The command writes each line as it comes, in its answer for the report, on the standard output:
+
+```{code-block} php
+public function answers(Terminal $terminal): array
+{
+    return [
+        Answer::to(LogLine::class, static function (LogLine $l) use ($terminal): null {
+            $terminal->writeln("[$l->node] $l->line");
+
+            return null;
+        }),
+    ];
+}
+```
+
+- **The first Ctrl+C** asks the run to stop. `Stopping… (Ctrl+C again to end at once)` is
+  written on the error output, and from then on every report is answered `Stop`, after the
+  command's own answer for it ran. The step closes what it opened and gives its value, the
+  handlers answer as in any run, the outcome is written and the run is kept as a trace.
+- **Questions after it** are not answered: the `Terminal` gives `null`, even with `--yes`. Ctrl+C
+  at a prompt is no answer, never the prompt's default.
+- **The exit code is 130** (as `tail -f`), whatever the outcome says: a script can tell a run
+  stopped halfway from one that finished.
+- **The second Ctrl+C** ends the process at once, with 130: for a step that cannot stop early,
+  or one stuck.
+- **A command whose steps yield no report** ends at once on the first Ctrl+C, as any program.
+  So does every command when PHP has no `pcntl` extension (on Windows).
+
+Write the summary with `Tone::Note`, on the error output, so `> file` keeps only the lines:
+`Outcome::text()->with(Tone::Note, "Stopped after $followed->lines lines")`.
+
 ## The outcome
 
 | Made with | Written | Exit code |
@@ -281,7 +340,9 @@ generator.
 | `Outcome::failure(...$lines)` | an `[ERROR]` block, on the error output | 1 |
 | `Outcome::invalid($problems)` | an `[ERROR]` block of `field: problem` lines, on the error output | 2 |
 
-`->with(Tone::Warning, 'the list is cut at 100')` adds a message after the others. The lines are
+`->with(Tone::Warning, 'the list is cut at 100')` adds a message after the others: `Tone::Note`
+(a `[NOTE]` block) and `Tone::Warning` go to the error output. A run stopped by Ctrl+C exits with
+130 (`Outcome::INTERRUPTED`). The lines are
 written as they are: a `<` in a name is not taken for markup.
 
 `SomethingBroke` is a command's last handler, the counterpart of `ServerError`. It answers a

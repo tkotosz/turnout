@@ -85,8 +85,8 @@ The documentation, in `docs/`:
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
-  the terminal (`AnswersQuestions`, `Terminal`, `--yes`), `Outcome`, the steps shown as they run
-  (`--steps`), tests and runs.
+  the terminal (`AnswersQuestions`, `Terminal`, `--yes`), stopping with Ctrl+C, `Outcome`, the
+  steps shown as they run (`--steps`), tests and runs.
 
 ## The tooling
 

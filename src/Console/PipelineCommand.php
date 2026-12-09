@@ -8,14 +8,17 @@ use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\SignalRegistry\SignalRegistry;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\AnswersBy;
+use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
+use Turnout\Pipeline\Report;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -24,6 +27,13 @@ use Turnout\Trace\Traces;
  * (`InputClass`, the arguments not typed asked for first), the pipeline run on it (kept by
  * `Traces` when given, labeled with the command's name; its steps written as they run with
  * `--steps`), the `Outcome` written, its code the exit code.
+ *
+ * Ctrl+C, for a command whose steps yield reports (and PHP with the pcntl extension): the first
+ * asks the run to stop (every report from then on is answered Stop, `StopOnInterrupt`, and every
+ * question unanswered), so a step that can stop early ends with its value, the outcome is written
+ * and the exit code is 130. The
+ * second ends the process at once, with 130. A command whose steps yield no report ends at once on
+ * the first, as any program does.
  */
 final class PipelineCommand extends SymfonyCommand
 {
@@ -32,6 +42,11 @@ final class PipelineCommand extends SymfonyCommand
 
     /** The option of a command answering questions: yes to every yes/no question. */
     public const string YES = 'yes';
+
+    /** Ctrl+C during the run going on (null between runs). */
+    private ?Interrupt $running = null;
+
+    private ?OutputInterface $errors = null;
 
     /**
      * @param Pipeline<mixed, mixed, DomainError> $pipeline resolved, ready to run; its type says
@@ -77,13 +92,17 @@ final class PipelineCommand extends SymfonyCommand
         $name = (string) $this->getName();
         $observer = $input->getOption(self::STEPS) === true ? self::showing($io, $this->observer) : $this->observer;
         $bars = new ProgressBars($io->getErrorStyle());
-        $answers = $this->answers($input, $io, $bars);
+        $interrupt = new Interrupt();
+        $answers = new StopOnInterrupt($this->answers($input, $io, $bars, $interrupt), $interrupt);
+        $this->running = $interrupt;
+        $this->errors = $io->getErrorStyle();
         try {
             $outcome = $this->traces === null
                 ? $this->pipeline->run($value, $observer, $answers)
                 : $this->traces->run($this->pipeline->describe()->name, $this->pipeline, $value, $name, $observer, answers: $answers);
         } finally {
             $bars->end();
+            $this->running = null;
         }
         if (!$outcome instanceof Outcome) {
             throw new \LogicException(sprintf('%s: the pipeline gave %s, not an Outcome: %s', $name, get_debug_type($outcome), $outcome instanceof \Generator
@@ -92,16 +111,56 @@ final class PipelineCommand extends SymfonyCommand
         }
         self::write($outcome, $io);
 
-        return $outcome->code;
+        return $interrupt->pressed() ? Outcome::INTERRUPTED : $outcome->code;
+    }
+
+    /**
+     * Ctrl+C, for a command whose steps yield reports: the only steps that can be asked to stop.
+     *
+     * @return list<int>
+     */
+    public function getSubscribedSignals(): array
+    {
+        return \defined('SIGINT') && SignalRegistry::isSupported() && self::yieldsReports($this->pipeline->describe()) ? [\SIGINT] : [];
+    }
+
+    /** The first Ctrl+C asks the run to stop; the second (or one before the run) ends the process. */
+    public function handleSignal(int $signal, int|false $previousExitCode = 0): int|false
+    {
+        if ($this->running === null || $this->running->pressed()) {
+            return Outcome::INTERRUPTED;
+        }
+        $this->running->press();
+        $this->errors?->writeln('Stopping… (Ctrl+C again to end at once)');
+
+        return false;
+    }
+
+    private static function yieldsReports(PipelineDescription $pipeline): bool
+    {
+        foreach ($pipeline->steps as $step) {
+            foreach ($step->effects as $effect) {
+                if (is_a($effect, Report::class, true)) {
+                    return true;
+                }
+            }
+            foreach ($step->holds as $held) {
+                if (self::yieldsReports($held)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
      * The answers to the effects the steps yield: the command's own (when it answers questions),
      * then progress drawn as a bar.
      */
-    private function answers(InputInterface $input, SymfonyStyle $io, ProgressBars $bars): Answers
+    private function answers(InputInterface $input, SymfonyStyle $io, ProgressBars $bars, Interrupt $interrupt): Answers
     {
-        $terminal = new Terminal($input, $io, $this->questions !== null && $input->getOption(self::YES) === true);
+        $terminal = new Terminal($input, $io, $this->questions !== null && $input->getOption(self::YES) === true, $interrupt);
 
         return new AnswersBy(...($this->questions?->answers($terminal) ?? []), ...[Answer::to(Progress::class, $bars->draw(...))]);
     }
@@ -121,6 +180,7 @@ final class PipelineCommand extends SymfonyCommand
                 Tone::Text => $io->writeln($message->lines, OutputInterface::OUTPUT_RAW),
                 // one block, its lines together (given as a list, Symfony parts them with empty lines)
                 Tone::Success => $io->success(implode("\n", $message->lines)),
+                Tone::Note => $io->getErrorStyle()->note(implode("\n", $message->lines)),
                 Tone::Warning => $io->getErrorStyle()->warning(implode("\n", $message->lines)),
                 Tone::Error => $io->getErrorStyle()->error(implode("\n", $message->lines)),
             };

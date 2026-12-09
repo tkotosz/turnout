@@ -11,6 +11,8 @@ enum Tone: string
     case Text = 'text';
     /** an `[OK]` block, on the output */
     case Success = 'success';
+    /** a `[NOTE]` block, on the error output: about the run, not what it gives (a summary) */
+    case Note = 'note';
     /** a `[WARNING]` block, on the error output */
     case Warning = 'warning';
     /** an `[ERROR]` block, on the error output */
