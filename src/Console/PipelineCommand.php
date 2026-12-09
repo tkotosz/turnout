@@ -58,9 +58,10 @@ final class PipelineCommand extends SymfonyCommand
         foreach ($outcome->messages as $message) {
             match ($message->tone) {
                 Tone::Text => $io->writeln($message->lines, OutputInterface::OUTPUT_RAW),
-                Tone::Success => $io->success($message->lines),
-                Tone::Warning => $io->getErrorStyle()->warning($message->lines),
-                Tone::Error => $io->getErrorStyle()->error($message->lines),
+                // one block, its lines together (given as a list, Symfony parts them with empty lines)
+                Tone::Success => $io->success(implode("\n", $message->lines)),
+                Tone::Warning => $io->getErrorStyle()->warning(implode("\n", $message->lines)),
+                Tone::Error => $io->getErrorStyle()->error(implode("\n", $message->lines)),
             };
         }
     }

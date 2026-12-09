@@ -9,7 +9,12 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Turnout\Console\Command;
 use Turnout\Console\Console;
+use Turnout\Console\InputClass;
+use Turnout\Console\NoInput;
+use Turnout\Console\Outcome;
+use Turnout\Console\PipelineCommand;
 use Turnout\Kernel;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Tests\Fixtures\Project\Greetings;
 use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Trace\Keep;
@@ -71,6 +76,22 @@ final class ConsoleTest extends TestCase
         self::assertSame(2, $code);
         self::assertSame('', $tester->getDisplay());
         self::assertStringContainsString('[ERROR] times: at least 1, not 0', $tester->getErrorOutput());
+    }
+
+    public function testABlocksLinesStayTogether(): void
+    {
+        $command = new PipelineCommand(
+            new Command('check', ''),
+            Pipeline::for(NoInput::class)->pipe(static fn (NoInput $input): Outcome => Outcome::invalid(['name' => 'too short', 'email' => 'no @'])),
+            InputClass::of(NoInput::class),
+        );
+        $application = new Application();
+        $application->addCommand($command);
+        $tester = self::tester($application);
+
+        $tester->run(['command' => 'check']);
+
+        self::assertMatchesRegularExpression('/\[ERROR\] name: too short\s*\n\s+email: no @/', $tester->getDisplay());
     }
 
     public function testWhatCannotBeReadAsItsTypeIsAUsageError(): void
