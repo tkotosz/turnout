@@ -119,6 +119,13 @@ token.
 `user`, of the application's own type. `Authenticated<Member, array{id: int}>` is what PHPStan
 sees, so the steps after it read `$request->user->name` and `$request->params['id']` typed.
 
+PHPStan keeps the parameters' types, but generalizes what it infers for a template type inside a
+generic type: `non-empty-string` becomes `string`, as a literal `1` becomes `int`. A route
+`/users/{name}` gives `Matched<array{name: non-empty-string}>`, and after `Authenticated::as()`
+(or the application's authenticating step, a generic one) the step that follows takes
+`Authenticated<User, array{name: string}>`. Write that in the step's PHPDoc. Where a non-empty name
+matters, map the request onto a class that says so (see [Request input](input.md)).
+
 `Unauthenticated` says why (`detail`) and how to authenticate: its challenge goes in
 `WWW-Authenticate` (`Bearer` by default, `Bearer realm="api"`, or none: an empty string, for a
 session cookie).
