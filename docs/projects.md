@@ -154,16 +154,18 @@ Adding a route takes two edits:
 ## The services
 
 The container is [`tkotosz/container`](https://github.com/tkotosz/container), a small PSR-11
-container of its own package (its README compares it with the others). It builds a class from
-its constructor:
-- a parameter typed with a class or an interface gets the container's entry for that type;
-- any other parameter gets its default value, or null when it takes null.
+container of its own package (its README compares it with the others). It autowires: it creates
+a class by reading its constructor, so most classes need no configuration. Each parameter gets the
+service its class or interface names, else its default value, else null when it is nullable.
 
-Each entry is built once. `config/services.php` covers what the container can't build that way.
-It returns definitions, keyed by the name asked for:
-- **a class name**: that class is built instead (an interface and the class answering it);
-- **a closure**: called once with the container; its result is the entry;
-- **any other object**: the entry, as it is.
+Every service is created once and shared. `config/services.php` returns definitions for what
+autowiring can't handle, keyed by the id asked for (a class or interface name):
+- **a class name**: an alias (`Mailer::class => SmtpMailer::class`), the same service under both
+  ids. A string is always an alias, never a value;
+- **a closure**: a factory, called once with the container; what it returns is the service;
+- **any other object**: the service as it is (a test double, a frozen clock).
+
+The container provides itself: a parameter typed `Container` or `ContainerInterface` gets it.
 
 ```{code-block} php
 :caption: config/services.php
@@ -177,8 +179,7 @@ use Turnout\Application;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
-// What the container can't build from a constructor alone: anything else is built by giving
-// each constructor parameter what its type names.
+// What autowiring can't handle: every other class is created from its constructor.
 return [
     // the application the kernel runs
     Application::class => Api::class,
