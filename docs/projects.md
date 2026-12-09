@@ -335,6 +335,23 @@ final class ApiTest extends TestCase
 }
 ```
 
+`Turnout\Testing` has the requests and the readings a test needs, made with the PSR-7
+implementation installed and with nothing of PHPUnit's: a test asserts with its own tools.
+- **`Requests`**: `get($path)`, `to($method, $path)`, `form($path, $fields)`,
+  `json($path, $data)`, and on any request `withToken()` (`Authorization: Bearer …`),
+  `withCookie()`, `withUpload($request, $field, $contents, $filename, $type)`; `matched()` for
+  a step that takes what a route gives, tested on its own.
+- **`Responses`**: `status($answer)`, `json($answer)`, `problem($answer)` (its members),
+  `cookie($answer, $name)`. Each first checks the answer is a response: an error left
+  unanswered fails the test saying so (`Not a response: UserAlreadyExists`).
+
+```{code-block} php
+$signedIn = Requests::withToken(Requests::json('/users/import', ['rows' => $rows]), 't-ada');
+
+self::assertSame(409, Responses::status($kernel->handle($signedIn)));
+self::assertSame('Email taken', Responses::problem($kernel->handle($signedIn))['title']);
+```
+
 A step is tested on its own too, built by hand: `new Greet(new Respond())`. So is a route's
 pipeline, its classes made by a container: `(new SayHello())()->resolve($container->get(...))`.
 
