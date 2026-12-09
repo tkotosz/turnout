@@ -175,14 +175,17 @@ The container provides itself: a parameter typed `Container` or `ContainerInterf
 declare(strict_types=1);
 
 use App\Api;
+use App\Cli;
 use Turnout\Application;
+use Turnout\Console\Commands;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
 // What autowiring can't handle: every other class is created from its constructor.
 return [
-    // the application the kernel runs
+    // the application the kernel runs, and the console commands vendor/bin/turnout lists
     Application::class => Api::class,
+    Commands::class => Cli::class,
 
     // every request's run kept, to replay in the viewer (vendor/bin/turnout view), its values
     // with secrets masked (fine in development; in production, Keep::Failures and no values), 200
@@ -192,7 +195,8 @@ return [
 ```
 
 The kernel asks the container for:
-- `Application`: the class to run, always;
+- `Application`: the class to run, for requests;
+- `Commands`: the console commands, when it is defined (see [Console commands](console.md));
 - `Traces`: kept runs, when it is defined (see [Tracing](tracing.md));
 - an `Observer`: told about every run, when it is defined.
 
@@ -304,13 +308,16 @@ pipeline, its classes made by a container: `(new SayHello())()->resolve($contain
 
 ## The command line
 
-Run these in the project's folder:
+`vendor/bin/turnout`, run in the project's folder, has the framework's tools and the application's
+console commands (see [Console commands](console.md)). `vendor/bin/turnout list` lists them, and
+`vendor/bin/turnout help <command>` explains one. The tools:
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
 - **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: the viewer. It
-  draws the application, lists the runs its `Traces` kept, and replays each one. With an editor
-  (or `TURNOUT_EDITOR`), a step's file opens in it ([Tracing](tracing.md#viewing-them)).
-- **`vendor/bin/turnout export`**: prints the application's document (`turnout.pipeline/1`) as
-  JSON.
+  draws the application and the console commands, lists the runs its `Traces` kept, and replays
+  each one. With an editor (or `TURNOUT_EDITOR`), a step's file opens in it
+  ([Tracing](tracing.md#viewing-them)).
+- **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
+  and the console commands as JSON, by name.
 
 ## Without a project
 

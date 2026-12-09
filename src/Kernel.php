@@ -7,19 +7,27 @@ namespace Turnout;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Symfony\Component\Console\Command\Command as SymfonyCommand;
+use Symfony\Component\Console\Command\LazyCommand;
 use Tkotosz\Container\Container;
+use Turnout\Console\Command;
+use Turnout\Console\Commands;
+use Turnout\Console\InputClass;
+use Turnout\Console\PipelineCommand;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
+use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Traces;
 
 /**
  * A project booted: its container, made from `config/services.php` under the project's folder,
- * and the application it names, built from it. A front controller serves the request PHP
- * received (`Kernel::boot(dirname(__DIR__))->serve()`); tests and long-running workers hand it
- * requests (it is a PSR-15 request handler). What the services define, it uses: `Traces` keeps
- * the runs, an `Observer` is told about them.
+ * and the application and console commands it names, built from it. A front controller serves the
+ * request PHP received (`Kernel::boot(dirname(__DIR__))->serve()`); tests and long-running
+ * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout` runs its
+ * commands. What the services define, it uses: `Traces` keeps the runs, an `Observer` is told
+ * about them.
  */
 final class Kernel implements RequestHandlerInterface
 {
@@ -91,6 +99,53 @@ final class Kernel implements RequestHandlerInterface
         return $this->app ??= $container->get(Application::class)->pipeline()->resolve(static fn (string $class): object => $container->get($class));
     }
 
+    /**
+     * The application's console commands (`Commands::class` in the services; none without it),
+     * as Symfony commands, made when one runs: its class and the classes its pipeline names
+     * resolved by the container then. Listing them reads only their `#[Command]`.
+     *
+     * @return list<SymfonyCommand>
+     * @throws \LogicException when a class listed has no `#[Command]`
+     */
+    public function commands(): array
+    {
+        if (!$this->container->has(Commands::class)) {
+            return [];
+        }
+        $commands = [];
+        foreach ($this->container->get(Commands::class)->commands() as $class) {
+            $command = Command::of($class);
+            $commands[] = new LazyCommand($command->name, [], $command->description, false, fn (): SymfonyCommand => $this->command($class, $command));
+        }
+
+        return $commands;
+    }
+
+    /**
+     * Every pipeline of the project by its name, resolved: the application's (when the services
+     * name one) and each console command's. What `turnout export` prints and `turnout view` shows.
+     *
+     * @return array<string, Pipeline<mixed, mixed, DomainError>>
+     * @throws \LogicException when two have the same name
+     */
+    public function pipelines(): array
+    {
+        $pipelines = [];
+        if ($this->container->has(Application::class)) {
+            $pipelines[$this->app()->describe()->name] = $this->app();
+        }
+        foreach ($this->container->has(Commands::class) ? $this->container->get(Commands::class)->commands() : [] as $class) {
+            $pipeline = $this->commandPipeline($class);
+            $name = $pipeline->describe()->name;
+            if (isset($pipelines[$name])) {
+                throw new \LogicException("Two pipelines are named $name: the viewer and the runs kept tell them apart by name");
+            }
+            $pipelines[$name] = $pipeline;
+        }
+
+        return $pipelines;
+    }
+
     public function container(): Container
     {
         return $this->container;
@@ -100,6 +155,55 @@ final class Kernel implements RequestHandlerInterface
     public function traces(): ?Traces
     {
         return $this->container->has(Traces::class) ? $this->container->get(Traces::class) : null;
+    }
+
+    /**
+     * A command, made: its class's pipeline, resolved, read from the command line on its input
+     * class, and run with the project's `Traces` and `Observer`.
+     *
+     * @param class-string $class
+     */
+    private function command(string $class, Command $command): PipelineCommand
+    {
+        $pipeline = $this->commandPipeline($class);
+        $input = InputClass::of($this->inputClass($class, $pipeline));
+
+        return new PipelineCommand($command, $pipeline, $input, $this->traces(), $this->observer());
+    }
+
+    /**
+     * The pipeline a command's class makes, resolved.
+     *
+     * @param class-string $class
+     * @return Pipeline<mixed, mixed, DomainError>
+     */
+    private function commandPipeline(string $class): Pipeline
+    {
+        $made = $this->container->get($class);
+        $pipeline = is_callable($made) ? $made() : null;
+        if (!$pipeline instanceof Pipeline) {
+            throw new \LogicException("$class is a console command: its __invoke() makes the command's pipeline, Pipeline<TInput, Outcome, never>");
+        }
+        $container = $this->container;
+
+        return $pipeline->resolve(static fn (string $class): object => $container->get($class));
+    }
+
+    /**
+     * The class a command's pipeline takes.
+     *
+     * @param class-string $class the command's
+     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @return class-string
+     */
+    private function inputClass(string $class, Pipeline $pipeline): string
+    {
+        $input = ltrim($pipeline->describe()->inputType, '\\');
+        if (!class_exists($input)) {
+            throw new \LogicException("$class: a command's pipeline takes a class (its arguments and options), not $input; NoInput for none");
+        }
+
+        return $input;
     }
 
     private function observer(): ?Observer

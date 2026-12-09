@@ -66,7 +66,7 @@ foreach (['{"email": "ada@example.com", "password": "s3cret", "age": 36}', '{"em
 
 ```text
 201 {"team":7,"email":"ada@example.com"}
-422 {"title":"Unprocessable Content","status":422,"detail":"The request is not what it should be: see errors, by field.","errors":{"email":"The value sent is not a valid non-empty string.","password":"The value sent is not a valid string.","age":"Value *missing* is not a valid integer between 1 and 120."}}
+422 {"title":"Unprocessable Content","status":422,"detail":"The request is not what it should be: see errors, by field.","errors":{"email":"The value given is not a valid non-empty string.","password":"The value given is not a valid string.","age":"Value *missing* is not a valid integer between 1 and 120."}}
 400 {"title":"Bad Request","status":400,"detail":"the body is not JSON: Syntax error"}
 ```
 
@@ -91,7 +91,7 @@ are left out. A parameter with a default may be left out.
 ## Problems
 
 `InvalidInput::$errors` lists one problem per field, by its path: `email`, `rows.2.name`; `*` for
-the whole input. A problem never repeats the value sent (`The value sent is not a valid integer.`):
+the whole input. A problem never repeats the value given (`The value given is not a valid integer.`):
 it may be a password, and an answer is logged and shown in places a secret should not be. A
 missing value says so: `Value *missing* is not a valid string.`
 
@@ -141,7 +141,7 @@ echo match (true) {
 ```
 
 ```text
-{"1.quantity":"The value sent is not a valid positive integer."}
+{"1.quantity":"The value given is not a valid positive integer."}
 ```
 
 ## What PHPStan checks

@@ -57,7 +57,7 @@ final class MapRequestTest extends TestCase
 
         self::assertInstanceOf(InvalidInput::class, $invalid);
         self::assertSame(['email', 'password', 'age', 'rows.1.name', 'rows.1.quantity'], array_keys($invalid->errors));
-        self::assertSame('The value sent is not a valid non-empty string.', $invalid->errors['email']);
+        self::assertSame('The value given is not a valid non-empty string.', $invalid->errors['email']);
         self::assertStringNotContainsString('12345', implode(' ', $invalid->errors));
     }
 

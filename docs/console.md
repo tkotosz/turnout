@@ -1,0 +1,229 @@
+# Console commands
+
+An application's console commands are pipelines, like its HTTP application. A command takes an
+input object read from the command line, runs steps on it (the same use cases an endpoint runs),
+and gives back an `Outcome`: what to print, and the exit code. Every error on the way is answered
+with an `Outcome`, the way an HTTP application answers every error with a response.
+
+The framework uses [Symfony Console](https://symfony.com/doc/current/components/console.html) for
+the command line: it reads what was typed, and writes help, the command list, shell completion and
+usage errors. `vendor/bin/turnout` lists the framework's tools (`serve`, `view`, `export`) and,
+run in a project's folder, the application's commands:
+
+```sh
+vendor/bin/turnout list                       # every command
+vendor/bin/turnout help hello:greet           # one command's arguments and options
+vendor/bin/turnout hello:greet ada --times 2
+```
+
+## A command
+
+A command is three parts:
+- **an input class**: its constructor's parameters are the arguments and options;
+- **a class making the pipeline**, marked `#[Command(name, description)]`;
+- **an entry in the application's list of commands**.
+
+Here they are in one file, run through Symfony's console without a project:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\Console\Input\StringInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Tkotosz\NoThrow\NoThrow;
+use Turnout\Console\Command;
+use Turnout\Console\InputClass;
+use Turnout\Console\Outcome;
+use Turnout\Console\PipelineCommand;
+use Turnout\Console\SomethingBroke;
+use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Pipeline;
+
+require 'vendor/autoload.php';
+
+final readonly class GreetInput
+{
+    public function __construct(
+        #[Argument('Who to greet')] public string $name,
+        #[Option('How many times')] public int $times = 1,
+    ) {
+    }
+}
+
+final readonly class TooFew implements DomainError
+{
+    #[NoThrow]
+    public function __construct(public int $times)
+    {
+    }
+}
+
+#[Command('hello:greet', 'Greets someone')]
+final readonly class GreetCommand
+{
+    /** @return Pipeline<GreetInput, Outcome, never> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(GreetInput::class, 'Greet command')
+            ->pipe(static fn (GreetInput $in): Outcome|TooFew => $in->times < 1
+                ? new TooFew($in->times)
+                : Outcome::text(...array_fill(0, $in->times, "Hello, $in->name!")))
+            ->pipeError(static fn (TooFew $e): Outcome => Outcome::invalid(['times' => "at least 1, not $e->times"]))
+            ->pipeError(new SomethingBroke());
+    }
+}
+
+$console = new Application();
+$console->setAutoExit(false);
+$console->addCommand(new PipelineCommand(Command::of(GreetCommand::class), new GreetCommand()(), InputClass::of(GreetInput::class)));
+
+$output = new BufferedOutput();
+echo 'exit ', $console->run(new StringInput('hello:greet ada --times 2'), $output), "\n", $output->fetch();
+foreach (['hello:greet ada --times 0', 'hello:greet ada --times many', 'hello:greet'] as $typed) {
+    echo "$typed: exit ", $console->run(new StringInput($typed), new BufferedOutput()), "\n";
+}
+```
+
+```text
+exit 0
+Hello, ada!
+Hello, ada!
+hello:greet ada --times 0: exit 2
+hello:greet ada --times many: exit 2
+hello:greet: exit 1
+```
+
+In a terminal, the problems go to the error output, as blocks:
+
+```{code-block} text
+$ vendor/bin/turnout hello:greet ada --times 0
+
+ [ERROR] times: at least 1, not 0
+
+$ vendor/bin/turnout hello:greet ada --times many
+
+  --times: The value given is not a valid integer.
+
+hello:greet [--times TIMES] [--] <name>
+```
+
+The last line in the example's output comes from Symfony: a required argument missing (`Not
+enough arguments (missing: "name")`) is its own usage error, and it exits with 1.
+
+In a project, the application lists its commands in a class implementing `Commands`, which
+`config/services.php` names:
+
+```{code-block} php
+:caption: src/Cli.php
+
+<?php
+
+declare(strict_types=1);
+
+namespace App;
+
+use Turnout\Console\Commands;
+
+final readonly class Cli implements Commands
+{
+    public function commands(): array
+    {
+        return [GreetCommand::class];
+    }
+}
+```
+
+```{code-block} php
+:caption: config/services.php
+
+return [
+    Application::class => Api::class,
+    Commands::class => Cli::class,
+];
+```
+
+The container makes each command's class and the classes its pipeline names, as it does for the
+application (see [A project](projects.md#classes-named-made-by-the-container)). A command is made
+only when it runs: `list` reads only the `#[Command]` attributes. A command's name has a group
+(`users:sign-up`). The names of the framework's tools and Symfony's own (`help`, `list`,
+`completion`) are taken, and a command using one is refused.
+
+`#[Command]` is Turnout's attribute, not Symfony's `#[AsCommand]`. On a class, `#[AsCommand]` means
+"Symfony calls this class's `__invoke()` with the arguments", while a Turnout command's class makes
+a pipeline.
+
+## The input
+
+The input class's constructor parameters are promoted, each marked with Symfony's `#[Argument]` or
+`#[Option]`. The attribute gives the description, and optionally the name and an option's
+shortcut. The rest comes from the parameter:
+
+| Parameter | On the command line |
+|---|---|
+| `string $name` | a required argument, `<name>` |
+| `int $quantity = 1` | an optional argument, `[<quantity>]` |
+| `array $files` | an argument taking the rest of the words |
+| `bool $dryRun = false` | a flag, `--dry-run` (the name in kebab case) |
+| `int $limit = 10` | an option taking a value, `--limit 20` |
+| `?Size $size = null` | an option whose values (a backed enum's) are suggested for completion |
+| `array $role = []` | an option given again for each value, `--role admin --role dev` |
+
+An option has a default, and a flag's default is false. A parameter a command line cannot give (one
+not marked, a flag as an argument, a union) is refused when the command is made, with its name.
+
+The object is built with [Valinor](https://valinor.cuyz.io/), which reads the text as the types ask.
+A command with no arguments and no options takes `NoInput`.
+
+A value that cannot be read as its type (`--times many` for an `int`) is a usage error. It exits
+with 2 and lists the problems by name, never repeating the value given (it may be a secret).
+
+## The outcome
+
+| Made with | Written | Exit code |
+|---|---|---|
+| `Outcome::text(...$lines)` | plain lines, on the output | 0 |
+| `Outcome::success(...$lines)` | an `[OK]` block, on the output | 0 |
+| `Outcome::failure(...$lines)` | an `[ERROR]` block, on the error output | 1 |
+| `Outcome::invalid($problems)` | an `[ERROR]` block of `field: problem` lines, on the error output | 2 |
+
+`->with(Tone::Warning, 'the list is cut at 100')` adds a message after the others. The lines are
+written as they are: a `<` in a name is not taken for markup.
+
+`SomethingBroke` is a command's last handler, the counterpart of `ServerError`. It answers a
+`BrokenPipe` (an exception a step threw) with a failure that says where and what:
+`Something broke in SaveAccount: the database is not there`. The person typing the command runs
+the application, so they are told what an HTTP client is not.
+
+## Testing it
+
+A command's pipeline is tested on input objects, like a use case. Its steps are made by a
+container (`->resolve(...)`), or built by hand:
+
+```{code-block} php
+self::assertEquals(Outcome::text('Hello, ada!'), new GreetCommand()()->run(new GreetInput('ada')));
+```
+
+End to end, a test boots the project and runs the command line with Symfony's `ApplicationTester`.
+The services given to `boot()` go over the project's, as for requests:
+
+```{code-block} php
+$console = new Application();
+$console->setAutoExit(false);
+$console->addCommands(Kernel::boot(dirname(__DIR__))->commands());
+$tester = new ApplicationTester($console);
+
+self::assertSame(0, $tester->run(['command' => 'hello:greet', 'name' => 'ada']));
+self::assertSame("Hello, ada!\n", $tester->getDisplay());
+```
+
+## Runs
+
+When the services define `Traces`, a command's runs are kept like requests: under the pipeline's
+name, labeled with the command's name, with the input object as data and secrets masked by name (a
+`password` option). `vendor/bin/turnout view` shows each command's pipeline beside the application,
+and replays its runs (see [Tracing](tracing.md)).

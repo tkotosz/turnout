@@ -72,7 +72,7 @@ final class CommandTest extends TestCase
         self::assertSame(['GET (no route)', 'GET /hello/{name}'], $labels, 'kept by the Traces its services define');
     }
 
-    public function testExportInAProjectPrintsItsApplication(): void
+    public function testExportInAProjectPrintsItsApplicationAndItsCommands(): void
     {
         $process = proc_open([PHP_BINARY, self::bin(), 'export'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, self::PROJECT);
         self::assertIsResource($process);
@@ -80,10 +80,10 @@ final class CommandTest extends TestCase
         proc_close($process);
 
         self::assertIsArray($exported);
-        self::assertSame(['Hello API'], array_keys($exported));
+        self::assertSame(['Hello API', 'Greet command'], array_keys($exported));
     }
 
-    public function testViewInAProjectServesItsApplicationAndTheRunsKept(): void
+    public function testViewInAProjectServesItsPipelinesAndTheRunsKept(): void
     {
         $folder = self::folder();
         Kernel::boot(self::PROJECT, [Traces::class => new Traces($folder, Keep::Every)])->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
@@ -97,7 +97,7 @@ final class CommandTest extends TestCase
         }
         self::remove($folder);
 
-        self::assertSame('["Hello API"]', $names);
+        self::assertSame('["Hello API","Greet command"]', $names);
         self::assertIsArray($runs);
         self::assertSame(['GET /hello/{name}'], array_column($runs, 'label'));
     }
@@ -134,8 +134,8 @@ final class CommandTest extends TestCase
     {
         exec(sprintf('cd %s && %s %s view --editor notepad 2>&1', escapeshellarg(self::PROJECT), escapeshellarg(PHP_BINARY), escapeshellarg(self::bin())), $output, $status);
 
-        self::assertSame(1, $status);
-        self::assertStringContainsString('--editor is vscode, zed, phpstorm, or an address with {file} and {line}', implode("\n", $output));
+        self::assertSame(2, $status, 'used wrongly');
+        self::assertStringContainsString('--editor is vscode, zed, phpstorm, or an address with {file} and {line}', (string) preg_replace('/\s+/', ' ', implode("\n", $output)));
     }
 
     /**
