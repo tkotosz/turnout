@@ -7,6 +7,7 @@ namespace Turnout;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Command\LazyCommand;
 use Tkotosz\Container\Container;
@@ -22,6 +23,8 @@ use Turnout\Http\Server;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Log\LogFailures;
+use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
 /**
@@ -30,7 +33,8 @@ use Turnout\Trace\Traces;
  * request PHP received (`Kernel::boot(dirname(__DIR__))->serve()`); tests and long-running
  * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout` runs its
  * commands. What the services define, it uses: `Traces` keeps the runs, an `Observer` is told
- * about them, `Cors` says which cross-origin requests are allowed.
+ * about them, `Cors` says which cross-origin requests are allowed, a `LoggerInterface` logs what
+ * breaks. Its `Environment` (`APP_ENV`, the `.env` files) is in the container for the definitions.
  */
 final class Kernel implements RequestHandlerInterface
 {
@@ -69,7 +73,10 @@ final class Kernel implements RequestHandlerInterface
             $definitions[$id] = $definition;
         }
 
-        return new self(new Container(array_filter([...$definitions, ...$services], static fn (string|object|null $definition): bool => $definition !== null)));
+        // the environment first: the definitions may ask for it, and the services may replace it
+        $environment = [Environment::class => Environment::of($root)];
+
+        return new self(new Container(array_filter([...$environment, ...$definitions, ...$services], static fn (string|object|null $definition): bool => $definition !== null)));
     }
 
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
@@ -226,6 +233,13 @@ final class Kernel implements RequestHandlerInterface
 
     private function observer(): ?Observer
     {
-        return $this->container->has(Observer::class) ? $this->container->get(Observer::class) : null;
+        $observer = $this->container->has(Observer::class) ? $this->container->get(Observer::class) : null;
+        if (!$this->container->has(LoggerInterface::class)) {
+            return $observer;
+        }
+        // a logger defined: what breaks is logged
+        $logging = new LogFailures($this->container->get(LoggerInterface::class));
+
+        return $observer === null ? $logging : new Observers($observer, $logging);
     }
 }

@@ -180,8 +180,12 @@ declare(strict_types=1);
 
 use App\Api;
 use App\Cli;
+use Psr\Log\LoggerInterface;
+use Tkotosz\Container\Container;
 use Turnout\Application;
 use Turnout\Console\Commands;
+use Turnout\Environment;
+use Turnout\Log\StreamLogger;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
@@ -191,10 +195,15 @@ return [
     Application::class => Api::class,
     Commands::class => Cli::class,
 
-    // every request's run kept, to replay in the viewer (vendor/bin/turnout view), its values
-    // with secrets masked (fine in development; in production, Keep::Failures and no values), 200
-    // at most, the oldest removed first; files given relative to the project
-    Traces::class => static fn (): Traces => new Traces(dirname(__DIR__) . '/var/traces', Keep::Every, values: true, root: dirname(__DIR__)),
+    // the runs kept, to replay in the viewer (vendor/bin/turnout view): in development every run,
+    // its values with secrets masked; elsewhere the failed runs only, without values. 200 at
+    // most, the oldest removed first; files given relative to the project
+    Traces::class => static fn (Container $c): Traces => $c->get(Environment::class)->isDevelopment()
+        ? new Traces(dirname(__DIR__) . '/var/traces', Keep::Every, values: true, root: dirname(__DIR__))
+        : new Traces(dirname(__DIR__) . '/var/traces', Keep::Failures, root: dirname(__DIR__)),
+
+    // what breaks, logged: one line on the error output
+    LoggerInterface::class => static fn (): LoggerInterface => new StreamLogger(),
 ];
 ```
 
@@ -202,10 +211,29 @@ The kernel asks the container for:
 - `Application`: the class to run, for requests;
 - `Commands`: the console commands, when it is defined (see [Console commands](console.md));
 - `Traces`: kept runs, when it is defined (see [Tracing](tracing.md));
-- an `Observer`: told about every run, when it is defined.
+- an `Observer`: told about every run, when it is defined;
+- a `LoggerInterface`: when it is defined, a step that throws is logged as an error (`LogFailures`):
+  the step, where it is written, the exception. `StreamLogger` writes a line to the error output;
+  Monolog, or any PSR-3 logger, does as well;
+- `Cors`: the cross-origin requests allowed, when it is defined (see
+  [Around the application](edge.md)).
 
-Settings come from the environment, read where they are used:
-`static fn (): Database => new Database((string) getenv('DATABASE_URL'))`.
+## The environment
+
+The kernel reads where the application runs before anything else, and puts it in the container
+as `Environment`:
+- **`APP_ENV`**: `dev`, `test` or `prod` (`$environment->isDevelopment()`,
+  `isProduction()`); with none, `prod`, so what is kept or shown only in development stays off
+  until asked for.
+- **`.env` files**, when the project has a `.env`: `.env`, `.env.local`, `.env.$APP_ENV`,
+  `.env.$APP_ENV.local`, read in that order (symfony/dotenv). A variable the real environment has
+  always wins. The skeleton commits `.env` (`APP_ENV=dev`) and ignores `.env.local`, where a
+  machine's own settings go; a server sets real variables.
+- **A setting** is read where it is used, in a factory:
+  `static fn (Container $c): Database => new Database((string) $c->get(Environment::class)->variable('DATABASE_URL'))`.
+
+A test gives its own environment with the services: `Kernel::boot($root, [Environment::class =>
+new Environment('test')])`.
 
 When something can't be built, the error names the chain of entries that led to it:
 
