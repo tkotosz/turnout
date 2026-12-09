@@ -25,11 +25,12 @@ final class Server
      *                                             received, read from its globals with the PSR-7
      *                                             implementation installed (found by php-http/discovery)
      * @param AnswersQuestions|null $questions the application, when its steps ask questions (see `Handler`)
+     * @param Cors|null $cors the cross-origin requests allowed (see `Handler`)
      */
-    public static function serve(Pipeline $app, ?Traces $traces = null, ?Observer $observer = null, ?ServerRequestInterface $request = null, ?AnswersQuestions $questions = null): void
+    public static function serve(Pipeline $app, ?Traces $traces = null, ?Observer $observer = null, ?ServerRequestInterface $request = null, ?AnswersQuestions $questions = null, ?Cors $cors = null): void
     {
         $request ??= new Psr17Factory()->createServerRequestFromGlobals();
 
-        Emitter::emit(new Handler($app, $observer, $traces, $questions)->handle($request));
+        Emitter::emit(new Handler($app, $observer, $traces, $questions, $cors)->handle($request));
     }
 }

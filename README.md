@@ -73,13 +73,16 @@ The documentation, in `docs/`:
 - [A project](docs/projects.md): the skeleton, the kernel, the container and `config/services.php`,
   routes and steps named by class and made by the container, the command line.
 - [Routes](docs/routes.md): methods, patterns and their types, `Matched`, what PHPStan checks.
-- [Request input](docs/input.md): a request read into a typed object (route, query, JSON or form
+- [Request input](docs/input.md): a request read into a typed object (route, query, JSON or form, files uploaded
   body), problems by field (422), unreadable bodies (400).
 - [Authentication](docs/authentication.md): credentials, `Authenticated`, 401 and 403, sessions and
   their cookie, cross-site requests.
 - [Content negotiation](docs/negotiation.md): `Accept` with weights, `Negotiated`, 406.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`, a step's
-  questions answered from the request (`AnswersQuestions`, 428).
+  questions answered from the request (`AnswersQuestions`, 428), 405 with `Allow`, downloads,
+  files and streamed bodies, responses clients may keep (`ETag`, `Cache-Control`).
+- [Around the application](docs/edge.md): 304 for a client that has the response, cross-origin
+  requests (`Cors`), the client's address behind trusted proxies (`ClientIp`).
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.

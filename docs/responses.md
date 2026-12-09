@@ -158,5 +158,25 @@ answered over HTTP.
 ## When no route takes the request
 
 `choose` gives `NoneAccepted` when none of its routes takes the request. `NoSuchRoute` answers it
-with a 404 problem (`{"title":"Not Found","status":404}`); a handler of the application's own
-taking `NoneAccepted` answers it otherwise (a page, say).
+with a 404 problem (`{"title":"Not Found","status":404}`), or 405 with `Allow` when routes have
+the path for other methods; a handler of the application's own taking `NoneAccepted` answers it
+otherwise (a page, say).
+
+## Files, downloads and streamed bodies
+
+- **`$respond->download($content, 'users.csv', 'text/csv')`**: content to save
+  (`Content-Disposition: attachment`). A name beyond ASCII is written as RFC 6266 says: an ASCII
+  name, and the whole one in UTF-8 (`filename*`).
+- **`$respond->file($path, 'application/pdf', 'invoice.pdf')`**: a file read as it is sent, never
+  whole into memory; shown in the browser without a name, downloaded with one.
+- **`$respond->stream(200, $rows, 'text/csv')`**: a body written as it comes, from any iterable
+  of strings (a generator writing a row at a time): a large export starts at once and takes no
+  memory. Each chunk is sent as it is made.
+
+## Responses clients may keep
+
+`$respond->cached($response, seconds: 60, private: false)` adds an `ETag` (the hash of the body)
+and `Cache-Control` (`private` for one client, `public` for any cache; with no seconds,
+`no-cache`: asked about again every time). A `GET` whose `If-None-Match` names that `ETag` is
+answered 304 Not Modified, without a body: the `Handler` does it for every response with an
+`ETag` (see [Around the application](edge.md)).
