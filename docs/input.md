@@ -98,6 +98,14 @@ missing value says so: `Value *missing* is not a valid string.`
 Mapping checks the shape and the types only. What the application decides (an email address taken,
 a date in the past) is the work of its own steps, after this one, each with its own domain error.
 
+## Files uploaded
+
+The files of a multipart form go with its fields: a parameter typed `UploadedFileInterface` (or
+`list<UploadedFileInterface>`) takes the file sent under its name. A file not chosen is not sent
+(a problem of its field when the parameter needs it); one whose upload failed is a problem of its
+field: `the file is too large`, `the file came only in part: send it again`. What a file holds
+(its type, its size) is for the application's steps to check.
+
 ## A list
 
 A body that is a JSON list is read with `MapList::of(Row::class)`: a `list<Row>`, each row mapped

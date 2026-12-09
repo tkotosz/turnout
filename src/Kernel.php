@@ -16,6 +16,7 @@ use Turnout\Console\Commands;
 use Turnout\Console\InputClass;
 use Turnout\Console\PipelineCommand;
 use Turnout\Http\AnswersQuestions as RequestsAnswerQuestions;
+use Turnout\Http\Cors;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
 use Turnout\Pipeline\DomainError;
@@ -29,7 +30,7 @@ use Turnout\Trace\Traces;
  * request PHP received (`Kernel::boot(dirname(__DIR__))->serve()`); tests and long-running
  * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout` runs its
  * commands. What the services define, it uses: `Traces` keeps the runs, an `Observer` is told
- * about them.
+ * about them, `Cors` says which cross-origin requests are allowed.
  */
 final class Kernel implements RequestHandlerInterface
 {
@@ -74,14 +75,20 @@ final class Kernel implements RequestHandlerInterface
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
     public function serve(?ServerRequestInterface $request = null): void
     {
-        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->questions());
+        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->questions(), $this->cors());
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $this->handler ??= new Handler($this->app(), $this->observer(), $this->traces(), $this->questions());
+        $this->handler ??= new Handler($this->app(), $this->observer(), $this->traces(), $this->questions(), $this->cors());
 
         return $this->handler->handle($request);
+    }
+
+    /** The cross-origin requests allowed, when the services define them (`Cors::class => …`). */
+    private function cors(): ?Cors
+    {
+        return $this->container->has(Cors::class) ? $this->container->get(Cors::class) : null;
     }
 
     /** The application, when its steps ask questions: it reads their answers from each request. */

@@ -20,6 +20,10 @@ use Turnout\Trace\Traces;
  * any PSR-7 implementation and any server speaking PSR-15 (a front controller, a worker). The
  * pipeline answers every request with a response: PHPStan refuses one with an error left
  * unanswered (`Pipeline<ServerRequestInterface, ResponseInterface, never>`).
+ *
+ * Around the pipeline, what is about every response rather than one route's flow: a conditional
+ * `GET` answered 304 when the client has the response already (`NotModified`), and, when given,
+ * the cross-origin requests allowed (`Cors`).
  */
 final readonly class Handler implements RequestHandlerInterface
 {
@@ -32,16 +36,31 @@ final readonly class Handler implements RequestHandlerInterface
      *                            (`GET /users/{name}`), never its path
      * @param AnswersQuestions|null $questions the application, when its steps ask questions: the
      *                                         answers it reads from each request
+     * @param Cors|null $cors the cross-origin requests allowed: a preflight answered without
+     *                        running the application, every response given its CORS headers
      */
     public function __construct(
         private Pipeline $app,
         private ?Observer $observer = null,
         private ?Traces $traces = null,
         private ?AnswersQuestions $questions = null,
+        private ?Cors $cors = null,
     ) {
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $preflight = $this->cors?->preflight($request);
+        if ($preflight !== null) {
+            return $preflight;
+        }
+        $response = NotModified::answer($request, $this->answered($request));
+
+        return $this->cors === null ? $response : $this->cors->answer($request, $response);
+    }
+
+    /** The application's answer to the request, its run kept when traces are given. */
+    private function answered(ServerRequestInterface $request): ResponseInterface
     {
         $answers = $this->questions === null ? null : new AnswersBy(...$this->questions->answers($request));
         $response = $this->traces === null ? $this->app->run($request, $this->observer, $answers) : $this->traced($this->traces, $request, $answers);

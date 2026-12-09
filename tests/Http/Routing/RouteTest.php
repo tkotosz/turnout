@@ -10,7 +10,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Handler;
 use Turnout\Http\Respond;
+use Turnout\Http\NoSuchRoute;
 use Turnout\Http\Routing\Matched;
+use Turnout\Http\Routing\OtherMethod;
 use Turnout\Http\Routing\Route;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Export\PipelineExport;
@@ -39,6 +41,26 @@ final class RouteTest extends TestCase
         self::assertInstanceOf(NotAccepted::class, $route(self::request('GET', '/users')));
         self::assertInstanceOf(NotAccepted::class, $route(self::request('POST', '/users/ada')));
         self::assertSame('not POST /users', $route(self::request('GET', '/users'))->reason ?? null);
+        self::assertEquals(new NotAccepted('not POST /users', new OtherMethod('POST')), $route(self::request('GET', '/users')), 'its path, another method: said why');
+        self::assertEquals(new NotAccepted('not POST /users'), $route(self::request('POST', '/users/ada')), 'another path: no more said');
+    }
+
+    public function testNoRouteForTheMethodIs405WithTheMethodsThePathHas(): void
+    {
+        $app = Pipeline::for(ServerRequestInterface::class, 'App')
+            ->pipe(Pipeline::choose(
+                Pipeline::for(ServerRequestInterface::class, 'list')->pipe(Route::get('/users'))->pipe(#[NoThrow] static fn (Matched $m): string => 'list'),
+                Pipeline::for(ServerRequestInterface::class, 'create')->pipe(Route::post('/users'))->pipe(#[NoThrow] static fn (Matched $m): string => 'create'),
+                Pipeline::for(ServerRequestInterface::class, 'one')->pipe(Route::delete('/users/{name}'))->pipe(#[NoThrow] static fn (Matched $m): string => 'one'),
+            ))
+            ->pipeError(new NoSuchRoute());
+
+        $put = $app(self::request('PUT', '/users'));
+        self::assertInstanceOf(ResponseInterface::class, $put);
+        self::assertSame([405, 'GET, HEAD, POST', '{"title":"Method Not Allowed","status":405}'], [$put->getStatusCode(), $put->getHeaderLine('Allow'), (string) $put->getBody()]);
+        $nowhere = $app(self::request('GET', '/nowhere'));
+        self::assertInstanceOf(ResponseInterface::class, $nowhere);
+        self::assertSame([404, ''], [$nowhere->getStatusCode(), $nowhere->getHeaderLine('Allow')]);
     }
 
     public function testAGetRouteTakesHeadAndAMethodIsCaseInsensitive(): void

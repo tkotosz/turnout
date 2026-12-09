@@ -38,7 +38,9 @@ GET /users/{name}/orders/{id:int}
 
 `Route::get()`, `post()`, `put()`, `patch()`, `delete()`, and `Route::of('OPTIONS', '/')` for any
 other method. A `GET` route takes `HEAD` too. A path that matches with another method is not
-accepted: the next route is tried.
+accepted: the next route is tried. It says why (`OtherMethod`, in `NotAccepted::$because`): when
+no route takes the request, `NoSuchRoute` answers 405 Method Not Allowed with the methods the path
+has (`Allow: GET, HEAD, POST`), not 404.
 
 ## Patterns
 
