@@ -120,6 +120,41 @@ echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
 500 Something broke.
 ```
 
+## Questions a step asks
+
+A step can ask a question in the middle of its work, one whose answer depends on what it found
+("300 users match, delete them?"). It is a step marked `#[Effects]` (the library's "Steps that
+yield effects"). A request cannot stop halfway to ask, so the answer comes with the request. The
+application implements `AnswersQuestions` and reads each answer from the request:
+
+```{code-block} php
+final readonly class Api implements Application, AnswersQuestions
+{
+    public function answers(ServerRequestInterface $request): array
+    {
+        $confirm = Confirmation::in($request);    // the names the client sends back, or null
+
+        return [
+            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): ?bool => $confirm === null ? null : $confirm === $q->names),
+        ];
+    }
+
+    // pipeline() …
+}
+```
+
+A question the request does not answer gives `null`, and the step gives its own error. The
+endpoint answers it, for example with `428 Precondition Required` and what was found:
+
+```text
+POST /users/delete-matching {"prefix": "a"}                              → 428 {"confirm": ["ada", "alan"]}
+POST /users/delete-matching {"prefix": "a", "confirm": ["ada", "alan"]}  → 200 {"deleted": ["ada", "alan"]}
+```
+
+The second request finds the users again. The question carries what was found and the answer is
+yes only for exactly that, so a set that changed in between is asked about again. Progress is not
+answered over HTTP.
+
 ## When no route takes the request
 
 `choose` gives `NoneAccepted` when none of its routes takes the request. `NoSuchRoute` answers it

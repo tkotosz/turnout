@@ -213,6 +213,65 @@ argument not typed is then Symfony's usage error, `Not enough arguments`. An opt
 for, and a question that cannot be asked (on an option, a choice with no choices) is refused when
 the command is made.
 
+## Progress and questions during the run
+
+A step that needs something while it works yields effects (the library's "Steps that yield
+effects"): it reports how far it is, or asks a question that depends on what it found. A command
+answers them on the terminal.
+
+**Progress** needs nothing from the command. Every command draws a step's `Progress` reports as a
+progress bar on the error output, its label as the message:
+
+```text
+ Deleting 4200/10000 [===========>----------------]  42%
+```
+
+**Questions** are answered by the command's class, which implements `AnswersQuestions`. It gets a
+`Terminal` and gives an answer for each question its steps ask:
+
+```{code-block} php
+#[Command('users:delete-matching', 'Delete the users whose name starts with a prefix')]
+final readonly class DeleteMatchingCommand implements AnswersQuestions
+{
+    public function answers(Terminal $terminal): array
+    {
+        return [
+            Answer::to(ConfirmDeletion::class, static function (ConfirmDeletion $q) use ($terminal): ?bool {
+                $terminal->listing($q->names);
+
+                return $terminal->confirm(sprintf('Delete these %d users?', count($q->names)));
+            }),
+        ];
+    }
+
+    /** @return Pipeline<DeleteMatchingInput, Outcome, never> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(DeleteMatchingInput::class, 'Delete matching users command')
+            ->pipe(ToPattern::class)
+            ->pipe(DeleteMatchingUsers::class)
+            ->pipe(DeletedThem::class)
+            ->pipeError(NeedsYes::class)                // DeletionNotConfirmed → Outcome::invalid(...)
+            ->pipeError(SomethingBroke::class);
+    }
+}
+```
+
+- **`Terminal`** shows what a question is about (`writeln()`, `listing()`) and asks: `confirm()`,
+  `choose()`, `ask()`, `secret()`. Each gives `null` when nobody can answer: the command was run
+  with `--no-interaction` (`-n`).
+- **`--yes` (`-y`)**: a command answering questions has it. `confirm()` then gives `true` without
+  asking. It answers yes/no questions only: a choice or a text with no one at the terminal stays
+  unanswered.
+- **No answer** is the step's own domain error (`DeletionNotConfirmed`). The command answers it
+  like any error, usually saying to pass `--yes` with `Outcome::invalid(...)` (exit code 2). Scripts
+  and agents pass `--yes`, or get that answer.
+- The command's answers come first: one for `Progress` replaces the progress bar.
+
+A step yielding effects without `#[Effects]` never runs. A command whose last step is one ends with
+an error saying so, and `SomethingBroke` adds the library's hint when the step after it broke on the
+generator.
+
 ## The outcome
 
 | Made with | Written | Exit code |
@@ -287,5 +346,6 @@ self::assertSame("Hello, ada!\n", $tester->getDisplay());
 
 When the services define `Traces`, a command's runs are kept like requests: under the pipeline's
 name, labeled with the command's name, with the input object as data and secrets masked by name (a
-`password` option). `vendor/bin/turnout view` shows each command's pipeline beside the application,
+`password` option). A question its steps asked is kept with its answer, and the last progress
+of each step. `vendor/bin/turnout view` shows each command's pipeline beside the application,
 and replays its runs (see [Tracing](tracing.md)).

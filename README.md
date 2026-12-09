@@ -78,12 +78,14 @@ The documentation, in `docs/`:
 - [Authentication](docs/authentication.md): credentials, `Authenticated`, 401 and 403, sessions and
   their cookie, cross-site requests.
 - [Content negotiation](docs/negotiation.md): `Accept` with weights, `Negotiated`, 406.
-- [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`.
+- [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`, a step's
+  questions answered from the request (`AnswersQuestions`, 428).
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
-  objects (arguments asked for when not typed), `Outcome`, the steps shown as they run
+  objects (arguments asked for when not typed), progress bars and a step's questions answered on
+  the terminal (`AnswersQuestions`, `Terminal`, `--yes`), `Outcome`, the steps shown as they run
   (`--steps`), tests and runs.
 
 ## The tooling

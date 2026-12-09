@@ -6,6 +6,7 @@ namespace Turnout\Trace;
 
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
@@ -61,13 +62,14 @@ final readonly class Traces
      * @param (\Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
      *                                               run is not kept, whatever `Keep` says (a
      *                                               request a middleware hands on)
+     * @param Answers|null $answers answer the effects the steps yield (progress, questions)
      * @return TOut|TErr
      */
-    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null, ?\Closure $keepIf = null): mixed
+    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null, ?\Closure $keepIf = null, ?Answers $answers = null): mixed
     {
         $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
         try {
-            $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer));
+            $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer), $answers);
         } catch (\Throwable $exception) {
             $this->keep($name, $pipeline, $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label));
             throw $exception;
