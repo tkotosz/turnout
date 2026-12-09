@@ -133,4 +133,38 @@ final class MapRequestTest extends TestCase
 
         return ($type === '' ? $request : $request->withHeader('Content-Type', $type))->withQueryParams($params);
     }
+
+    public function testFilesUploadedAreMappedWithTheFormsFields(): void
+    {
+        $factory = new Psr17Factory();
+        $picture = $factory->createUploadedFile($factory->createStream('png'), 3, UPLOAD_ERR_OK, 'ada.png', 'image/png');
+        $second = $factory->createUploadedFile($factory->createStream('jpg'), 3, UPLOAD_ERR_OK, 'b.jpg', 'image/jpeg');
+        $request = $factory->createServerRequest('POST', '/avatar')
+            ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
+            ->withParsedBody(['name' => 'ada'])
+            ->withUploadedFiles(['picture' => $picture, 'more' => [$second]]);
+
+        $avatar = MapRequest::to(Avatar::class)($request);
+
+        self::assertInstanceOf(Avatar::class, $avatar);
+        self::assertSame([$picture, [$second]], [$avatar->picture, $avatar->more]);
+    }
+
+    public function testAFileNotSentOrNotReceivedIsAProblemOfItsField(): void
+    {
+        $factory = new Psr17Factory();
+        $form = $factory->createServerRequest('POST', '/avatar')
+            ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
+            ->withParsedBody(['name' => 'ada']);
+        $failed = static fn (int $error): \Psr\Http\Message\UploadedFileInterface => $factory->createUploadedFile($factory->createStream(''), 0, $error, 'a.png');
+
+        $none = MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_NO_FILE)]));
+        self::assertInstanceOf(InvalidInput::class, $none);
+        self::assertArrayHasKey('picture', $none->errors, 'no file chosen: not sent');
+        self::assertEquals(new InvalidInput(['picture' => 'the file is too large']), MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_INI_SIZE)])));
+        self::assertEquals(
+            new InvalidInput(['more.0' => 'the file came only in part: send it again']),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $factory->createUploadedFile($factory->createStream('png'), 3, UPLOAD_ERR_OK), 'more' => [$failed(UPLOAD_ERR_PARTIAL)]])),
+        );
+    }
 }
