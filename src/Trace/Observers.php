@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Turnout\Trace;
 
 use Turnout\Pipeline\Description\StepDescription;
+use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesEffects;
 
 /**
  * Several observers told about a run as one (a run takes one): each in turn, in the order given.
  *
  *     $pipeline->run($input, new Observers($recorder, $logger));
  */
-final readonly class Observers implements Observer
+final readonly class Observers implements ObservesEffects
 {
     /** @var list<Observer> */
     private array $observers;
@@ -40,6 +42,16 @@ final readonly class Observers implements Observer
     {
         foreach ($this->observers as $observer) {
             $observer->failed($step, $exception);
+        }
+    }
+
+    /** Told to each observer that observes effects. */
+    public function effect(StepDescription $step, Effect $effect, mixed $answer): void
+    {
+        foreach ($this->observers as $observer) {
+            if ($observer instanceof ObservesEffects) {
+                $observer->effect($step, $effect, $answer);
+            }
         }
     }
 }

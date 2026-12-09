@@ -19,7 +19,9 @@ final readonly class SomethingBroke
     {
         $step = $broken->name ?? substr((string) strrchr('\\' . $broken->step, '\\'), 1);
 
-        return Outcome::failure("Something broke in $step: {$broken->exception->getMessage()}");
+        $what = "Something broke in $step: {$broken->exception->getMessage()}";
+
+        return $broken->hint === null ? Outcome::failure($what) : Outcome::failure($what, ucfirst($broken->hint) . '.');
     }
 
     /** its title, for people reading the flow */

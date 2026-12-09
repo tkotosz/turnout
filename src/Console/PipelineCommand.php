@@ -9,9 +9,13 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Turnout\Pipeline\Answer;
+use Turnout\Pipeline\Answers;
+use Turnout\Pipeline\AnswersBy;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Pipeline\Progress;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -26,12 +30,17 @@ final class PipelineCommand extends SymfonyCommand
     /** The option every command has: its steps written as they run. */
     public const string STEPS = 'steps';
 
+    /** The option of a command answering questions: yes to every yes/no question. */
+    public const string YES = 'yes';
+
     /**
      * @param Pipeline<mixed, mixed, DomainError> $pipeline resolved, ready to run; its type says
      *                                             what PHPStan checked in the command's class: it
      *                                             gives an Outcome, and no error
      * @param InputClass<object> $input its input class
-     * @throws \LogicException when the input class has a `--steps` option of its own
+     * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
+     * @throws \LogicException when the input class has a `--steps` option of its own, or a `--yes`
+     *                         one on a command answering questions
      */
     public function __construct(
         Command $command,
@@ -39,6 +48,7 @@ final class PipelineCommand extends SymfonyCommand
         private readonly InputClass $input,
         private readonly ?Traces $traces = null,
         private readonly ?Observer $observer = null,
+        private readonly ?AnswersQuestions $questions = null,
     ) {
         parent::__construct($command->name);
         $this->setDescription($command->description);
@@ -47,6 +57,12 @@ final class PipelineCommand extends SymfonyCommand
             throw new \LogicException("{$command->name}: --steps is an option every command has (its steps written as they run); name the input's option otherwise");
         }
         $this->addOption(self::STEPS, null, InputOption::VALUE_NONE, 'Show the pipeline\'s steps as they run (on the error output)');
+        if ($questions !== null) {
+            if ($this->getDefinition()->hasOption(self::YES)) {
+                throw new \LogicException("{$command->name}: --yes is the option of a command answering questions (yes to every yes/no question); name the input's option otherwise");
+            }
+            $this->addOption(self::YES, 'y', InputOption::VALUE_NONE, 'Answer yes to every yes/no question, without asking');
+        }
     }
 
     protected function interact(InputInterface $input, OutputInterface $output): void
@@ -60,15 +76,34 @@ final class PipelineCommand extends SymfonyCommand
         $value = $this->input->read($input);
         $name = (string) $this->getName();
         $observer = $input->getOption(self::STEPS) === true ? self::showing($io, $this->observer) : $this->observer;
-        $outcome = $this->traces === null
-            ? $this->pipeline->run($value, $observer)
-            : $this->traces->run($this->pipeline->describe()->name, $this->pipeline, $value, $name, $observer);
+        $bars = new ProgressBars($io->getErrorStyle());
+        $answers = $this->answers($input, $io, $bars);
+        try {
+            $outcome = $this->traces === null
+                ? $this->pipeline->run($value, $observer, $answers)
+                : $this->traces->run($this->pipeline->describe()->name, $this->pipeline, $value, $name, $observer, answers: $answers);
+        } finally {
+            $bars->end();
+        }
         if (!$outcome instanceof Outcome) {
-            throw new \LogicException(sprintf('%s: the pipeline gave %s, not an Outcome: answer every error (pipeError)', $name, get_debug_type($outcome)));
+            throw new \LogicException(sprintf('%s: the pipeline gave %s, not an Outcome: %s', $name, get_debug_type($outcome), $outcome instanceof \Generator
+                ? 'its last step gave a generator that never ran; if it yields effects (progress, questions), mark its __invoke() #[Effects]'
+                : 'answer every error (pipeError)'));
         }
         self::write($outcome, $io);
 
         return $outcome->code;
+    }
+
+    /**
+     * The answers to the effects the steps yield: the command's own (when it answers questions),
+     * then progress drawn as a bar.
+     */
+    private function answers(InputInterface $input, SymfonyStyle $io, ProgressBars $bars): Answers
+    {
+        $terminal = new Terminal($input, $io, $this->questions !== null && $input->getOption(self::YES) === true);
+
+        return new AnswersBy(...($this->questions?->answers($terminal) ?? []), ...[Answer::to(Progress::class, $bars->draw(...))]);
     }
 
     /** The steps shown on the error output, beside the observer the project gives, if any. */

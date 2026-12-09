@@ -8,6 +8,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Turnout\Http\Routing\RouteLabel;
+use Turnout\Pipeline\Answers;
+use Turnout\Pipeline\AnswersBy;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Observers;
@@ -28,27 +30,34 @@ final readonly class Handler implements RequestHandlerInterface
      * @param Traces|null $traces keeps each request's run (every one, or the failures), under the
      *                            application's name, labeled with the route it took
      *                            (`GET /users/{name}`), never its path
+     * @param AnswersQuestions|null $questions the application, when its steps ask questions: the
+     *                                         answers it reads from each request
      */
     public function __construct(
         private Pipeline $app,
         private ?Observer $observer = null,
         private ?Traces $traces = null,
+        private ?AnswersQuestions $questions = null,
     ) {
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $response = $this->traces === null ? $this->app->run($request, $this->observer) : $this->traced($this->traces, $request);
+        $answers = $this->questions === null ? null : new AnswersBy(...$this->questions->answers($request));
+        $response = $this->traces === null ? $this->app->run($request, $this->observer, $answers) : $this->traced($this->traces, $request, $answers);
         // @phpstan-ignore instanceof.alwaysTrue (the type says a response; checked for code PHPStan did not see)
         if (!$response instanceof ResponseInterface) {
-            throw new \LogicException(sprintf('The application %s ended with %s, not a response: an error no handler answers', $this->app->describe()->name, get_debug_type($response)));
+            // @phpstan-ignore instanceof.alwaysFalse (as above: for code PHPStan did not see)
+            throw new \LogicException(sprintf('The application %s ended with %s, not a response: %s', $this->app->describe()->name, get_debug_type($response), $response instanceof \Generator
+                ? 'its last step gave a generator that never ran; if it yields effects (questions), mark its __invoke() #[Effects]'
+                : 'an error no handler answers'));
         }
 
         return $response;
     }
 
     /** @return ResponseInterface what the application's type says (checked by handle()) */
-    private function traced(Traces $traces, ServerRequestInterface $request): mixed
+    private function traced(Traces $traces, ServerRequestInterface $request, ?Answers $answers): mixed
     {
         $route = new RouteLabel();
 
@@ -58,6 +67,7 @@ final readonly class Handler implements RequestHandlerInterface
             $request,
             label: static fn (): string => $route->of($request),
             observer: $this->observer === null ? $route : new Observers($route, $this->observer),
+            answers: $answers,
         );
     }
 }

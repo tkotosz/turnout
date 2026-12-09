@@ -10,10 +10,12 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Command\LazyCommand;
 use Tkotosz\Container\Container;
+use Turnout\Console\AnswersQuestions;
 use Turnout\Console\Command;
 use Turnout\Console\Commands;
 use Turnout\Console\InputClass;
 use Turnout\Console\PipelineCommand;
+use Turnout\Http\AnswersQuestions as RequestsAnswerQuestions;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
 use Turnout\Pipeline\DomainError;
@@ -72,14 +74,22 @@ final class Kernel implements RequestHandlerInterface
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
     public function serve(?ServerRequestInterface $request = null): void
     {
-        Server::serve($this->app(), $this->traces(), $this->observer(), $request);
+        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->questions());
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $this->handler ??= new Handler($this->app(), $this->observer(), $this->traces());
+        $this->handler ??= new Handler($this->app(), $this->observer(), $this->traces(), $this->questions());
 
         return $this->handler->handle($request);
+    }
+
+    /** The application, when its steps ask questions: it reads their answers from each request. */
+    private function questions(): ?RequestsAnswerQuestions
+    {
+        $application = $this->container->get(Application::class);
+
+        return $application instanceof RequestsAnswerQuestions ? $application : null;
     }
 
     /**
@@ -167,8 +177,9 @@ final class Kernel implements RequestHandlerInterface
     {
         $pipeline = $this->commandPipeline($class);
         $input = InputClass::of($this->inputClass($class, $pipeline));
+        $made = $this->container->get($class);
 
-        return new PipelineCommand($command, $pipeline, $input, $this->traces(), $this->observer());
+        return new PipelineCommand($command, $pipeline, $input, $this->traces(), $this->observer(), $made instanceof AnswersQuestions ? $made : null);
     }
 
     /**
