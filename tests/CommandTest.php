@@ -41,9 +41,7 @@ final class CommandTest extends TestCase
             $pipeline = json_decode(self::get($port, '/api/pipeline?name=Check'), true);
             $page = self::get($port, '/Check');
         } finally {
-            // the command runs PHP's built-in server as a child: stop both
-            $status = proc_get_status($server);
-            exec('pkill -P ' . $status['pid']);
+            // stopping the command stops the server it runs
             proc_terminate($server);
             proc_close($server);
         }
@@ -52,6 +50,18 @@ final class CommandTest extends TestCase
         self::assertIsArray($pipeline);
         self::assertSame('turnout.pipeline/1', $pipeline['format'] ?? null);
         self::assertStringContainsString('<div id="root">', $page, 'the viewer, for any address');
+    }
+
+    public function testStoppingViewStopsItsServerToo(): void
+    {
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], []);
+        self::get($port, '/api/pipelines');
+        // a SIGTERM to the command alone (not to its process group, as Ctrl+C in a terminal is)
+        $stop();
+
+        $answered = @fsockopen('127.0.0.1', $port, $code, $message, 1.0);
+        self::assertFalse($answered, 'nothing listens on the port any more');
     }
 
     public function testServeAnswersWithTheProjectsFrontController(): void
@@ -127,7 +137,7 @@ final class CommandTest extends TestCase
         self::assertStringNotContainsString((string) realpath(self::PROJECT), $pipeline, 'the document: files relative to the project');
         preg_match_all('/"file":"([^"]+)"/', $pipeline, $files);
         self::assertContains('SayHello.php', $files[1], 'a class of the project (it made the route): its path in the project');
-        self::assertContains('Route.php', $files[1], 'a class outside the project: its name only');
+        self::assertSame([], array_filter($files[1], static fn (string $file): bool => str_ends_with($file, 'Route.php')), 'a class outside the project and its installed packages: no file, never a name a link would not find');
     }
 
     public function testViewRefusesAnEditorItDoesNotKnow(): void
@@ -152,7 +162,6 @@ final class CommandTest extends TestCase
         self::assertIsResource($process);
 
         return static function () use ($process): void {
-            exec('pkill -P ' . proc_get_status($process)['pid']);
             proc_terminate($process);
             proc_close($process);
         };
