@@ -83,7 +83,8 @@ The documentation, in `docs/`:
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
-  objects, `Outcome`, tests and runs.
+  objects (arguments asked for when not typed), `Outcome`, the steps shown as they run
+  (`--steps`), tests and runs.
 
 ## The tooling
 

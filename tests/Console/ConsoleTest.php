@@ -20,6 +20,8 @@ use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
+require_once __DIR__ . '/Inputs.php';
+
 /** The `turnout` command: the framework's tools and a project's console commands, each a pipeline. */
 final class ConsoleTest extends TestCase
 {
@@ -102,7 +104,7 @@ final class ConsoleTest extends TestCase
 
         self::assertSame(2, $code);
         self::assertStringContainsString('--times: The value given is not a valid integer.', $tester->getDisplay());
-        self::assertStringContainsString('hello:greet [--times TIMES] [-l|--loud] [--] [<name>]', $tester->getDisplay(), 'the usage line');
+        self::assertStringContainsString('hello:greet [--times TIMES] [-l|--loud] [--steps] [--] [<name>]', $tester->getDisplay(), 'the usage line');
     }
 
     public function testSomethingBrokeFailsSayingWhereAndWhat(): void
@@ -174,6 +176,44 @@ final class ConsoleTest extends TestCase
 
         self::assertSame(1, $code);
         self::assertStringContainsString('mistakes:unanswered: the pipeline gave Turnout\Tests\Fixtures\Mistakes\Missing, not an Outcome: answer every error (pipeError)', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+    }
+
+    public function testWithStepsTheStepsAreWrittenAsTheyRunOnTheErrorOutput(): void
+    {
+        $tester = self::tester(self::project());
+
+        $tester->run(['command' => 'hello:greet', 'name' => 'ada', '--steps' => true], ['capture_stderr_separately' => true]);
+
+        self::assertSame("Hello, ada!\n", $tester->getDisplay(), 'the output as without');
+        self::assertMatchesRegularExpression('/^✓ Greetings  \d+\.\d ms$/m', $tester->getErrorOutput());
+    }
+
+    public function testWithStepsAnErrorAndWhatAnswersItAreShown(): void
+    {
+        $tester = self::tester(self::project());
+
+        $tester->run(['command' => 'hello:greet', 'name' => 'ada', '--times' => '0', '--steps' => true], ['capture_stderr_separately' => true]);
+
+        self::assertStringContainsString('✗ Greetings → TooFew', $tester->getErrorOutput());
+        self::assertStringContainsString('✓ closure at GreetCommand.php:21 (answers the error)', $tester->getErrorOutput());
+    }
+
+    public function testWithStepsAStepThatThrowsIsShown(): void
+    {
+        $tester = self::tester(self::project());
+
+        $tester->run(['command' => 'hello:greet', 'name' => 'nobody', '--steps' => true], ['capture_stderr_separately' => true]);
+
+        self::assertStringContainsString('! Greetings threw RuntimeException: nobody is there', $tester->getErrorOutput());
+        self::assertStringContainsString('✓ Something broke (answers the error)', $tester->getErrorOutput());
+    }
+
+    public function testAnInputWithItsOwnStepsOptionIsRefused(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('own: --steps is an option every command has');
+
+        new PipelineCommand(new Command('own', ''), Pipeline::for(OwnSteps::class), InputClass::of(OwnSteps::class));
     }
 
     private static function project(?Salutation $salutation = null): Application
