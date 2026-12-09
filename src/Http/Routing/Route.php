@@ -13,7 +13,8 @@ use Tkotosz\NoThrow\NoThrow;
  * A route: the first step of a pipeline answering one method and path. It takes the request when
  * its method and path match, and gives it on with the parameters read from the path, typed
  * (`Matched`); otherwise it gives `NotAccepted`, so `Pipeline::choose()` tries the next pipeline
- * (none: `NoneAccepted`, the application's 404).
+ * (none: `NoneAccepted`, the application's 404). A path that matches with another method says so
+ * (`OtherMethod`): when no route takes the request, the answer is 405 with `Allow`.
  *
  *     Pipeline::for(ServerRequestInterface::class, 'Show an order')
  *         ->pipe(Route::get('/users/{name}/orders/{id:int}'))
@@ -99,13 +100,14 @@ final readonly class Route implements TypedOutput
      */
     public function __invoke(ServerRequestInterface $request): Matched|NotAccepted
     {
-        $method = strtoupper($request->getMethod());
-        if ($method !== $this->method && !($method === 'HEAD' && $this->method === 'GET')) {
-            return new NotAccepted("not $this");
-        }
         $params = $this->pattern->match($request->getUri()->getPath());
         if ($params === null) {
             return new NotAccepted("not $this");
+        }
+        $method = strtoupper($request->getMethod());
+        if ($method !== $this->method && !($method === 'HEAD' && $this->method === 'GET')) {
+            // the path is this route's: another method may be allowed (405)
+            return new NotAccepted("not $this", new OtherMethod($this->method));
         }
 
         /** @var TParams $params the pattern's parameters, typed as it says */
