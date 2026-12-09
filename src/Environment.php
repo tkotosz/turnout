@@ -33,6 +33,11 @@ final readonly class Environment
     {
         $file = rtrim($root, '/') . '/.env';
         if (is_file($file)) {
+            // the real environment wins, also where PHP gives it in getenv() only (its built-in
+            // server): symfony/dotenv looks in $_SERVER and $_ENV
+            foreach (getenv() as $name => $value) {
+                $_SERVER[$name] ??= $value;
+            }
             new Dotenv()->loadEnv($file, 'APP_ENV', self::PRODUCTION);
         }
         $name = self::read('APP_ENV');
