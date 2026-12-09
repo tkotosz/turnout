@@ -370,7 +370,7 @@ Sign up
   ✗ SaveAccount → UserAlreadyExists  0.0 ms
   Note a conflict (answers the error)
     ✓ LogConflict  0.0 ms
-✓ EmailTaken (answers the error)  0.1 ms
+✓ AnswerEmailTaken (answers the error)  0.1 ms
 
  [ERROR] ada@example.com is taken.
 ```

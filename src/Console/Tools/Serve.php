@@ -25,8 +25,8 @@ final readonly class Serve
             return Command::FAILURE;
         }
         $io->writeln("The project, on http://127.0.0.1:$port (Ctrl+C to stop)");
-        passthru(sprintf('%s -S 127.0.0.1:%d -t %s %s', escapeshellarg(PHP_BINARY), $port, escapeshellarg("$this->folder/public"), escapeshellarg("$this->folder/public/index.php")), $code);
 
-        return $code;
+        // stopped with this command, never left running on its own
+        return Foreground::run([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$this->folder/public", "$this->folder/public/index.php"]);
     }
 }

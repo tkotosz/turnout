@@ -112,6 +112,10 @@ routes.
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
 - PHPStan reads a class named as its object (with `turnout/phpstan-extension`): the types are the
   ones the objects would give, and a step that does not fit is reported where it is named.
+- **Name a step for what it does, a value or an error for what it is.** A step is a verb
+  (`SaveAccount`, `RespondCreated`, `AnswerConflict`, `ToNewUser` for reading input into a
+  command), a value or an error a noun (`NewUser`, `UserAlreadyExists`). The viewer draws a
+  pipeline by these names: named so, a board reads as what happens.
 
 ## A route
 

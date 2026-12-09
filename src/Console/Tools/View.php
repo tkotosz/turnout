@@ -47,8 +47,8 @@ final readonly class View
         putenv('TURNOUT_VIEW_ROOT=' . ($project ? $this->folder : ''));
         putenv('TURNOUT_VIEW_FILE=' . ($file ?? ''));
         putenv('TURNOUT_VIEW_TRACES=' . ($traces === '' ? '' : (realpath($traces) ?: $traces)));
-        passthru(sprintf('%s -S 127.0.0.1:%d %s', escapeshellarg(PHP_BINARY), $port, escapeshellarg(dirname(__DIR__, 3) . '/bin/viewer-server.php')), $code);
 
-        return $code;
+        // stopped with this command, never left running on its own
+        return Foreground::run([PHP_BINARY, '-S', "127.0.0.1:$port", dirname(__DIR__, 3) . '/bin/viewer-server.php']);
     }
 }
