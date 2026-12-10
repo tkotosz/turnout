@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7aae7978ddf886a10293b68c43e6ab7d",
+    "content-hash": "8668e5773f089fb5e1bef911ffb58ca2",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1488,7 +1488,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "9dec8aed1b915f3dcc72069134c878000e802260"
+                "reference": "282658bea1c080085dd1cee65bd27d69d5a915d6"
             },
             "require": {
                 "php": ">=8.4",
@@ -3795,7 +3795,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-no-throw",
-                "reference": "6f8261fd7f368e18684b9012a7a737f263a491ab"
+                "reference": "1ae798152a08964c3728580e3191ce0018248c3b"
             },
             "require": {
                 "php": ">=8.4",
@@ -3843,11 +3843,17 @@
         },
         {
             "name": "tkotosz/phpstan-utility-types",
-            "version": "dev-main",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/phpstan-utility-types.git",
+                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4"
+            },
             "dist": {
-                "type": "path",
-                "url": "../phpstan-utility-types",
-                "reference": "9884fb467ff7c7181edb19b37816595bf5471ca4"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/720f65ebb5c1c4861010b1395fa22e54019326e4",
+                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4",
@@ -3869,28 +3875,24 @@
                     "Tkotosz\\PHPStan\\UtilityTypes\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Tkotosz\\PHPStan\\UtilityTypes\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "PHPDoc types computed from other types, for PHPStan: Exclude<T, U>, Extract<T, U>, TemplateTypes<T, Class, 'Name'>, IntersectionOf<T>",
             "keywords": [
+                "PHPStan",
                 "generics",
-                "phpstan",
                 "static analysis",
                 "types",
                 "utility types"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/phpstan-utility-types/issues",
+                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.0"
+            },
+            "time": "2026-12-10T18:22:22+00:00",
+            "published-time": "2026-12-10T18:32:49+00:00"
         },
         {
             "name": "turnout/phpstan-extension",
@@ -3898,13 +3900,13 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "517f50745727b58d8c14be35f2ff8b07ce162bc7"
+                "reference": "98deac30b50dd235bd758761dcc0ac2d212eb03e"
             },
             "require": {
                 "php": ">=8.4",
                 "phpstan/phpstan": "^2.4",
                 "tkotosz/phpstan-no-throw": "dev-main",
-                "tkotosz/phpstan-utility-types": "dev-main"
+                "tkotosz/phpstan-utility-types": "^1.0"
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
