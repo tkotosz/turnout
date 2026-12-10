@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cedce4733db4e054d695158b8c491815",
+    "content-hash": "bc09a23a5b211eb34b293e27ca85f7c1",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1344,16 +1344,16 @@
         },
         {
             "name": "tkotosz/container",
-            "version": "0.1.0",
+            "version": "1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/container.git",
-                "reference": "39ab2d4af952c1f7946c24ea059276cab24d99b9"
+                "reference": "a77d526a221994d657942a7c63d304237149026d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/container/zipball/39ab2d4af952c1f7946c24ea059276cab24d99b9",
-                "reference": "39ab2d4af952c1f7946c24ea059276cab24d99b9",
+                "url": "https://api.github.com/repos/tkotosz/container/zipball/a77d526a221994d657942a7c63d304237149026d",
+                "reference": "a77d526a221994d657942a7c63d304237149026d",
                 "shasum": ""
             },
             "require": {
@@ -1387,10 +1387,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/container/issues",
-                "source": "https://github.com/tkotosz/container/tree/0.1.0"
+                "source": "https://github.com/tkotosz/container/tree/1.0.0"
             },
-            "time": "2026-12-10T15:23:45+00:00",
-            "published-time": "2026-12-10T15:24:03+00:00"
+            "time": "2026-12-10T15:28:19+00:00",
+            "published-time": "2026-12-10T17:46:17+00:00"
         },
         {
             "name": "tkotosz/no-throw",
@@ -1481,7 +1481,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "a478176e8c4b851a710095a669e1455b8c652a06"
+                "reference": "fa071b407c2a78cb7f4b21af494c4f303a8305f8"
             },
             "require": {
                 "php": ">=8.4",
@@ -3891,7 +3891,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "b1c529f524f277fccd0140f22a876085f4d2c04b"
+                "reference": "b2d2a3ecfa1b91c0931a2b29dc717c5488f3940f"
             },
             "require": {
                 "php": ">=8.4",

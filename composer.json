@@ -47,7 +47,7 @@
         "psr/log": "^3.0",
         "symfony/console": "^8.2",
         "symfony/dotenv": "^8.0",
-        "tkotosz/container": "^0.1",
+        "tkotosz/container": "^1.0",
         "tkotosz/no-throw": "dev-main",
         "tkotosz/types": "dev-main",
         "turnout/pipeline": "dev-main"
