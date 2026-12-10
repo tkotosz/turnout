@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8668e5773f089fb5e1bef911ffb58ca2",
+    "content-hash": "ca1fbaa1f4b739645a0bd5a73ece0751",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1488,7 +1488,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "282658bea1c080085dd1cee65bd27d69d5a915d6"
+                "reference": "a76d69597aecd301b4b68d60fd386f0517dd7530"
             },
             "require": {
                 "php": ">=8.4",
@@ -3791,11 +3791,17 @@
         },
         {
             "name": "tkotosz/phpstan-no-throw",
-            "version": "dev-main",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/phpstan-no-throw.git",
+                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299"
+            },
             "dist": {
-                "type": "path",
-                "url": "../phpstan-no-throw",
-                "reference": "1ae798152a08964c3728580e3191ce0018248c3b"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4",
@@ -3818,28 +3824,24 @@
                     "Tkotosz\\PHPStan\\NoThrow\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Tkotosz\\PHPStan\\NoThrow\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Code that declares it throws nothing, for PHPStan: @throws void or an attribute, checked call by call, and DeclaredThrows<'param', T> for types that depend on it",
             "keywords": [
+                "PHPStan",
                 "exceptions",
                 "nothrow",
-                "phpstan",
                 "static analysis",
                 "throws"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/phpstan-no-throw/issues",
+                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.0"
+            },
+            "time": "2026-12-10T19:16:44+00:00",
+            "published-time": "2026-12-10T19:19:59+00:00"
         },
         {
             "name": "tkotosz/phpstan-utility-types",
@@ -3900,12 +3902,12 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "98deac30b50dd235bd758761dcc0ac2d212eb03e"
+                "reference": "25449abedd5159a0268a84e6001235f8e2912622"
             },
             "require": {
                 "php": ">=8.4",
                 "phpstan/phpstan": "^2.4",
-                "tkotosz/phpstan-no-throw": "dev-main",
+                "tkotosz/phpstan-no-throw": "^1.0",
                 "tkotosz/phpstan-utility-types": "^1.0"
             },
             "require-dev": {
