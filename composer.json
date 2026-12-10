@@ -23,10 +23,6 @@
         {
             "type": "path",
             "url": "../schemas"
-        },
-        {
-            "type": "path",
-            "url": "../no-throw"
         }
     ],
     "require": {
@@ -44,7 +40,7 @@
         "symfony/console": "^8.2",
         "symfony/dotenv": "^8.0",
         "tkotosz/container": "^1.0",
-        "tkotosz/no-throw": "dev-main",
+        "tkotosz/no-throw": "^1.0",
         "tkotosz/types": "^1.0",
         "turnout/pipeline": "dev-main"
     },
