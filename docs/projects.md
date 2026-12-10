@@ -12,7 +12,7 @@ scanning: a route answers requests because the application lists it.
 ## Creating one
 
 ```sh
-composer create-project turnout/skeleton my-api
+composer create-project tkotosz/turnout-skeleton my-api
 cd my-api
 vendor/bin/turnout serve      # then open http://127.0.0.1:8000/hello/ada
 ```
@@ -110,7 +110,7 @@ routes.
 - The application is built once, before the first request, and every class it names is built
   then: a class the container can't build fails at once, naming the chain of classes that led to
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
-- PHPStan reads a class named as its object (with `turnout/phpstan-extension`): the types are the
+- PHPStan reads a class named as its object (with `tkotosz/turnout-phpstan`): the types are the
   ones the objects would give, and a step that does not fit is reported where it is named.
 - **Name a step for what it does, a value or an error for what it is.** A step is a verb
   (`SaveAccount`, `RespondCreated`, `AnswerConflict`, `ToNewUser` for reading input into a

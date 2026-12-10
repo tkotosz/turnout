@@ -21,7 +21,7 @@ use Tkotosz\NoThrow\NoThrow;
  *         ->pipe(new ShowOrder($orders))   // takes Matched<array{name: string, id: int}>
  *
  * The parameters' types come from the pattern: PHPStan reads a constant pattern with Turnout's
- * extension (turnout/phpstan-extension). A pattern that is not one is refused when the route is
+ * extension (tkotosz/turnout-phpstan). A pattern that is not one is refused when the route is
  * made, never when a request comes. A `GET` route takes `HEAD` too.
  *
  * @template-covariant TParams of array<string, string|int>

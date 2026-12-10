@@ -1,5 +1,5 @@
 {
-    "name": "turnout/turnout",
+    "name": "tkotosz/turnout",
     "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, console commands as pipelines (Symfony Console), a kernel and a container for projects, the viewer of pipelines and their runs",
     "type": "library",
     "license": "MIT",
@@ -34,15 +34,15 @@
         "tkotosz/container": "^1.0",
         "tkotosz/no-throw": "^1.0",
         "tkotosz/types": "^1.0",
-        "turnout/pipeline": "dev-main"
+        "tkotosz/turnout-pipeline": "dev-main"
     },
     "require-dev": {
         "nyholm/psr7": "^1.8",
         "opis/json-schema": "^2.6",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
-        "turnout/phpstan-extension": "dev-main",
-        "turnout/schemas": "dev-main"
+        "tkotosz/turnout-phpstan": "dev-main",
+        "tkotosz/turnout-schemas": "dev-main"
     },
     "suggest": {
         "nyholm/psr7": "A PSR-7/17 implementation, found by php-http/discovery (or guzzlehttp/psr7, laminas/laminas-diactoros)"

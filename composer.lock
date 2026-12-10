@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ca1fbaa1f4b739645a0bd5a73ece0751",
+    "content-hash": "5fb86c879c2b6c1b95cad33592935dc7",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1438,6 +1438,45 @@
             "published-time": "2026-12-10T18:08:19+00:00"
         },
         {
+            "name": "tkotosz/turnout-pipeline",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "../pipeline",
+                "reference": "0140f8d38a52896199d1739370645c3e6dbe37d8"
+            },
+            "require": {
+                "php": ">=8.4",
+                "tkotosz/no-throw": "^1.0",
+                "tkotosz/types": "^1.0"
+            },
+            "require-dev": {
+                "opis/json-schema": "^2.6",
+                "phpstan/phpstan": "^2.4",
+                "phpunit/phpunit": "^13.5",
+                "tkotosz/turnout-phpstan": "dev-main",
+                "tkotosz/turnout-schemas": "dev-main"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Turnout\\Pipeline\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Turnout\\Pipeline\\Tests\\": "tests/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "tkotosz/types",
             "version": "1.0.0",
             "source": {
@@ -1481,45 +1520,6 @@
             },
             "time": "2026-12-10T17:54:14+00:00",
             "published-time": "2026-12-10T17:59:35+00:00"
-        },
-        {
-            "name": "turnout/pipeline",
-            "version": "dev-main",
-            "dist": {
-                "type": "path",
-                "url": "../pipeline",
-                "reference": "a76d69597aecd301b4b68d60fd386f0517dd7530"
-            },
-            "require": {
-                "php": ">=8.4",
-                "tkotosz/no-throw": "^1.0",
-                "tkotosz/types": "^1.0"
-            },
-            "require-dev": {
-                "opis/json-schema": "^2.6",
-                "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5",
-                "turnout/phpstan-extension": "dev-main",
-                "turnout/schemas": "dev-main"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Turnout\\Pipeline\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\Pipeline\\Tests\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
-            "transport-options": {
-                "relative": true
-            }
         }
     ],
     "packages-dev": [
@@ -3897,12 +3897,12 @@
             "published-time": "2026-12-10T18:32:49+00:00"
         },
         {
-            "name": "turnout/phpstan-extension",
+            "name": "tkotosz/turnout-phpstan",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "25449abedd5159a0268a84e6001235f8e2912622"
+                "reference": "c0786c210755d5756e50123ae2396737ef99f1ef"
             },
             "require": {
                 "php": ">=8.4",
@@ -3912,8 +3912,8 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
-                "turnout/pipeline": "dev-main",
-                "turnout/turnout": "dev-main"
+                "tkotosz/turnout": "dev-main",
+                "tkotosz/turnout-pipeline": "dev-main"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -3951,7 +3951,7 @@
             }
         },
         {
-            "name": "turnout/schemas",
+            "name": "tkotosz/turnout-schemas",
             "version": "dev-main",
             "dist": {
                 "type": "path",
@@ -3995,9 +3995,9 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "turnout/phpstan-extension": 20,
-        "turnout/pipeline": 20,
-        "turnout/schemas": 20
+        "tkotosz/turnout-phpstan": 20,
+        "tkotosz/turnout-pipeline": 20,
+        "tkotosz/turnout-schemas": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

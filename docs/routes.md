@@ -70,7 +70,7 @@ What a route gives on:
 
 ## What PHPStan checks
 
-With `turnout/phpstan-extension`, PHPStan reads a constant pattern:
+With `tkotosz/turnout-phpstan`, PHPStan reads a constant pattern:
 `Route::get('/users/{name}/orders/{id:int}')` is a `Route<array{name: non-empty-string, id: int}>`,
 so the step after it gets `Matched<array{name: non-empty-string, id: int}>`. A step taking other
 parameters is refused:

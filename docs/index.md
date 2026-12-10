@@ -1,6 +1,6 @@
 # Turnout
 
-`turnout/turnout`: a web framework on Turnout's typed two-track pipelines (`turnout/pipeline`,
+`tkotosz/turnout`: a web framework on Turnout's typed two-track pipelines (`tkotosz/turnout-pipeline`,
 with its own documentation). An application is one pipeline from a PSR-7
 request to a response: routes are steps, every domain error on the way is answered by a handler,
 and PHPStan checks that none is left unanswered. It runs on any server speaking PSR-15,
@@ -54,22 +54,22 @@ foreach (['/hello/ada', '/goodbye'] as $path) {
 A new application starts from the skeleton, a project ready to serve (see [A project](projects.md)):
 
 ```sh
-composer create-project turnout/skeleton my-api
+composer create-project tkotosz/turnout-skeleton my-api
 ```
 
 In an existing project:
 
 ```sh
-composer require turnout/turnout
+composer require tkotosz/turnout
 composer require nyholm/psr7
-composer require --dev turnout/phpstan-extension
+composer require --dev tkotosz/turnout-phpstan
 ```
 
 The framework uses only the PSR-7/17 interfaces: the application installs an implementation
 (Nyholm's, Guzzle's, Laminas Diactoros), and `php-http/discovery` finds it. See
 [PSR-15, PSR-7 and PSR-17](psr-15.md#the-messages).
 
-`turnout/phpstan-extension` is Turnout's PHPStan support: it works out the errors a pipeline can
+`tkotosz/turnout-phpstan` is Turnout's PHPStan support: it works out the errors a pipeline can
 end with, and reads a route's pattern into the types of its parameters. With
 [phpstan/extension-installer](https://github.com/phpstan/extension-installer) it is picked up by
 itself.
