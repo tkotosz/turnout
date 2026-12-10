@@ -10,10 +10,6 @@
         },
         {
             "type": "path",
-            "url": "../types"
-        },
-        {
-            "type": "path",
             "url": "../phpstan-extension"
         },
         {
@@ -49,7 +45,7 @@
         "symfony/dotenv": "^8.0",
         "tkotosz/container": "^1.0",
         "tkotosz/no-throw": "dev-main",
-        "tkotosz/types": "dev-main",
+        "tkotosz/types": "^1.0",
         "turnout/pipeline": "dev-main"
     },
     "require-dev": {

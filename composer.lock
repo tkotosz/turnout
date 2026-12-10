@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bc09a23a5b211eb34b293e27ca85f7c1",
+    "content-hash": "1caeea7cc990f68ed6c2c56566a09c8e",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1434,11 +1434,17 @@
         },
         {
             "name": "tkotosz/types",
-            "version": "dev-main",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/types.git",
+                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90"
+            },
             "dist": {
-                "type": "path",
-                "url": "../types",
-                "reference": "856e232d7d57b6d9b0576ce2347544cf721368b1"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/types/zipball/73ad40f9d45c9db62d651b6c60db4856aaeafb90",
+                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90",
+                "shasum": ""
             },
             "require": {
                 "php": ">=8.4"
@@ -1453,27 +1459,23 @@
                     "Tkotosz\\Types\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Tkotosz\\Types\\Tests\\": "tests/"
-                },
-                "classmap": [
-                    "tests/data/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "Types of values as objects PHPStan reads: Type::listOf(User::class) is a Type<list<User>>, checked at run time with matches()",
             "keywords": [
+                "PHPStan",
                 "generics",
-                "phpstan",
                 "runtime types",
                 "types"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/types/issues",
+                "source": "https://github.com/tkotosz/types/tree/1.0.0"
+            },
+            "time": "2026-12-10T17:54:14+00:00",
+            "published-time": "2026-12-10T17:59:35+00:00"
         },
         {
             "name": "turnout/pipeline",
@@ -1486,7 +1488,7 @@
             "require": {
                 "php": ">=8.4",
                 "tkotosz/no-throw": "dev-main",
-                "tkotosz/types": "dev-main"
+                "tkotosz/types": "^1.0"
             },
             "require-dev": {
                 "opis/json-schema": "^2.6",
@@ -3985,7 +3987,6 @@
     "minimum-stability": "dev",
     "stability-flags": {
         "tkotosz/no-throw": 20,
-        "tkotosz/types": 20,
         "turnout/phpstan-extension": 20,
         "turnout/pipeline": 20,
         "turnout/schemas": 20
