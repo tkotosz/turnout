@@ -6,6 +6,12 @@ request to a response: routes are steps, every domain error on the way is answer
 and PHPStan checks that none is left unanswered. It runs on any server speaking PSR-15,
 with the PSR-7/17 implementation the application chooses.
 
+The two tracks are railway-oriented programming, from Scott Wlaschin's talk and article
+[Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) (F# for Fun and Profit):
+functions with two tracks, composed so that the error track runs past the steps to where errors
+are handled. The library's [Where it comes from](https://turnout-pipeline.readthedocs.io/en/latest/fsharp.html)
+maps its names to the F# ones.
+
 A new application starts from the skeleton, a project ready to serve (see [A project](projects.md)):
 
 ```sh
