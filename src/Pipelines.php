@@ -22,18 +22,21 @@ final readonly class Pipelines
     }
 
     /**
-     * The pipeline, ready to run: `$pipelines->resolve(new SayHello()())`.
+     * The pipeline, or the one a class makes (named as in `->pipe(Visit::class)`), ready to run:
+     * `$pipelines->resolve(SayHello::class)`.
      *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
-     * @param Pipeline<TIn, TOut, TErr> $pipeline
+     * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline a pipeline, or a class whose `__invoke()` takes
+     *     nothing and returns one (typed by tkotosz/turnout-phpstan, as where a pipeline names it)
      * @return Pipeline<TIn, TOut, TErr>
-     * @throws \LogicException when the container gives something else than an object for a class
+     * @throws \LogicException when the class makes no pipeline, or the container gives something else than an
+     *     object for a class
      */
-    public function resolve(Pipeline $pipeline): Pipeline
+    public function resolve(Pipeline|string $pipeline): Pipeline
     {
-        return $pipeline->resolve(function (string $class): object {
+        return $this->made($pipeline)->resolve(function (string $class): object {
             $object = $this->container->get($class);
             if (!is_object($object)) {
                 throw new \LogicException("The container gives no object for $class");
@@ -44,19 +47,45 @@ final readonly class Pipelines
     }
 
     /**
-     * The pipeline a class makes (its `__invoke()`: a use case, a route), resolved and run on the
-     * input: its value, or the domain error it ends with. `$pipelines->run($visit, new Visitor('ada'))`.
+     * The pipeline, or the one a class makes, resolved and run on the input: its value, or the
+     * domain error it ends with. `$pipelines->run(Visit::class, new Visitor('ada'))`.
      *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
-     * @param callable(): Pipeline<TIn, TOut, TErr> $maker
+     * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline a pipeline, or a class that makes one (see resolve())
      * @param TIn $input
      * @return TOut|TErr
-     * @throws \LogicException when the container gives something else than an object for a class
+     * @throws \LogicException when the class makes no pipeline, or the container gives something else than an
+     *     object for a class
      */
-    public function run(callable $maker, mixed $input): mixed
+    public function run(Pipeline|string $pipeline, mixed $input): mixed
     {
-        return $this->resolve($maker())($input);
+        return $this->resolve($pipeline)($input);
+    }
+
+    /**
+     * The pipeline given, or the one the class makes (the container makes the class).
+     *
+     * @template TIn
+     * @template TOut
+     * @template TErr of DomainError
+     * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline
+     * @return Pipeline<TIn, TOut, TErr>
+     * @throws \LogicException when the class makes no pipeline
+     */
+    private function made(Pipeline|string $pipeline): Pipeline
+    {
+        if ($pipeline instanceof Pipeline) {
+            return $pipeline;
+        }
+        $maker = $this->container->get($pipeline);
+        $made = is_callable($maker) ? $maker() : null;
+        if (!$made instanceof Pipeline) {
+            throw new \LogicException("$pipeline makes no pipeline: its __invoke() takes nothing and returns one");
+        }
+        /** @var Pipeline<TIn, TOut, TErr> $made the class's, as tkotosz/turnout-phpstan types it where it is named */
+
+        return $made;
     }
 }

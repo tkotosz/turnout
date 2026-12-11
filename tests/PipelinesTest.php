@@ -39,13 +39,40 @@ final class PipelinesTest extends TestCase
         self::assertSame('Hi, alan!', self::body($pipeline(self::request('/hello/alan'))));
     }
 
+    public function testAClassMakingAPipelineIsNamedAsWherePipelinesNameIt(): void
+    {
+        $container = new Container([Salutation::class => new Salutation('Hi')]);
+
+        $pipeline = $container->get(Pipelines::class)->resolve(SayHello::class);
+
+        self::assertSame('Hi, grace!', self::body($pipeline(self::request('/hello/grace'))));
+    }
+
     public function testThePipelineAClassMakesIsRunOnTheInput(): void
     {
         $container = new Container([Salutation::class => new Salutation('Hi')]);
 
-        $answer = $container->get(Pipelines::class)->run(new SayHello(), self::request('/hello/grace'));
+        $answer = $container->get(Pipelines::class)->run(SayHello::class, self::request('/hello/grace'));
 
         self::assertSame('Hi, grace!', self::body($answer));
+    }
+
+    public function testAPipelineBuiltByHandIsRunToo(): void
+    {
+        $container = new Container([Salutation::class => new Salutation('Hi')]);
+        $byHand = Pipeline::for(ServerRequestInterface::class, 'By hand')->pipe(SayHello::class);
+
+        $answer = $container->get(Pipelines::class)->run($byHand, self::request('/hello/linus'));
+
+        self::assertSame('Hi, linus!', self::body($answer));
+    }
+
+    public function testAClassMakingNoPipelineIsAnError(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageIsOrContains(Salutation::class . ' makes no pipeline');
+        // PHPStan reports it too, with tkotosz/turnout-phpstan; this is what happens when it runs anyway
+        new Container()->get(Pipelines::class)->resolve(Salutation::class); // @phpstan-ignore turnout.className
     }
 
     public function testAContainerGivingNoObjectIsAnError(): void
