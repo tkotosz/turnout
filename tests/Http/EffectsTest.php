@@ -12,11 +12,11 @@ use Turnout\Http\Respond;
 
 final class EffectsTest extends TestCase
 {
-    public function testAQuestionIsAnsweredFromTheRequestOrIsTheStepsOwnError(): void
+    public function testAQuestionIsAnsweredFromTheRequestWhereItRunsOrIsTheStepsOwnError(): void
     {
         $factory = new Psr17Factory();
         $app = new App(new Respond($factory, $factory));
-        $handler = new Handler($app->pipeline(), questions: $app);
+        $handler = new Handler($app->pipeline());
 
         self::assertSame(
             [428, '{"confirm":["ada","alan"]}'],
@@ -34,13 +34,6 @@ final class EffectsTest extends TestCase
             self::read($handler->handle(
                 $factory->createServerRequest('POST', '/')->withQueryParams(['confirm' => 'ada,alan']),
             )),
-        );
-        self::assertSame(
-            428,
-            new Handler($app->pipeline())
-                ->handle($factory->createServerRequest('POST', '/')->withQueryParams(['confirm' => 'ada,alan']))
-                ->getStatusCode(),
-            'an application not answering: nothing answers',
         );
     }
 

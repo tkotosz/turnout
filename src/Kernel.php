@@ -16,7 +16,6 @@ use Turnout\Console\Command;
 use Turnout\Console\Commands;
 use Turnout\Console\InputClass;
 use Turnout\Console\PipelineCommand;
-use Turnout\Http\AnswersQuestions as RequestsAnswerQuestions;
 use Turnout\Http\Cors;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
@@ -90,7 +89,7 @@ final class Kernel implements RequestHandlerInterface
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
     public function serve(?ServerRequestInterface $request = null): void
     {
-        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->questions(), $this->cors());
+        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->cors());
     }
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -99,7 +98,6 @@ final class Kernel implements RequestHandlerInterface
             $this->app(),
             $this->observer(),
             $this->traces(),
-            $this->questions(),
             $this->cors(),
         );
 
@@ -110,14 +108,6 @@ final class Kernel implements RequestHandlerInterface
     private function cors(): ?Cors
     {
         return $this->container->has(Cors::class) ? $this->container->get(Cors::class) : null;
-    }
-
-    /** The application, when its steps ask questions: it reads their answers from each request. */
-    private function questions(): ?RequestsAnswerQuestions
-    {
-        $application = $this->container->get(Application::class);
-
-        return $application instanceof RequestsAnswerQuestions ? $application : null;
     }
 
     /**

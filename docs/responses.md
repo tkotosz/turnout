@@ -76,35 +76,54 @@ answers 500, and the exception is logged:
 
 A step can ask a question in the middle of its work, one whose answer depends on what it found
 ("300 users match, delete them?"). It is a step marked `#[Effects]` (the library's "Steps that
-yield effects"). A request cannot stop halfway to ask, so the answer comes with the request. The
-application implements `AnswersQuestions` and reads each answer from the request:
+yield effects"). A request cannot stop halfway to ask, so the answer comes with the request: the
+endpoint reads it with the rest of its input, and runs the use case inside
+`Pipeline::answering()`, whose answers are made from that input:
 
 ```{code-block} php
-final readonly class Api implements Application, AnswersQuestions
-{
-    public function answers(ServerRequestInterface $request): array
-    {
-        $confirm = Confirmation::in($request);    // the names the client sends back, or null
+return Pipeline::for(ServerRequestInterface::class, 'Delete matching users endpoint')
+    ->pipe(Route::post('/users/delete-matching'))
+    ->pipe(MapRequest::to(DeleteMatchingRequest::class))   // {prefix, confirm?}: a malformed confirm is a 422
+    ->pipe(Pipeline::answering(
+        ConfirmFromRequest::class,                         // yes when confirm is the token of the users found
+        Pipeline::for(DeleteMatchingRequest::class, 'Delete what the request confirms')
+            ->pipe(ToDeleteMatching::class)
+            ->pipe(DeleteMatchingUsers::class),
+    ))
+    ->pipe(RespondDeletedThem::class)
+    ->pipeError(AskToConfirm::class)                       // not confirmed: 428, the users found and their token
+    // …
+```
 
+```{code-block} php
+final readonly class ConfirmFromRequest
+{
+    /** @return list<Answer<*>> */
+    public function __invoke(DeleteMatchingRequest $request): array
+    {
         return [
-            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): ?bool => $confirm === null ? null : $confirm === $q->names),
+            Answer::to(
+                ConfirmDeletion::class,
+                static fn (ConfirmDeletion $q): ?bool
+                    => $request->confirm === null ? null : $request->confirm === ConfirmationToken::of($q->names),
+            ),
         ];
     }
-
-    // pipeline() …
 }
 ```
 
 A question the request does not answer gives `null`, and the step gives its own error. The
-endpoint answers it, for example with `428 Precondition Required` and what was found:
+endpoint answers it, for example with `428 Precondition Required`, what was found and a token
+for it:
 
 ```text
-POST /users/delete-matching {"prefix": "a"}                              → 428 {"confirm": ["ada", "alan"]}
-POST /users/delete-matching {"prefix": "a", "confirm": ["ada", "alan"]}  → 200 {"deleted": ["ada", "alan"]}
+POST /users/delete-matching {"prefix": "a"}                       → 428 {"users": ["ada", "alan"], "confirm": "5f1c…"}
+POST /users/delete-matching {"prefix": "a", "confirm": "5f1c…"}   → 200 {"deleted": ["ada", "alan"]}
 ```
 
 The second request finds the users again. The question carries what was found and the answer is
-yes only for exactly that, so a set that changed in between is asked about again. Progress is not
+yes only for exactly that, so a set that changed in between is asked about again. Everything
+before the question runs on both requests: ask before any change is made. Progress is not
 answered over HTTP.
 
 ## When no route takes the request
