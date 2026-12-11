@@ -36,4 +36,9 @@ final class InMemoryUsers implements Users
 
         return $this->users[$user->name] = $user;
     }
+
+    public function remove(string $name): void
+    {
+        unset($this->users[$name]);
+    }
 }

@@ -75,37 +75,57 @@ answers 500, and the exception is logged:
 ## Questions a step asks
 
 A step can ask a question in the middle of its work, one whose answer depends on what it found
-("300 users match, delete them?"). It is a step marked `#[Effects]` (the library's "Steps that
-yield effects"). A request cannot stop halfway to ask, so the answer comes with the request. The
-application implements `AnswersQuestions` and reads each answer from the request:
+("these users match, remove them?"). It is a step marked `#[Effects]` (the library's "Steps that
+yield effects"), and it knows nothing of who answers:
 
-```{code-block} php
-final readonly class Api implements Application, AnswersQuestions
-{
-    public function answers(ServerRequestInterface $request): array
-    {
-        $confirm = Confirmation::in($request);    // the names the client sends back, or null
+```{literalinclude} example/src/Application/RemoveUsers/Component/RemoveMatching.php
+:language: php
+:caption: src/Application/RemoveUsers/Component/RemoveMatching.php
+:start-at: '#[Effects]'
+:end-before: "        foreach"
+```
 
-        return [
-            Answer::to(ConfirmDeletion::class, static fn (ConfirmDeletion $q): ?bool => $confirm === null ? null : $confirm === $q->names),
-        ];
-    }
+A request cannot stop halfway to ask, so the answer comes with the request. The endpoint reads it
+with the rest of its input (here `confirm`: a malformed one is a 422, as any field is), and runs
+the use case inside `Pipeline::answering()`, whose answers are made from that input:
 
-    // pipeline() …
-}
+```{literalinclude} example/src/Presentation/Http/RemoveUsers/RemoveUsersEndpoint.php
+:language: php
+:caption: src/Presentation/Http/RemoveUsers/RemoveUsersEndpoint.php
+:start-at: 'return Pipeline::for'
+:end-at: "->pipeError(BadRequest::class);"
+```
+
+```{literalinclude} example/src/Presentation/Http/RemoveUsers/ConfirmFromRequest.php
+:language: php
+:caption: src/Presentation/Http/RemoveUsers/ConfirmFromRequest.php
+:start-at: '/**'
 ```
 
 A question the request does not answer gives `null`, and the step gives its own error. The
-endpoint answers it, for example with `428 Precondition Required` and what was found:
+endpoint answers it with `428 Precondition Required`, what was found, and a token for it (a hash
+of the names, `ConfirmationToken`): the client sends the token back to confirm.
 
 ```text
-POST /users/delete-matching {"prefix": "a"}                              → 428 {"confirm": ["ada", "alan"]}
-POST /users/delete-matching {"prefix": "a", "confirm": ["ada", "alan"]}  → 200 {"deleted": ["ada", "alan"]}
+POST /users/remove {"prefix": "a"}                        → 428 {"users": ["ada", "alan"], "confirm": "9834f0af…"}
+POST /users/remove {"prefix": "a", "confirm": "9834f0af…"} → 200 {"removed": ["ada", "alan"]}
 ```
 
-The second request finds the users again. The question carries what was found and the answer is
-yes only for exactly that, so a set that changed in between is asked about again. Progress is not
-answered over HTTP.
+The second request finds the users again. The answer is yes only for the token of exactly what it
+finds, so a set that changed in between is asked about again:
+
+```{literalinclude} example/tests/Ports/Http/RemoveUsersEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/RemoveUsersEndpointTest.php
+:start-at: 'public function testAnotherSetThanTheOneShownIsAskedAboutAgain'
+:end-before: '    public function testAConfirmationThatIsNoTokenIsAnswered422'
+```
+
+- **Ask before any change.** Everything before the question runs on both requests: a step that
+  writes, then asks, writes on the request that only gets the question.
+- **The answers belong to the endpoint.** Two endpoints running the same use case can answer its
+  question differently, and the console answers it on the terminal ([Console commands](console.md)).
+- **Progress** a step reports goes on to the run's answers: nothing answers it over HTTP.
 
 ## When no route takes the request
 

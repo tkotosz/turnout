@@ -98,6 +98,7 @@ use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
 use Example\Presentation\Http\ListUsers\ListUsersEndpoint;
 use Example\Presentation\Http\Notes\NoteEndpoint;
 use Example\Presentation\Http\Orders\GetOrderEndpoint;
+use Example\Presentation\Http\RemoveUsers\RemoveUsersEndpoint;
 use Example\Presentation\Http\Session\SignInEndpoint;
 use Example\Presentation\Http\Session\SignOutEndpoint;
 use Example\Presentation\Http\Session\WhoAmIEndpoint;
@@ -124,6 +125,7 @@ final readonly class Api implements Application
                 GetUserEndpoint::class,
                 CreateUserEndpoint::class,
                 ImportUsersEndpoint::class,
+                RemoveUsersEndpoint::class,
                 GetOrderEndpoint::class,
                 MyOrderEndpoint::class,
                 AddRowsEndpoint::class,
@@ -204,7 +206,7 @@ The documentation, in `docs/`:
   their cookie, cross-site requests.
 - [Content negotiation](docs/negotiation.md): `Accept` with weights, `Negotiated`, 406.
 - [Responses](docs/responses.md): `Respond`, problem details (RFC 9457), `ServerError`, a step's
-  questions answered from the request (`AnswersQuestions`, 428), 405 with `Allow`, downloads,
+  questions answered from the request (`Pipeline::answering()`, 428), 405 with `Allow`, downloads,
   files and streamed bodies, responses clients may keep (`ETag`, `Cache-Control`).
 - [Around the application](docs/edge.md): 304 for a client that has the response, cross-origin
   requests (`Cors`), the client's address behind trusted proxies (`ClientIp`).

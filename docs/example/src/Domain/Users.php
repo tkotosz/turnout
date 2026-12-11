@@ -14,4 +14,7 @@ interface Users
 
     /** Keeps a new user; one whose name is taken is not. */
     public function add(User $user): User|NameTaken;
+
+    /** Forgets the user of this name, if there is one. */
+    public function remove(string $name): void;
 }

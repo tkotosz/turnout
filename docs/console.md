@@ -163,34 +163,26 @@ progress bar on the error output, its label as the message:
 ```
 
 **Questions** are answered by the command's class, which implements `AnswersQuestions`. It gets a
-`Terminal` and gives an answer for each question its steps ask:
+`Terminal` and gives an answer for each question its steps ask. The example's `users:remove` runs
+the use case whose step asks to confirm ([Responses](responses.md#questions-a-step-asks) shows the
+same question answered from a request):
 
-```{code-block} php
-#[Command('users:delete-matching', 'Delete the users whose name starts with a prefix')]
-final readonly class DeleteMatchingCommand implements AnswersQuestions
-{
-    public function answers(Terminal $terminal): array
-    {
-        return [
-            Answer::to(ConfirmDeletion::class, static function (ConfirmDeletion $q) use ($terminal): ?bool {
-                $terminal->listing($q->names);
+```{literalinclude} example/src/Presentation/Cli/RemoveUsers/RemoveUsersCommand.php
+:language: php
+:caption: src/Presentation/Cli/RemoveUsers/RemoveUsersCommand.php
+:start-at: '#[Command('
+```
 
-                return $terminal->confirm(sprintf('Delete these %d users?', count($q->names)));
-            }),
-        ];
-    }
+```text
+$ vendor/bin/turnout users:remove a
 
-    /** @return Pipeline<DeleteMatchingInput, Outcome, never> */
-    public function __invoke(): Pipeline
-    {
-        return Pipeline::for(DeleteMatchingInput::class, 'Delete matching users command')
-            ->pipe(ToPattern::class)
-            ->pipe(DeleteMatchingUsers::class)
-            ->pipe(DeletedThem::class)
-            ->pipeError(NeedsYes::class)                // DeletionNotConfirmed → Outcome::invalid(...)
-            ->pipeError(SomethingBroke::class);
-    }
-}
+ * ada
+ * alan
+
+ Remove these 2 users? (yes/no) [no]:
+ > yes
+
+ [OK] Removed ada, alan.
 ```
 
 - **`Terminal`** shows what a question is about (`writeln()`, `listing()`) and asks: `confirm()`,
@@ -199,8 +191,8 @@ final readonly class DeleteMatchingCommand implements AnswersQuestions
 - **`--yes` (`-y`)**: a command answering questions has it. `confirm()` then gives `true` without
   asking. It answers yes/no questions only: a choice or a text with no one at the terminal stays
   unanswered.
-- **No answer** is the step's own domain error (`DeletionNotConfirmed`). The command answers it
-  like any error, usually saying to pass `--yes` with `Outcome::invalid(...)` (exit code 2). Scripts
+- **No answer** is the step's own domain error (`NotConfirmed`). The command answers it like any
+  error, here saying to pass `--yes` with `Outcome::invalid(...)` (`NeedsYes`, exit code 2). Scripts
   and agents pass `--yes`, or get that answer.
 - The command's answers come first: one for `Progress` replaces the progress bar.
 
