@@ -7,98 +7,23 @@ credential is read from (`Credentials`), the values, the answers, sessions and t
 step is the application's because only it knows its users; the container makes it, with what it
 needs.
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Auth\Authenticated;
-use Turnout\Http\Auth\Credentials;
-use Turnout\Http\Auth\Forbidden;
-use Turnout\Http\Auth\NotAllowed;
-use Turnout\Http\Auth\Unauthenticated;
-use Turnout\Http\Auth\Unauthorized;
-use Turnout\Http\Handler;
-use Turnout\Http\NoSuchRoute;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-final readonly class Member
-{
-    /** @param list<int> $orders */
-    public function __construct(public string $name, public array $orders)
-    {
-    }
-}
-
-/** The application's step: the member a bearer token is of. */
-final readonly class MemberByToken
-{
-    /** @param array<string, Member> $tokens */
-    public function __construct(private array $tokens)
-    {
-    }
-
-    /**
-     * @param Matched<array{id: int}> $matched
-     * @return Authenticated<Member, array{id: int}>|Unauthenticated
-     */
-    public function __invoke(Matched $matched): Authenticated|Unauthenticated
-    {
-        $token = Credentials::bearer($matched->request);
-        $member = $token === null ? null : $this->tokens[$token] ?? null;
-
-        return $member === null ? new Unauthenticated($token === null ? 'Send a bearer token.' : 'The token is not valid.') : Authenticated::as($member, $matched);
-    }
-}
-
-/**
- * Authorization: a step of the application's too.
- *
- * @param Authenticated<Member, array{id: int}> $request
- * @return Authenticated<Member, array{id: int}>|NotAllowed
- */
-function ownOrder(Authenticated $request): Authenticated|NotAllowed
-{
-    return in_array($request->params['id'], $request->user->orders, true) ? $request : new NotAllowed('This order is not yours.');
-}
-
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Shop')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Show an order')
-            ->pipe(Route::get('/orders/{id:int}'))
-            ->pipe(new MemberByToken(['t-ada' => new Member('ada', [7])]))
-            ->pipe(ownOrder(...))
-            ->pipe(static fn (Authenticated $order): ResponseInterface => $respond->text(200, "Order {$order->params['id']}, {$order->user->name}'s.")),
-    ))
-    ->pipeError(new NoSuchRoute())
-    ->pipeError(new Unauthorized())
-    ->pipeError(new Forbidden())
-    ->pipeError(new ServerError());
-
-$factory = new Psr17Factory();
-$handler = new Handler($app);
-foreach (['/orders/7' => '', '/orders/7 ' => 'Bearer t-ada', '/orders/8' => 'Bearer t-ada'] as $path => $authorization) {
-    $request = $factory->createServerRequest('GET', trim($path));
-    $response = $handler->handle($authorization === '' ? $request : $request->withHeader('Authorization', $authorization));
-    echo $response->getStatusCode(), ' ', $response->getHeaderLine('WWW-Authenticate'), ' ', $response->getBody(), "\n";
-}
+```{literalinclude} example/src/Presentation/Http/Auth/MemberByToken.php
+:language: php
+:caption: src/Presentation/Http/Auth/MemberByToken.php
 ```
 
-```text
-401 Bearer {"title":"Unauthorized","status":401,"detail":"Send a bearer token."}
-200  Order 7, ada's.
-403  {"title":"Forbidden","status":403,"detail":"This order is not yours."}
+```{literalinclude} example/src/Presentation/Http/Auth/MyOrderEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Auth/MyOrderEndpoint.php
+```
+
+The tokens are given to the step in `config/services.php`; what it answers:
+
+```{literalinclude} example/tests/Ports/Http/MyOrderEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/MyOrderEndpointTest.php
+:start-at: public function testWithoutATokenItIs401
+:end-before: private static function send
 ```
 
 ## Credentials
@@ -135,6 +60,11 @@ session cookie).
 Whether the user may make the request is a step of the application's, after the one
 authenticating: it gives on what came in, or `NotAllowed`, answered with 403 by `Forbidden`.
 
+```{literalinclude} example/src/Presentation/Http/Auth/OwnOrder.php
+:language: php
+:caption: src/Presentation/Http/Auth/OwnOrder.php
+```
+
 ## Sessions
 
 A browser signs in once and carries a session's id in a cookie. `Sessions` keeps them:
@@ -148,105 +78,38 @@ implementing `Sessions`.
 sign-in (until the session ends) and clears it on the response to a sign-out: `HttpOnly`,
 `Secure` (browsers count `http://localhost` as secure), `SameSite=Lax`, `Path=/`.
 
-```php
-<?php
+In `config/services.php`, which `Sessions` keeps them and which cookie carries their id:
 
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Auth\Authenticated;
-use Turnout\Http\Auth\InMemorySessions;
-use Turnout\Http\Auth\SameOrigin;
-use Turnout\Http\Auth\SessionCookie;
-use Turnout\Http\Auth\Sessions;
-use Turnout\Http\Auth\Unauthenticated;
-use Turnout\Http\Auth\Unauthorized;
-use Turnout\Http\Auth\Forbidden;
-use Turnout\Http\Handler;
-use Turnout\Http\NoSuchRoute;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-/** The application's step: the user a session cookie is of. */
-final readonly class SessionUser
-{
-    public function __construct(private Sessions $sessions, private SessionCookie $cookie)
-    {
-    }
-
-    /**
-     * @param Matched<array{}> $matched
-     * @return Authenticated<string, array{}>|Unauthenticated
-     */
-    public function __invoke(Matched $matched): Authenticated|Unauthenticated
-    {
-        $id = $this->cookie->read($matched->request);
-        $session = $id === null ? null : $this->sessions->find($id);
-
-        return $session === null ? new Unauthenticated('Sign in first.', challenge: '') : Authenticated::as($session->user, $matched);
-    }
-}
-
-$respond = new Respond();
-$sessions = new InMemorySessions();
-$cookie = SessionCookie::named('session');
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Account')
-    ->pipe(new SameOrigin())
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Sign in')
-            ->pipe(Route::post('/session'))
-            // a real one checks a password first (password_verify)
-            ->pipe(static fn (Matched $in): ResponseInterface => $cookie->set($respond->empty(204), $sessions->start('ada'))),
-        Pipeline::for(ServerRequestInterface::class, 'Who am I')
-            ->pipe(Route::get('/me'))
-            ->pipe(new SessionUser($sessions, $cookie))
-            ->pipe(static fn (Authenticated $me): ResponseInterface => $respond->text(200, "You are {$me->user}.")),
-        Pipeline::for(ServerRequestInterface::class, 'Sign out')
-            ->pipe(Route::delete('/session'))
-            ->pipe(new SessionUser($sessions, $cookie))
-            ->pipe(static function (Authenticated $me) use ($sessions, $cookie, $respond): ResponseInterface {
-                $sessions->end((string) $cookie->read($me->request));
-
-                return $cookie->clear($respond->empty(204));
-            }),
-    ))
-    ->pipeError(new NoSuchRoute())
-    ->pipeError(new Unauthorized())
-    ->pipeError(new Forbidden())
-    ->pipeError(new ServerError());
-
-$factory = new Psr17Factory();
-$handler = new Handler($app);
-
-$signIn = $handler->handle($factory->createServerRequest('POST', 'https://app.example/session')->withHeader('Origin', 'https://app.example'));
-$sent = explode(';', $signIn->getHeaderLine('Set-Cookie'))[0];
-echo 'sign in: ', $signIn->getStatusCode(), ', cookie set: ', str_starts_with($sent, 'session=') ? 'yes' : 'no', "\n";
-
-$me = $factory->createServerRequest('GET', 'https://app.example/me')->withHeader('Cookie', $sent);
-echo 'me: ', $handler->handle($me)->getBody(), "\n";
-
-$forged = $factory->createServerRequest('DELETE', 'https://app.example/session')->withHeader('Cookie', $sent)->withHeader('Sec-Fetch-Site', 'cross-site');
-echo 'another site signs out: ', $handler->handle($forged)->getStatusCode(), "\n";
-
-$signOut = $handler->handle($forged->withHeader('Sec-Fetch-Site', 'same-origin'));
-echo 'sign out: ', $signOut->getStatusCode(), ' ', $signOut->getHeaderLine('Set-Cookie'), "\n";
-echo 'me: ', $handler->handle($me)->getStatusCode(), "\n";
+```{literalinclude} example/config/services.php
+:language: php
+:caption: config/services.php
+:start-at: // the sessions of signed-in browsers
+:end-before: ];
 ```
 
-```text
-sign in: 204, cookie set: yes
-me: You are ada.
-another site signs out: 403
-sign out: 204 session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax
-me: 401
+The application's step reads the cookie and finds the session; signing in starts one and sets the
+cookie, signing out ends it and clears it:
+
+```{literalinclude} example/src/Presentation/Http/Session/SessionUser.php
+:language: php
+:caption: src/Presentation/Http/Session/SessionUser.php
+```
+
+```{literalinclude} example/src/Presentation/Http/Session/StartSession.php
+:language: php
+:caption: src/Presentation/Http/Session/StartSession.php
+```
+
+```{literalinclude} example/src/Presentation/Http/Session/EndSession.php
+:language: php
+:caption: src/Presentation/Http/Session/EndSession.php
+```
+
+A session lasts from one request to the next, so it is tested through the booted application:
+
+```{literalinclude} example/tests/EndToEnd/SessionTest.php
+:language: php
+:caption: tests/EndToEnd/SessionTest.php
 ```
 
 ## Cross-site requests
@@ -258,4 +121,5 @@ a step before the routes, it lets through a request with a safe method (`GET`, `
 `OPTIONS`), one the browser says is of this site (`Sec-Fetch-Site: same-origin`, or `none`), or,
 from an older browser, one whose `Origin` is this host; and one with neither header, which is not
 a browser's and carries no browser's cookie. Anything else is `NotAllowed` (403). Safe methods
-have to change nothing for this to hold.
+have to change nothing for this to hold. The example application lists it before its endpoints
+(`->pipe(SameOrigin::class)`), and `Forbidden` among its handlers.

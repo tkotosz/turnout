@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 namespace Example\Presentation\Http;
 
+use Example\Presentation\Http\Auth\MyOrderEndpoint;
 use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
 use Example\Presentation\Http\GetUser\GetUserEndpoint;
 use Example\Presentation\Http\Hello\HelloEndpoint;
 use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
 use Example\Presentation\Http\Orders\AddRowsEndpoint;
 use Example\Presentation\Http\Orders\ShowOrderEndpoint;
+use Example\Presentation\Http\Session\SignInEndpoint;
+use Example\Presentation\Http\Session\SignOutEndpoint;
+use Example\Presentation\Http\Session\WhoAmIEndpoint;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Application;
+use Turnout\Http\Auth\Forbidden;
+use Turnout\Http\Auth\SameOrigin;
 use Turnout\Http\NoSuchRoute;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Pipeline;
@@ -24,6 +30,7 @@ final readonly class Api implements Application
     public function pipeline(): Pipeline
     {
         return Pipeline::for(ServerRequestInterface::class, 'Example API')
+            ->pipe(SameOrigin::class)
             ->pipe(Pipeline::choose(
                 HelloEndpoint::class,
                 GetUserEndpoint::class,
@@ -31,7 +38,12 @@ final readonly class Api implements Application
                 ShowOrderEndpoint::class,
                 AddRowsEndpoint::class,
                 JoinTeamEndpoint::class,
+                MyOrderEndpoint::class,
+                SignInEndpoint::class,
+                WhoAmIEndpoint::class,
+                SignOutEndpoint::class,
             ))
+            ->pipeError(Forbidden::class)
             ->pipeError(NoSuchRoute::class)
             ->pipeError(ServerError::class);
     }
