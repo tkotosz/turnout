@@ -87,13 +87,24 @@ yield effects"), and it knows nothing of who answers:
 
 A request cannot stop halfway to ask, so the answer comes with the request. The endpoint reads it
 with the rest of its input (here `confirm`: a malformed one is a 422, as any field is), and runs
-the use case inside `Pipeline::answering()`, whose answers are made from that input:
+the use case inside `Pipeline::answering()`: its first argument makes the answers from that input,
+the second is the part of the endpoint they answer for:
 
 ```{literalinclude} example/src/Presentation/Http/RemoveUsers/RemoveUsersEndpoint.php
 :language: php
 :caption: src/Presentation/Http/RemoveUsers/RemoveUsersEndpoint.php
 :start-at: 'return Pipeline::for'
 :end-at: "->pipeError(BadRequest::class);"
+```
+
+The part answered is a class making its pipeline, as an endpoint or a use case is, so the endpoint
+stays one chain. It starts from the request read, because the use case's command (`Prefix`) does
+not carry the token; the answers are made from the request, then the use case runs on its command:
+
+```{literalinclude} example/src/Presentation/Http/RemoveUsers/RemoveWhatTheRequestConfirms.php
+:language: php
+:caption: src/Presentation/Http/RemoveUsers/RemoveWhatTheRequestConfirms.php
+:start-at: '/**'
 ```
 
 ```{literalinclude} example/src/Presentation/Http/RemoveUsers/ConfirmFromRequest.php
