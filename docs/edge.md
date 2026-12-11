@@ -22,23 +22,39 @@ it, it gives `Unchanged`, which `AnswerUnchanged` answers 304; otherwise the req
 came, and the full answer gives the same `ETag` with `cached(..., version: ...)`. It is a step of
 the flow, so the viewer shows it.
 
-The version is read with what the container makes (a repository), so the check is a step of the
-application's own, calling `IfChanged::check()`:
+In the example application, a note's version is its `updated_at`, which the `Notes` interface
+gives without reading the note itself:
+
+```{literalinclude} example/src/Domain/Notes.php
+:language: php
+:caption: src/Domain/Notes.php
+```
+
+Reading it needs what the container makes, so the check is a step of the application's own,
+calling `IfChanged::check()` with the version:
 
 ```{literalinclude} example/src/Presentation/Http/Notes/UnlessUnchanged.php
 :language: php
 :caption: src/Presentation/Http/Notes/UnlessUnchanged.php
 ```
 
+It comes right after the route, before the request is read into the command and before the use
+case: a client that has the note gets 304 without either running.
+
 ```{literalinclude} example/src/Presentation/Http/Notes/NoteEndpoint.php
 :language: php
 :caption: src/Presentation/Http/Notes/NoteEndpoint.php
 ```
 
+The full answer gives the same `ETag`: `cached()` made of the same version.
+
 ```{literalinclude} example/src/Presentation/Http/Notes/RespondWithNote.php
 :language: php
 :caption: src/Presentation/Http/Notes/RespondWithNote.php
 ```
+
+The port test asks twice, the second time with the `ETag` it got; the stand-in for the use case
+says it never ran:
 
 ```{literalinclude} example/tests/Ports/Http/NoteEndpointTest.php
 :language: php
