@@ -47,7 +47,11 @@ final class DocsTest extends TestCase
     {
         self::assertStringStartsWith('docs/example/', $file, 'a copy is of a file of the example application');
         self::assertFileExists(dirname(__DIR__) . "/$file");
-        self::assertSame(file_get_contents(dirname(__DIR__) . "/$file"), $code, "the block is $file as it is");
+        self::assertSame(
+            file_get_contents(dirname(__DIR__) . "/$file"),
+            $code,
+            "the block is $file as it is: copy the file into the block",
+        );
     }
 
     #[DataProvider('blocks')]

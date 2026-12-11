@@ -82,6 +82,8 @@ declare(strict_types=1);
 
 namespace Example\Presentation\Http;
 
+use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
+use Example\Presentation\Http\GetUser\GetUserEndpoint;
 use Example\Presentation\Http\Hello\HelloEndpoint;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -99,6 +101,8 @@ final readonly class Api implements Application
         return Pipeline::for(ServerRequestInterface::class, 'Example API')
             ->pipe(Pipeline::choose(
                 HelloEndpoint::class,
+                GetUserEndpoint::class,
+                CreateUserEndpoint::class,
             ))
             ->pipeError(NoSuchRoute::class)
             ->pipeError(ServerError::class);
