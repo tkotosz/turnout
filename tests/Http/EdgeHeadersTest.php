@@ -8,9 +8,11 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Tkotosz\NoThrow\NoThrow;
 use Turnout\Http\Cors;
 use Turnout\Http\Handler;
+use Turnout\Http\NotModified;
 use Turnout\Http\Respond;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Pipeline;
@@ -35,6 +37,27 @@ final class EdgeHeadersTest extends TestCase
         self::assertSame([304, '', $etag, 'private, no-cache'], [$again->getStatusCode(), (string) $again->getBody(), $again->getHeaderLine('ETag'), $again->getHeaderLine('Cache-Control')]);
         self::assertSame(304, $weak->getStatusCode(), 'compared weakly, among several');
         self::assertSame([200, 200], [$other->getStatusCode(), $post->getStatusCode()], 'another ETag, or not a GET: answered in full');
+    }
+
+    public function testNotModifiedIsAMiddlewareTooForAnotherFrameworksStack(): void
+    {
+        // the rest of the stack: the application run as it is, with nothing around it
+        $rest = new class ($this->app()) implements RequestHandlerInterface {
+            /** @param Pipeline<ServerRequestInterface, ResponseInterface, never> $app */
+            public function __construct(private Pipeline $app)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->app->run($request);
+            }
+        };
+        $etag = $rest->handle(self::request('GET', '/user'))->getHeaderLine('ETag');
+
+        $again = new NotModified()->process(self::request('GET', '/user')->withHeader('If-None-Match', $etag), $rest);
+        $other = new NotModified()->process(self::request('GET', '/user')->withHeader('If-None-Match', '"other"'), $rest);
+        self::assertSame([[304, ''], 200], [[$again->getStatusCode(), (string) $again->getBody()], $other->getStatusCode()]);
     }
 
     public function testAPreflightFromAnAllowedOriginIsAnsweredWithoutRunningTheApplication(): void
