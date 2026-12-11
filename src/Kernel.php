@@ -134,7 +134,7 @@ final class Kernel implements RequestHandlerInterface
                 'No application: config/services.php names its class, Application::class => Api::class',
             );
         }
-        return $this->app ??= $this->container->get(PipelineResolver::class)
+        return $this->app ??= $this->container->get(Pipelines::class)
             ->resolve($this->container->get(Application::class)->pipeline());
     }
 
@@ -243,7 +243,7 @@ final class Kernel implements RequestHandlerInterface
                 . "Pipeline<TInput, Outcome, never>",
             );
         }
-        return $this->container->get(PipelineResolver::class)->resolve($pipeline);
+        return $this->container->get(Pipelines::class)->resolve($pipeline);
     }
 
     /**

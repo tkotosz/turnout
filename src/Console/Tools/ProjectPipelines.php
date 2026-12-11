@@ -13,7 +13,7 @@ use Turnout\Pipeline\Pipeline;
  * see `Kernel::pipelines()`), or those a file returns outside a project
  * (`return ['Users' => $pipeline, …];`, or a closure returning them).
  */
-final readonly class Pipelines
+final readonly class ProjectPipelines
 {
     /**
      * @return array<string, Pipeline<mixed, mixed, DomainError>>

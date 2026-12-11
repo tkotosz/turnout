@@ -10,19 +10,19 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tkotosz\Container\Container;
-use Turnout\PipelineResolver;
+use Turnout\Pipelines;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Tests\Fixtures\Project\SayHello;
 use Turnout\Tests\Fixtures\Project\Salutation;
 
-/** A pipeline's classes made by the container: the resolver the kernel uses, asked for like any service. */
-final class PipelineResolverTest extends TestCase
+/** A pipeline's classes made by the container, as the kernel does it: `Pipelines`, asked for like any service. */
+final class PipelinesTest extends TestCase
 {
     public function testTheClassesAPipelineNamesAreMadeByTheContainer(): void
     {
         $container = new Container([Salutation::class => new Salutation('Hi')]);
 
-        $pipeline = $container->get(PipelineResolver::class)->resolve(new SayHello()());
+        $pipeline = $container->get(Pipelines::class)->resolve(new SayHello()());
 
         self::assertSame([], $pipeline->unresolved());
         self::assertSame('Hi, ada!', self::body($pipeline(self::request('/hello/ada'))));
@@ -33,10 +33,19 @@ final class PipelineResolverTest extends TestCase
         $container = new Container([Salutation::class => new Salutation('Hi')]);
         $outer = Pipeline::for(ServerRequestInterface::class, 'Outer')->pipe(SayHello::class);
 
-        $pipeline = $container->get(PipelineResolver::class)->resolve($outer);
+        $pipeline = $container->get(Pipelines::class)->resolve($outer);
 
         self::assertSame([], $pipeline->unresolved());
         self::assertSame('Hi, alan!', self::body($pipeline(self::request('/hello/alan'))));
+    }
+
+    public function testThePipelineAClassMakesIsRunOnTheInput(): void
+    {
+        $container = new Container([Salutation::class => new Salutation('Hi')]);
+
+        $answer = $container->get(Pipelines::class)->run(new SayHello(), self::request('/hello/grace'));
+
+        self::assertSame('Hi, grace!', self::body($answer));
     }
 
     public function testAContainerGivingNoObjectIsAnError(): void
@@ -55,7 +64,7 @@ final class PipelineResolverTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $this->expectExceptionMessageIsOrContains('The container gives no object for ' . SayHello::class);
-        new PipelineResolver($container)->resolve(Pipeline::for(ServerRequestInterface::class)->pipe(SayHello::class));
+        new Pipelines($container)->resolve(Pipeline::for(ServerRequestInterface::class)->pipe(SayHello::class));
     }
 
     private static function request(string $path): ServerRequestInterface

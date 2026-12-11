@@ -10,7 +10,7 @@ declare(strict_types=1);
 // keeping the runs), or those a file lists (TURNOUT_VIEW_FILE); a folder of runs given
 // (TURNOUT_VIEW_TRACES) is read instead.
 
-use Turnout\Console\Tools\Pipelines;
+use Turnout\Console\Tools\ProjectPipelines;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Trace\Traces;
@@ -40,7 +40,7 @@ if (str_starts_with($path, '/api/')) {
             $pipelines = $kernel->pipelines();
             $traces ??= $kernel->traces();
         } else {
-            $pipelines = Pipelines::fromFile((string) getenv('TURNOUT_VIEW_FILE'));
+            $pipelines = ProjectPipelines::fromFile((string) getenv('TURNOUT_VIEW_FILE'));
         }
         if ($path === '/api/pipelines') {
             echo json_encode(array_map(strval(...), array_keys($pipelines)));
