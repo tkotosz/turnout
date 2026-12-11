@@ -1445,7 +1445,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "006a3af147a4dada9666db28cafa30309e261709"
+                "reference": "e175cd4ea4c260526f7c07e37d9860407854f245"
             },
             "require": {
                 "php": ">=8.4",
