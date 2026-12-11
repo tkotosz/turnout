@@ -5,21 +5,31 @@ most, from the request's `Accept`. `Negotiate::from(['application/json', 'text/c
 the application prefers first) gives on what came in with the type chosen (`Negotiated`), or
 `NoAcceptableType`, answered with 406 by `NotAcceptable`, listing the types there are.
 
-```{literalinclude} example/src/Presentation/Http/People/ListPeopleEndpoint.php
+In the example application, `GET /users` lists the users as JSON or CSV. The type is chosen
+first, before any work, so a client that takes neither gets 406 at once:
+
+```{literalinclude} example/src/Presentation/Http/ListUsers/ListUsersEndpoint.php
 :language: php
-:caption: src/Presentation/Http/People/ListPeopleEndpoint.php
+:caption: src/Presentation/Http/ListUsers/ListUsersEndpoint.php
 ```
 
-```{literalinclude} example/src/Presentation/Http/People/RespondWithPeople.php
+- `Negotiate` comes right after the route: it gives on `Negotiated`, the request and the type
+  chosen, or `NoAcceptableType`, which `NotAcceptable` answers.
+- `Pipeline::all` then runs two things on what came in and keeps both, by name: the type chosen
+  (`ReadMediaType`), and the users the use case lists (`ToAllUsers` makes its command). The use
+  case knows nothing of media types.
+- The answer step gets both, and writes the users in the type chosen:
+
+```{literalinclude} example/src/Presentation/Http/ListUsers/RespondWithUsers.php
 :language: php
-:caption: src/Presentation/Http/People/RespondWithPeople.php
+:caption: src/Presentation/Http/ListUsers/RespondWithUsers.php
 ```
 
-```{literalinclude} example/tests/Ports/Http/ListPeopleEndpointTest.php
+The port test, with a stand-in for the use case, asks with different `Accept` headers:
+
+```{literalinclude} example/tests/Ports/Http/ListUsersEndpointTest.php
 :language: php
-:caption: tests/Ports/Http/ListPeopleEndpointTest.php
-:start-at: public function testTheTypeTheClientAcceptsMostIsGiven
-:end-before: private static function accepting
+:caption: tests/Ports/Http/ListUsersEndpointTest.php
 ```
 
 ## How the type is chosen
