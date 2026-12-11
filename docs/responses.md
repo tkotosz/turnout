@@ -104,8 +104,9 @@ final readonly class ConfirmFromRequest
         return [
             Answer::to(
                 ConfirmDeletion::class,
-                static fn (ConfirmDeletion $q): ?bool
-                    => $request->confirm === null ? null : $request->confirm === ConfirmationToken::of($q->names),
+                static fn (ConfirmDeletion $q): ?bool => $request->confirm === null
+                    ? null
+                    : hash_equals(ConfirmationToken::of($q->names), $request->confirm),
             ),
         ];
     }
@@ -114,11 +115,11 @@ final readonly class ConfirmFromRequest
 
 A question the request does not answer gives `null`, and the step gives its own error. The
 endpoint answers it, for example with `428 Precondition Required`, what was found and a token
-for it:
+for it (in the demo, SHA-256 of the sorted names as a JSON list; shortened here):
 
 ```text
-POST /users/delete-matching {"prefix": "a"}                       → 428 {"users": ["ada", "alan"], "confirm": "5f1c…"}
-POST /users/delete-matching {"prefix": "a", "confirm": "5f1c…"}   → 200 {"deleted": ["ada", "alan"]}
+POST /users/delete-matching {"prefix": "a"}                       → 428 {"users": ["ada", "alan"], "confirm": "9834f0af…"}
+POST /users/delete-matching {"prefix": "a", "confirm": "9834f0af…"}   → 200 {"deleted": ["ada", "alan"]}
 ```
 
 The second request finds the users again. The question carries what was found and the answer is
