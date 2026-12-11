@@ -87,37 +87,15 @@ answer is a handler on the board.
 An exception in a step becomes a `BrokenPipe` on the error track; the application's last handler
 answers it. That handler has to be one PHPStan can tell throws nothing, or a `BrokenPipe` could
 still leave the application: making a response with a factory is code that does not say it throws
-nothing. `ServerError` answers with a response made in advance: a 500 problem
-(`new ServerError()`), or the response given:
+nothing. `ServerError` answers with a response made in advance: a 500 problem, or the response
+given (`new ServerError($respond->html(500, '<h1>Something broke</h1>'))`, in
+`config/services.php`). The application lists it last (`->pipeError(ServerError::class)`, see
+[A project](projects.md#the-application)). With the users' store down, every endpoint reading it
+answers 500, and the exception is logged:
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Respond;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-$factory = new Psr17Factory();
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Fragile')
-    ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => throw new \RuntimeException('the database is down'))
-    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
-
-$response = new Handler($app)->handle($factory->createServerRequest('GET', '/'));
-echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
-```
-
-```text
-500 Something broke.
+```{literalinclude} example/tests/EndToEnd/ServerErrorTest.php
+:language: php
+:caption: tests/EndToEnd/ServerErrorTest.php
 ```
 
 ## Questions a step asks
