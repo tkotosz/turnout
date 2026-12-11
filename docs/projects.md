@@ -97,10 +97,10 @@ application with an error unanswered. Two answers come with the framework:
 ## Classes named, made by the container
 
 A pipeline names its routes, steps and handlers by class (`SayHello::class`), and the kernel has
-the container make them when it builds the application: the pipeline's `resolve()` (see the
-library's "Steps named by class"). So a class's dependencies are its own business: a route does
-not take its steps in its constructor to hand them on, and the application does not take its
-routes.
+the container make them when it builds the application, with `Pipelines`: it calls the
+pipeline's `resolve()` with the container (see the library's "Steps named by class"). So a
+class's dependencies are its own business: a route does not take its steps in its constructor to
+hand them on, and the application does not take its routes.
 
 - A class whose `__invoke()` takes nothing and returns a pipeline (a route) stands for the
   pipeline it makes, wherever it is named: in `choose`, and where a step or a handler goes too
@@ -110,6 +110,12 @@ routes.
 - The application is built once, before the first request, and every class it names is built
   then: a class the container can't build fails at once, naming the chain of classes that led to
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
+- Anything else running a pipeline (a test, a worker) asks the container for the same
+  `Pipelines`. `$pipelines->run(SignUp::class, $newUser)` runs the pipeline a class makes on an
+  input, the class named as where a pipeline names it; `$pipelines->resolve(SayHello::class)`
+  gives it ready to run. Both take a pipeline built by hand as well. With
+  `tkotosz/turnout-phpstan`, a class named is typed as the pipeline it makes: the input it takes,
+  the value and the errors it gives.
 - PHPStan reads a class named as its object (with `tkotosz/turnout-phpstan`): the types are the
   ones the objects would give, and a step that does not fit is reported where it is named.
 - **Name a step for what it does, a value or an error for what it is.** A step is a verb
@@ -353,7 +359,8 @@ self::assertSame('Email taken', Responses::problem($kernel->handle($signedIn))['
 ```
 
 A step is tested on its own too, built by hand: `new Greet(new Respond())`. So is a route's
-pipeline, its classes made by a container: `(new SayHello())()->resolve($container->get(...))`.
+pipeline, its classes made by a container:
+`$container->get(Pipelines::class)->resolve(SayHello::class)`.
 
 ## The command line
 

@@ -40,7 +40,7 @@ final readonly class Export
             return Command::FAILURE;
         }
         $exported = [];
-        $all = $file === null ? Pipelines::ofProject($this->folder) : Pipelines::fromFile($file);
+        $all = $file === null ? ProjectPipelines::ofProject($this->folder) : ProjectPipelines::fromFile($file);
         foreach ($all as $name => $pipeline) {
             $exported[$name] = PipelineExport::of($pipeline->describe(), $this->folder);
         }
