@@ -58,7 +58,6 @@ A run kept with values, a request with a token:
 :language: php
 :caption: tests/EndToEnd/TracesTest.php
 :start-at: public function testValuesAreKeptOnlyWhenAskedForWithSecretsMasked
-:end-before: /** Users whose store is down. */
 ```
 
 ## Where the files go
@@ -68,12 +67,12 @@ Into the folder given, one folder per pipeline, named after it, and beside them 
 ```text
 var/traces/
   _pipelines/
-    example-api-1303640cafc8.json       the application's document, once per version
-    greet-command-896149fc2d93.json     a console command's
+    example-api-d6723b82fce8.json              the application's document, once per version
+    create-a-user-command-ab7182618f07.json    a console command's
   example-api/
-    20261211-224331-062036-0333.json    a request's run, named by when it ran
-  greet-command/
-    20261211-224331-070950-8ccf.json    a command's run
+    20261211-225942-299414-d138.json           a request's run, named by when it ran
+  create-a-user-command/
+    20261211-225942-583708-0bb5.json           a command's run
 ```
 
 - **A run** is a `turnout.trace/1` document: its label, when it ran, how long it took, its outcome
@@ -88,7 +87,7 @@ var/traces/
 The requests are kept under the application's name, and labeled with the route they took, never
 their path (a path may hold personal data): `GET /users/{name}`, or `GET (no route)`. A route
 inside a route's pipeline is the more precise label. A console command's runs are kept under its
-pipeline's name, labeled with the command's name (`hello:greet`), its input object as the data; a
+pipeline's name, labeled with the command's name (`users:create`), its input object as the data; a
 question its steps asked is kept with its answer, and the last progress of each step.
 
 ```{literalinclude} example/tests/EndToEnd/TracesTest.php
@@ -103,44 +102,31 @@ then thrown on.
 
 ## Outside the kernel
 
-- **A job, a queue's consumer**: `Traces::run()` runs any pipeline and keeps its run, as
-  `$pipeline($input)` runs it.
+`Traces::run()` runs any pipeline and keeps its run, as `$pipeline($input)` runs it: a job, a
+queue's consumer, anything that is neither a request nor a command. In the example application,
+a consumer is given each import as a message, and runs the `ImportUsers` use case through it:
+
+```{literalinclude} example/src/Presentation/Jobs/ImportUsersJob.php
+:language: php
+:caption: src/Presentation/Jobs/ImportUsersJob.php
+```
+
+- The first argument names the pipeline: its runs are kept under it, as the application's are
+  under its name.
+- The label tells the runs apart in the viewer's list; given as a function, it is asked once the
+  run has ended.
+- `Traces` and `Pipelines` come from the container, so the job uses the project's definition: in
+  development every run, elsewhere the failures.
+
+```{literalinclude} example/tests/EndToEnd/ImportUsersJobTest.php
+:language: php
+:caption: tests/EndToEnd/ImportUsersJobTest.php
+```
+
+Elsewhere:
+
 - **In another framework's PSR-15 stack**: `Middleware` given `Traces` keeps the requests it
   answers; a request it hands on is not its own, and is not kept (see
   [PSR-15](psr-15.md#middleware)).
 - **Other observers**: an `Observer` in the container (a logger, metrics) is told about every
   run beside the recorder; `Observers` tells several about a run as one.
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use Tkotosz\Types\Type;
-use Tkotosz\NoThrow\NoThrow;
-use Turnout\Pipeline\Pipeline;
-use Turnout\Trace\Keep;
-use Turnout\Trace\Traces;
-
-require 'vendor/autoload.php';
-
-$folder = sys_get_temp_dir() . '/traces-' . bin2hex(random_bytes(4));
-$traces = new Traces($folder, Keep::Every);
-$shout = Pipeline::for(Type::string(), 'Shout')->pipe(#[NoThrow] static function (string $s): string {
-    return strtoupper($s);
-});
-
-echo $traces->run('Shout', $shout, 'hello', label: 'a greeting'), "\n";
-echo $traces->runs('Shout')[0]['label'] ?? '', "\n";
-
-array_map(unlink(...), glob("$folder/*/*.json") ?: []);
-array_map(rmdir(...), glob("$folder/*") ?: []);
-rmdir($folder);
-```
-
-```text
-HELLO
-a greeting
-```
-
-The label may also be a function, asked once the run has ended.
