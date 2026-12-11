@@ -127,24 +127,34 @@ final readonly class Respond
     }
 
     /**
-     * A response clients may keep: an `ETag` (the hash of its body) and `Cache-Control` (`private`,
-     * for one client, or public; kept `$seconds`, or, with 0, asked about again every time). A
+     * A response clients may keep: an `ETag` and `Cache-Control` (`private`, for one client, or
+     * public; kept `$seconds`, or, with 0, asked about again every time). The `ETag` is made from
+     * the version given (what `IfChanged` compares before the work), or else from the body. A
      * request sending the `ETag` back (`If-None-Match`) is answered 304, with no body, by the
-     * `Handler`. A streamed body has no hash: it gets `Cache-Control` only.
+     * `Handler`. A streamed body has no hash: with no version, it gets `Cache-Control` only.
      */
-    public function cached(ResponseInterface $response, int $seconds = 0, bool $private = true): ResponseInterface
+    public function cached(ResponseInterface $response, int $seconds = 0, bool $private = true, ?string $version = null): ResponseInterface
     {
         $control = ($private ? 'private' : 'public') . ($seconds > 0 ? ", max-age=$seconds" : ', no-cache');
         $response = $response->withHeader('Cache-Control', $control);
+        if ($version !== null) {
+            return $response->withHeader('ETag', self::etag($version));
+        }
         $body = $response->getBody();
         if (!$body->isSeekable()) {
             return $response;
         }
         $body->rewind();
-        $hash = hash('xxh128', $body->getContents());
+        $etag = self::etag($body->getContents());
         $body->rewind();
 
-        return $response->withHeader('ETag', "\"$hash\"");
+        return $response->withHeader('ETag', $etag);
+    }
+
+    /** The `ETag` of a body or a version: its hash, quoted. */
+    public static function etag(string $of): string
+    {
+        return '"' . hash('xxh128', $of) . '"';
     }
 
     /** `attachment; filename="report.csv"; filename*=UTF-8''r%C3%A9sum%C3%A9.csv` */
