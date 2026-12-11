@@ -7,23 +7,47 @@ credential is read from (`Credentials`), the values, the answers, sessions and t
 step is the application's because only it knows its users; the container makes it, with what it
 needs.
 
-```{literalinclude} example/src/Presentation/Http/Auth/MemberByToken.php
+In the example application, `GET /orders/{id:int}` gives the order of the user an API token is of.
+The tokens are the application's, behind an interface of its domain:
+
+```{literalinclude} example/src/Domain/ApiTokens.php
 :language: php
-:caption: src/Presentation/Http/Auth/MemberByToken.php
+:caption: src/Domain/ApiTokens.php
 ```
+
+The in-memory adapter keeps a hash of each token, never the token, and compares in constant time
+(`hash_equals`), as a database's adapter would:
+
+```{literalinclude} example/src/Infrastructure/InMemoryApiTokens.php
+:language: php
+:caption: src/Infrastructure/InMemoryApiTokens.php
+```
+
+The authenticating step reads the bearer token, asks `ApiTokens` whose it is, and gives on
+`Authenticated` with the user's name, or `Unauthenticated` saying why:
+
+```{literalinclude} example/src/Presentation/Http/Auth/TokenUser.php
+:language: php
+:caption: src/Presentation/Http/Auth/TokenUser.php
+```
+
+In the endpoint, it comes right after the route. `Unauthorized` answers `Unauthenticated` with
+401 and a `WWW-Authenticate` challenge; the use case never runs:
 
 ```{literalinclude} example/src/Presentation/Http/Auth/MyOrderEndpoint.php
 :language: php
 :caption: src/Presentation/Http/Auth/MyOrderEndpoint.php
 ```
 
-The tokens are given to the step in `config/services.php`; what it answers:
+- `ToMyOrder` makes the use case's command of who is asking (`$request->user`) and what for
+  (`$request->params['id']`).
+- `AnswerNotYours` and `AnswerNoSuchOrder` answer the use case's own errors (403, 404).
+
+The port test, with a stand-in for the use case:
 
 ```{literalinclude} example/tests/Ports/Http/MyOrderEndpointTest.php
 :language: php
 :caption: tests/Ports/Http/MyOrderEndpointTest.php
-:start-at: public function testWithoutATokenItIs401
-:end-before: private static function send
 ```
 
 ## Credentials
@@ -57,13 +81,16 @@ session cookie).
 
 ## Authorization
 
-Whether the user may make the request is a step of the application's, after the one
-authenticating: it gives on what came in, or `NotAllowed`, answered with 403 by `Forbidden`.
+Who may do what is a rule of the application, so it is in the use case: someone else's order is
+a domain error, `NotYourOrder`, which the endpoint answers with 403.
 
-```{literalinclude} example/src/Presentation/Http/Auth/OwnOrder.php
+```{literalinclude} example/src/Application/GetMyOrder/Component/FindMyOrder.php
 :language: php
-:caption: src/Presentation/Http/Auth/OwnOrder.php
+:caption: src/Application/GetMyOrder/Component/FindMyOrder.php
 ```
+
+A check of the request itself, before any use case (`SameOrigin`, below), gives `NotAllowed`
+instead, which `Forbidden` answers with a 403 problem.
 
 ## Sessions
 
@@ -84,20 +111,37 @@ In `config/services.php`, which `Sessions` keeps them and which cookie carries t
 :language: php
 :caption: config/services.php
 :start-at: // the sessions of signed-in browsers
-:end-before: ];
+:end-before: // the runs kept
 ```
 
-The application's step reads the cookie and finds the session; signing in starts one and sets the
-cookie, signing out ends it and clears it:
+Signing in is a use case: the name and the password checked against `Passwords` (kept as hashes,
+`password_hash`), the user's name given, or `WrongCredentials`, not saying which of the two was
+wrong:
 
-```{literalinclude} example/src/Presentation/Http/Session/SessionUser.php
+```{literalinclude} example/src/Application/SignIn/Component/CheckPassword.php
 :language: php
-:caption: src/Presentation/Http/Session/SessionUser.php
+:caption: src/Application/SignIn/Component/CheckPassword.php
+```
+
+The sign-in endpoint reads the name and the password, runs the use case, and starts a session for
+the user it gives, setting its cookie; wrong credentials are 401, and no session:
+
+```{literalinclude} example/src/Presentation/Http/Session/SignInEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Session/SignInEndpoint.php
 ```
 
 ```{literalinclude} example/src/Presentation/Http/Session/StartSession.php
 :language: php
 :caption: src/Presentation/Http/Session/StartSession.php
+```
+
+The other endpoints find the session by its cookie. `SessionUser` is their authenticating step,
+as `TokenUser` is for tokens; signing out ends the session and clears the cookie:
+
+```{literalinclude} example/src/Presentation/Http/Session/SessionUser.php
+:language: php
+:caption: src/Presentation/Http/Session/SessionUser.php
 ```
 
 ```{literalinclude} example/src/Presentation/Http/Session/EndSession.php
