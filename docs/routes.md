@@ -6,23 +6,32 @@ otherwise it gives `NotAccepted`, saying why. The application lists its endpoint
 (see [A project](projects.md#the-application)): it tries each in turn, and gives `NoneAccepted`
 when none took the request.
 
-```{literalinclude} example/src/Presentation/Http/Orders/ShowOrderEndpoint.php
+An order of a user, `GET /users/{name}/orders/{id:int}`, in the example application. The route
+is the endpoint's first step; what it read from the path goes on to `MapRequest`, which makes the
+use case's command of it:
+
+```{literalinclude} example/src/Presentation/Http/Orders/GetOrderEndpoint.php
 :language: php
-:caption: src/Presentation/Http/Orders/ShowOrderEndpoint.php
+:caption: src/Presentation/Http/Orders/GetOrderEndpoint.php
 ```
 
-```{literalinclude} example/src/Presentation/Http/Orders/ShowOrder.php
+- `{name}` is a string, `{id:int}` an integer: the pattern says the type, and the route reads it.
+  `/users/ada/orders/7` gives `['name' => 'ada', 'id' => 7]`; `/users/ada/orders/seven` is not
+  this route's at all.
+- The command takes them by name, typed as the route gives them:
+
+```{literalinclude} example/src/Application/GetOrder/Data/OrderOfUser.php
 :language: php
-:caption: src/Presentation/Http/Orders/ShowOrder.php
+:caption: src/Application/GetOrder/Data/OrderOfUser.php
 ```
 
-What it takes, and what it doesn't:
+The endpoint's port test, with a stand-in for the use case, shows what the route takes and what
+it leaves to the next endpoint (`NotAccepted`, with the reason; `choose` tries the next one). The
+whole file, `send()` included:
 
-```{literalinclude} example/tests/Ports/Http/ShowOrderEndpointTest.php
+```{literalinclude} example/tests/Ports/Http/GetOrderEndpointTest.php
 :language: php
-:caption: tests/Ports/Http/ShowOrderEndpointTest.php
-:start-at: public function testThePathsParametersAreReadTyped
-:end-before: private static function send
+:caption: tests/Ports/Http/GetOrderEndpointTest.php
 ```
 
 ## Methods
