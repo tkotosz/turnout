@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Example\Presentation\Http\RemoveUsers;
 
-use Example\Application\RemoveUsers\RemoveUsers;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Input\BadRequest;
@@ -28,12 +27,7 @@ final readonly class RemoveUsersEndpoint
         return Pipeline::for(ServerRequestInterface::class, 'Remove users endpoint')
             ->pipe(Route::post('/users/remove'))
             ->pipe(MapRequest::to(RemoveRequest::class))
-            ->pipe(Pipeline::answering(
-                ConfirmFromRequest::class,
-                Pipeline::for(RemoveRequest::class, 'Remove what the request confirms')
-                    ->pipe(ToPrefix::class)
-                    ->pipe(RemoveUsers::class),
-            ))
+            ->pipe(Pipeline::answering(ConfirmFromRequest::class, RemoveWhatTheRequestConfirms::class))
             ->pipe(RespondRemoved::class)
             ->pipeError(AskToConfirm::class)
             ->pipeError(UnprocessableInput::class)
