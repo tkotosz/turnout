@@ -22,10 +22,13 @@ final readonly class RespondWithPeople
     public function __invoke(Negotiated $people): ResponseInterface
     {
         if ($people->type === 'text/csv') {
-            $rows = array_map(static fn (array $person): string => "{$person['name']},{$person['born']}", self::PEOPLE);
-            $csv = $this->respond->text(200, "name,born\n" . implode("\n", $rows))->withHeader('Content-Type', 'text/csv');
+            $rows = array_map(
+                static fn (array $person): string => "{$person['name']},{$person['born']}",
+                self::PEOPLE,
+            );
+            $csv = $this->respond->text(200, "name,born\n" . implode("\n", $rows));
 
-            return $csv->withHeader('Vary', 'Accept');
+            return $csv->withHeader('Content-Type', 'text/csv')->withHeader('Vary', 'Accept');
         }
 
         return $this->respond->json(200, self::PEOPLE)->withHeader('Vary', 'Accept');
