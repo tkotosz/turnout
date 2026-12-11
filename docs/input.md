@@ -1,73 +1,30 @@
 # Request input
 
-A step reads a request into an object of the application's: `MapRequest::to(SignUp::class)` gives
-the route's parameters, the query's and the body's fields to `SignUp`'s constructor by name, each
-checked against its type, PHPDoc types included (`non-empty-string`, `int<1, 120>`, `list<Row>`).
-The mapping is cuyz/valinor's. What the step gives on is a `SignUp`, or a domain error: the body
-cannot be read (`UnreadableBody`, answered with 400 by `BadRequest`), or the input is not what the
-class takes (`InvalidInput`, answered with 422 by `UnprocessableInput`, every problem by the path
-of its field).
+A step reads a request into an object of the application's: `MapRequest::to(NewMember::class)`
+gives the route's parameters, the query's and the body's fields to `NewMember`'s constructor by
+name, each checked against its type, PHPDoc types included (`non-empty-string`, `int<1, 120>`,
+`list<Row>`). The mapping is cuyz/valinor's. What the step gives on is a `NewMember`, or a domain
+error: the body cannot be read (`UnreadableBody`, answered with 400 by `BadRequest`), or the input
+is not what the class takes (`InvalidInput`, answered with 422 by `UnprocessableInput`, every
+problem by the path of its field).
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Input\BadRequest;
-use Turnout\Http\Input\MapRequest;
-use Turnout\Http\Input\UnprocessableInput;
-use Turnout\Http\NoSuchRoute;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-final readonly class JoinTeam
-{
-    /**
-     * @param non-empty-string $email
-     * @param int<1, 120> $age
-     */
-    public function __construct(public int $team, public string $email, public string $password, public int $age)
-    {
-    }
-}
-
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Teams')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Join a team')
-            ->pipe(Route::post('/teams/{team:int}/members'))
-            ->pipe(MapRequest::to(JoinTeam::class))
-            ->pipe(static fn (JoinTeam $join): ResponseInterface => $respond->json(201, ['team' => $join->team, 'email' => $join->email])),
-    ))
-    ->pipeError(new NoSuchRoute())
-    ->pipeError(new UnprocessableInput())
-    ->pipeError(new BadRequest())
-    ->pipeError(new ServerError());
-
-$factory = new Psr17Factory();
-$handler = new Handler($app);
-foreach (['{"email": "ada@example.com", "password": "s3cret", "age": 36}', '{"email": "", "password": 12345}', '{"email": '] as $body) {
-    $request = $factory->createServerRequest('POST', '/teams/7/members')
-        ->withHeader('Content-Type', 'application/json')
-        ->withBody($factory->createStream($body));
-    $response = $handler->handle($request);
-    echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
-}
+```{literalinclude} example/src/Application/JoinTeam/Data/NewMember.php
+:language: php
+:caption: src/Application/JoinTeam/Data/NewMember.php
 ```
 
-```text
-201 {"team":7,"email":"ada@example.com"}
-422 {"title":"Unprocessable Content","status":422,"detail":"The request is not what it should be: see errors, by field.","errors":{"email":"The value given is not a valid non-empty string.","password":"The value given is not a valid string.","age":"Value *missing* is not a valid integer between 1 and 120."}}
-400 {"title":"Bad Request","status":400,"detail":"the body is not JSON: Syntax error"}
+```{literalinclude} example/src/Presentation/Http/JoinTeam/JoinTeamEndpoint.php
+:language: php
+:caption: src/Presentation/Http/JoinTeam/JoinTeamEndpoint.php
+```
+
+The endpoint's port test, with a stand-in for the use case, shows what each request becomes:
+
+```{literalinclude} example/tests/Ports/Http/JoinTeamEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/JoinTeamEndpointTest.php
+:start-at: public function testTheRouteAndTheBodyAreReadIntoTheCommand
+:end-before: private static function send
 ```
 
 ## Where each value comes from
@@ -112,50 +69,22 @@ A body that is a JSON list is read with `MapList::of(Row::class)`: a `list<Row>`
 as `MapRequest` maps one, the route and the query left out. A problem's path starts with its row:
 `2.name`; a row that is not an object at all is its index alone (`2`, an int key).
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Turnout\Http\Input\InvalidInput;
-use Turnout\Http\Input\MapList;
-use Turnout\Http\Input\UnreadableBody;
-
-require 'vendor/autoload.php';
-
-final readonly class OrderRow
-{
-    /**
-     * @param non-empty-string $product
-     * @param positive-int $quantity
-     */
-    public function __construct(public string $product, public int $quantity = 1)
-    {
-    }
-}
-
-$factory = new Psr17Factory();
-$request = $factory->createServerRequest('POST', '/orders/7/rows')
-    ->withHeader('Content-Type', 'application/json')
-    ->withBody($factory->createStream('[{"product": "tea", "quantity": 2}, {"product": "milk", "quantity": 0}]'));
-
-$rows = MapList::of(OrderRow::class)($request);
-echo match (true) {
-    $rows instanceof InvalidInput => json_encode($rows->errors),
-    $rows instanceof UnreadableBody => $rows->reason,
-    default => count($rows) . ' rows',
-}, "\n";
+```{literalinclude} example/src/Presentation/Http/Orders/AddRowsEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Orders/AddRowsEndpoint.php
 ```
 
-```text
-{"1.quantity":"The value given is not a valid positive integer."}
+```{literalinclude} example/tests/Ports/Http/AddRowsEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/AddRowsEndpointTest.php
+:start-at: public function testAProblemIsByItsRow
+:end-before: public function testEachRowIsRead
 ```
 
 ## What PHPStan checks
 
-`MapRequest::to(JoinTeam::class)` is a `MapRequest<JoinTeam>`: the step after it takes a
-`JoinTeam`, and the pipeline's handlers have to answer `InvalidInput` and `UnreadableBody`. Leave
+`MapRequest::to(NewMember::class)` is a `MapRequest<NewMember>`: the step after it takes a
+`NewMember`, and the endpoint's handlers have to answer `InvalidInput` and `UnreadableBody`. Leave
 one unanswered and PHPStan says which:
 
 ```php
@@ -163,42 +92,32 @@ one unanswered and PHPStan says which:
 
 declare(strict_types=1);
 
+use Example\Application\JoinTeam\Data\NewMember;
+use Example\Application\JoinTeam\JoinTeam;
+use Example\Presentation\Http\JoinTeam\RespondJoined;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
 use Turnout\Http\Input\MapRequest;
 use Turnout\Http\Input\UnprocessableInput;
-use Turnout\Http\NoSuchRoute;
-use Turnout\Http\Respond;
 use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
-require 'vendor/autoload.php';
-
-final readonly class Rename
+final readonly class JoinTeamEndpoint
 {
-    /** @param non-empty-string $name */
-    public function __construct(public string $name)
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
     {
+        // PHPStan: Turnout\Http\Input\UnreadableBody
+        return Pipeline::for(ServerRequestInterface::class, 'Join a team endpoint')
+            ->pipe(Route::post('/teams/{team:int}/members'))
+            ->pipe(MapRequest::to(NewMember::class))
+            ->pipe(JoinTeam::class)
+            ->pipe(RespondJoined::class)
+            ->pipeError(UnprocessableInput::class);
     }
 }
-
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Profile')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Rename')
-            ->pipe(Route::put('/name'))
-            ->pipe(MapRequest::to(Rename::class))
-            ->pipe(static fn (Rename $rename): ResponseInterface => $respond->text(200, $rename->name)),
-    ))
-    ->pipeError(new NoSuchRoute())
-    ->pipeError(new UnprocessableInput())
-    ->pipeError(new ServerError());
-
-// PHPStan: Turnout\Http\Input\UnreadableBody
-$handler = new Handler($app);
 ```
 
-The flow's description shows what the step gives: `JoinTeam|InvalidInput|UnreadableBody`.
+The flow's description shows what the step gives: `NewMember|InvalidInput|UnreadableBody`.
