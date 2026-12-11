@@ -53,7 +53,7 @@ are read alike; in a form every value is text, read as the type asks (`'36'`, an
 A constructor parameter takes the value of its name, wherever it is. A name found in two places
 (a route parameter sent in the body too) is a problem. A parameter may say where it comes from
 with Valinor's attributes, `#[FromRoute]`, `#[FromQuery]`, `#[FromBody]`; `asRoot: true` maps the
-whole query or body onto one parameter's class. A parameter typed as the request
+whole query or body onto one parameter: a class, or a list (see [A list](#a-list)). A parameter typed as the request
 (`ServerRequestInterface`) is given the request.
 
 A form's fields and the route's and query's values are text: they are read as the type asks (`"3"`
@@ -80,30 +80,51 @@ field: `the file is too large`, `the file came only in part: send it again`. Wha
 
 ## A list
 
-A body that is a JSON list is read with `MapList::of(Row::class)`: a `list<Row>`, each row mapped
-as `MapRequest` maps one, the route and the query left out. A problem's path starts with its row:
-`2.name`; a row that is not an object at all is its index alone (`2`, an int key).
+A body that is a JSON list is read in one of two ways.
 
-Importing users, `POST /users/import`, takes a JSON list. Each row is read into a `Row`, and the
-list handed on as the use case's command:
+**Beside the route's parameters.** Adding rows to an order, `POST /orders/{id:int}/rows`, takes the
+order's number from the route and the rows as the body. The class read from the request marks the
+parameter taking the whole body, `#[FromBody(asRoot: true)]`; the other parameters are read by
+name, as always:
+
+```{literalinclude} example/src/Presentation/Http/AddRows/RowsSent.php
+:language: php
+:caption: src/Presentation/Http/AddRows/RowsSent.php
+```
+
+`RowsSent` is the endpoint's own, as the attribute is about reading HTTP; `ToNewRows` makes the use
+case's command of it:
+
+```{literalinclude} example/src/Presentation/Http/AddRows/AddRowsEndpoint.php
+:language: php
+:caption: src/Presentation/Http/AddRows/AddRowsEndpoint.php
+```
+
+A problem's path starts with its row, the first being 0:
+
+```{literalinclude} example/tests/Ports/Http/AddRowsEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/AddRowsEndpointTest.php
+```
+
+A JSON list is read only for a class taking the whole body on an array parameter. Any other class
+reads fields by name, so a list sent to it is unreadable (400, "the body is JSON, but not an
+object"), not a field missing.
+
+**On its own.** Importing users, `POST /users/import`, takes a list and nothing else: `MapList`
+reads each row into a `Row`, the route and the query left out:
 
 ```{literalinclude} example/src/Presentation/Http/ImportUsers/ImportUsersEndpoint.php
 :language: php
 :caption: src/Presentation/Http/ImportUsers/ImportUsersEndpoint.php
 ```
 
-`ToImport` turns the `list<Row>` into the command, `Import`. A row that is not a `Row` is a
-problem of its row, the first row being 0:
+`ToImport` turns the `list<Row>` into the command, `Import`:
 
 ```{literalinclude} example/tests/Ports/Http/ImportUsersEndpointTest.php
 :language: php
 :caption: tests/Ports/Http/ImportUsersEndpointTest.php
 ```
-
-`MapRequest` refuses a body that is a list (`UnreadableBody`): a list comes on its own, with no
-route parameters beside it. Where the route names something the list belongs to
-(`/orders/{id}/rows`), the body is an object with the list in it (`{"rows": […]}`), read by
-`MapRequest` as any field is.
 
 ## What PHPStan checks
 

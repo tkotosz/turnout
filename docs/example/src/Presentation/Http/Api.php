@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Example\Presentation\Http;
 
+use Example\Presentation\Http\AddRows\AddRowsEndpoint;
 use Example\Presentation\Http\Auth\MyOrderEndpoint;
 use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
 use Example\Presentation\Http\GetUser\GetUserEndpoint;
@@ -41,6 +42,7 @@ final readonly class Api implements Application
                 ImportUsersEndpoint::class,
                 GetOrderEndpoint::class,
                 MyOrderEndpoint::class,
+                AddRowsEndpoint::class,
                 JoinTeamEndpoint::class,
                 SignInEndpoint::class,
                 WhoAmIEndpoint::class,

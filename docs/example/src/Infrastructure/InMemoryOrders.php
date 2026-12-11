@@ -9,21 +9,28 @@ use Example\Domain\OrderNotFound;
 use Example\Domain\Orders;
 
 /** Orders kept in memory, those given to begin with. */
-final readonly class InMemoryOrders implements Orders
+final class InMemoryOrders implements Orders
 {
+    /** @var array<int, Order> by number */
+    private array $orders = [];
+
     /** @param list<Order> $orders */
-    public function __construct(private array $orders = [])
+    public function __construct(array $orders = [])
     {
+        foreach ($orders as $order) {
+            $this->orders[$order->id] = $order;
+        }
     }
 
     public function find(int $id): Order|OrderNotFound
     {
-        foreach ($this->orders as $order) {
-            if ($order->id === $id) {
-                return $order;
-            }
-        }
+        return $this->orders[$id] ?? new OrderNotFound($id);
+    }
 
-        return new OrderNotFound($id);
+    public function addRows(int $id, array $rows): Order|OrderNotFound
+    {
+        $order = $this->find($id);
+
+        return $order instanceof Order ? $this->orders[$id] = $order->withRows($rows) : $order;
     }
 }

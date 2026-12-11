@@ -8,4 +8,7 @@ namespace Example\Domain;
 interface Orders
 {
     public function find(int $id): Order|OrderNotFound;
+
+    /** @param list<OrderRow> $rows */
+    public function addRows(int $id, array $rows): Order|OrderNotFound;
 }
