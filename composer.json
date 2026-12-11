@@ -62,6 +62,12 @@
             "Example\\Tests\\": "docs/example/tests/"
         }
     },
+    "scripts": {
+        "docs:sync": "@php tests/Docs/sync.php"
+    },
+    "scripts-descriptions": {
+        "docs:sync": "Copies the example application's files into README.md's blocks marked with them"
+    },
     "config": {
         "sort-packages": true,
         "allow-plugins": {

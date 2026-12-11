@@ -50,7 +50,7 @@ final class DocsTest extends TestCase
         self::assertSame(
             file_get_contents(dirname(__DIR__) . "/$file"),
             $code,
-            "the block is $file as it is: copy the file into the block",
+            "the block is $file as it is: composer docs:sync copies it",
         );
     }
 

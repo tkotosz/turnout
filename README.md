@@ -236,7 +236,13 @@ composer install              # the library and the packages it builds on, from 
 vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the console, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 vendor/bin/phpcs              # code style (PSR-12); vendor/bin/phpcbf fixes it
+composer docs:sync            # README.md's copies of docs/example/ files, made as the files are
 ```
+
+The docs' code is the example application in `docs/example/`, tested with the framework: the pages
+include its files when they build. README.md can't include them, so it holds copies, each under a
+`<!-- file: … -->` marker; a test fails when one differs from its file, and `composer docs:sync`
+copies them again.
 
 The docs build with Sphinx (`docs/requirements.txt`), strictly: `sphinx-build -W --keep-going docs
 docs/_build/html`.

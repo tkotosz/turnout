@@ -40,6 +40,33 @@ final class Snippets
         return $snippets;
     }
 
+    /**
+     * Writes into README.md each file it holds a copy of, as the file is now (`composer docs:sync`).
+     *
+     * @return list<string> the files whose copies changed
+     */
+    public static function syncCopies(): array
+    {
+        $root = dirname(__DIR__, 2);
+        $readme = (string) file_get_contents("$root/README.md");
+        $changed = [];
+        $synced = preg_replace_callback(
+            '/(<!-- file: (\S+) -->\n```php\n)(.*?)(```)/s',
+            static function (array $block) use ($root, &$changed): string {
+                $file = (string) file_get_contents("$root/$block[2]");
+                if ($file !== $block[3]) {
+                    $changed[] = $block[2];
+                }
+
+                return $block[1] . $file . $block[4];
+            },
+            $readme,
+        );
+        file_put_contents("$root/README.md", (string) $synced);
+
+        return $changed;
+    }
+
     /** Writes every snippet as a file, in a namespace of its own (blocks analysed together must not clash). */
     public static function write(): void
     {
