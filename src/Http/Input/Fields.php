@@ -15,13 +15,15 @@ final readonly class Fields
     public const int MOST = 1_048_576;
 
     /**
-     * The body's fields, and whether they came from a form: a JSON object (`Content-Type: …json`),
-     * or a JSON list where one is read; a form (parsed by the server, or read here); or none.
+     * The body's fields, and whether they came from a form: JSON (`Content-Type: …json`) of the
+     * shape asked for; a form (parsed by the server, or read here); or none.
      *
      * @return array{array<mixed>, bool}|UnreadableBody
      */
-    public static function of(ServerRequestInterface $request, bool $list = false): array|UnreadableBody
-    {
+    public static function of(
+        ServerRequestInterface $request,
+        BodyShape $shape = BodyShape::Object,
+    ): array|UnreadableBody {
         $type = strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0]));
         $parsed = $request->getParsedBody();
         $parsed = is_object($parsed) ? get_object_vars($parsed) : $parsed;
@@ -66,14 +68,15 @@ final readonly class Fields
         } catch (\JsonException $e) {
             return new UnreadableBody('the body is not JSON: ' . $e->getMessage());
         }
-        if ($list) {
-            return is_array($data) && array_is_list($data)
-                ? [$data, false]
-                : new UnreadableBody('the body is JSON, but not a list');
-        }
-
-        return is_array($data) && ($data === [] || !array_is_list($data))
-            ? [$data, false]
-            : new UnreadableBody('the body is JSON, but not an object');
+        return match (true) {
+            !is_array($data) => new UnreadableBody(
+                $shape === BodyShape::List ? 'the body is JSON, but not a list' : 'the body is JSON, but not an object',
+            ),
+            $shape === BodyShape::List && !array_is_list($data)
+                => new UnreadableBody('the body is JSON, but not a list'),
+            $shape === BodyShape::Object && $data !== [] && array_is_list($data)
+                => new UnreadableBody('the body is JSON, but not an object'),
+            default => [$data, false],
+        };
     }
 }

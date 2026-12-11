@@ -12,8 +12,8 @@ run in a project's folder, the application's commands:
 
 ```sh
 vendor/bin/turnout list                       # every command
-vendor/bin/turnout help hello:greet           # one command's arguments and options
-vendor/bin/turnout hello:greet ada --times 2
+vendor/bin/turnout help users:create          # one command's arguments and options
+vendor/bin/turnout users:create ada ada@example.com
 ```
 
 ## A command
@@ -23,134 +23,70 @@ A command is three parts:
 - **a class making the pipeline**, marked `#[Command(name, description)]`;
 - **an entry in the application's list of commands**.
 
-Here they are in one file, run through Symfony's console without a project:
+In the example application, `users:create <name> <email>` creates a user from the command line,
+with the same use case `POST /users` runs: one use case, two ways in. The input class says what
+the command line gives:
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Symfony\Component\Console\Application;
-use Symfony\Component\Console\Attribute\Argument;
-use Symfony\Component\Console\Attribute\Option;
-use Symfony\Component\Console\Input\StringInput;
-use Symfony\Component\Console\Output\BufferedOutput;
-use Tkotosz\NoThrow\NoThrow;
-use Turnout\Console\Command;
-use Turnout\Console\InputClass;
-use Turnout\Console\Outcome;
-use Turnout\Console\PipelineCommand;
-use Turnout\Console\SomethingBroke;
-use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-final readonly class GreetInput
-{
-    public function __construct(
-        #[Argument('Who to greet')] public string $name,
-        #[Option('How many times')] public int $times = 1,
-    ) {
-    }
-}
-
-final readonly class TooFew implements DomainError
-{
-    #[NoThrow]
-    public function __construct(public int $times)
-    {
-    }
-}
-
-#[Command('hello:greet', 'Greets someone')]
-final readonly class GreetCommand
-{
-    /** @return Pipeline<GreetInput, Outcome, never> */
-    public function __invoke(): Pipeline
-    {
-        return Pipeline::for(GreetInput::class, 'Greet command')
-            ->pipe(static fn (GreetInput $in): Outcome|TooFew => $in->times < 1
-                ? new TooFew($in->times)
-                : Outcome::text(...array_fill(0, $in->times, "Hello, $in->name!")))
-            ->pipeError(static fn (TooFew $e): Outcome => Outcome::invalid(['times' => "at least 1, not $e->times"]))
-            ->pipeError(new SomethingBroke());
-    }
-}
-
-$console = new Application();
-$console->setAutoExit(false);
-$console->addCommand(new PipelineCommand(Command::of(GreetCommand::class), new GreetCommand()(), InputClass::of(GreetInput::class)));
-
-$output = new BufferedOutput();
-echo 'exit ', $console->run(new StringInput('hello:greet ada --times 2'), $output), "\n", $output->fetch();
-foreach (['hello:greet ada --times 0', 'hello:greet ada --times many', 'hello:greet'] as $typed) {
-    echo "$typed: exit ", $console->run(new StringInput($typed), new BufferedOutput()), "\n";
-}
+```{literalinclude} example/src/Presentation/Cli/CreateUser/CreateUserInput.php
+:language: php
+:caption: src/Presentation/Cli/CreateUser/CreateUserInput.php
 ```
 
-```text
-exit 0
-Hello, ada!
-Hello, ada!
-hello:greet ada --times 0: exit 2
-hello:greet ada --times many: exit 2
-hello:greet: exit 1
+The command's pipeline does what the endpoint does, in the terminal's terms: it makes the use
+case's command of the input, runs the use case, and turns its value and each of its errors into an
+`Outcome`:
+
+```{literalinclude} example/src/Presentation/Cli/CreateUser/CreateUserCommand.php
+:language: php
+:caption: src/Presentation/Cli/CreateUser/CreateUserCommand.php
 ```
 
-In a terminal, the problems go to the error output, as blocks:
+- `ToNewUser` makes the use case's command, as `MapRequest` does for the endpoint.
+- `SayCreated` is the 201's counterpart: an `[OK]` block, exit code 0.
+- `ReportProblems` is the 422's: every problem by field, exit code 2.
+- `ReportNameTaken` is the 409's: an `[ERROR]` block, exit code 1.
+- `SomethingBroke` answers an exception, as `ServerError` does over HTTP; the type `never` says
+  nothing is left.
+
+```{literalinclude} example/src/Presentation/Cli/CreateUser/ReportProblems.php
+:language: php
+:caption: src/Presentation/Cli/CreateUser/ReportProblems.php
+```
+
+The application lists its commands in a class implementing `Commands`, which `config/services.php`
+names (`Commands::class => Cli::class`, beside `Application::class => Api::class`):
+
+```{literalinclude} example/src/Presentation/Cli/Cli.php
+:language: php
+:caption: src/Presentation/Cli/Cli.php
+```
+
+In a terminal:
 
 ```{code-block} text
-$ vendor/bin/turnout hello:greet ada --times 0
+$ vendor/bin/turnout users:create ada ada@example.com
 
- [ERROR] times: at least 1, not 0
+ [OK] Created ada (ada@example.com).
 
-$ vendor/bin/turnout hello:greet ada --times many
+$ vendor/bin/turnout users:create a nope
 
-  --times: The value given is not a valid integer.
+ [ERROR] name: at least 2 characters
+         email: an email address, with an @
 
-hello:greet [--times TIMES] [--] <name>
+$ vendor/bin/turnout users:create ada
+
+  Not enough arguments (missing: "email").
+
+users:create [--steps] [--] <name> <email>
 ```
 
-The last line in the example's output comes from Symfony: a required argument missing (`Not
-enough arguments (missing: "name")`) is its own usage error, and it exits with 1.
-
-In a project, the application lists its commands in a class implementing `Commands`, which
-`config/services.php` names:
-
-```{code-block} php
-:caption: src/Cli.php
-
-<?php
-
-declare(strict_types=1);
-
-namespace App;
-
-use Turnout\Console\Commands;
-
-final readonly class Cli implements Commands
-{
-    public function commands(): array
-    {
-        return [GreetCommand::class];
-    }
-}
-```
-
-```{code-block} php
-:caption: config/services.php
-
-return [
-    Application::class => Api::class,
-    Commands::class => Cli::class,
-];
-```
+The problems go to the error output. A required argument missing is Symfony's own usage error,
+and it exits with 1.
 
 The container makes each command's class and the classes its pipeline names, as it does for the
 application (see [A project](projects.md#classes-named-made-by-the-container)). A command is made
 only when it runs: `list` reads only the `#[Command]` attributes. A command's name has a group
-(`users:sign-up`). The names of the framework's tools and Symfony's own (`help`, `list`,
+(`users:create`). The names of the framework's tools and Symfony's own (`help`, `list`,
 `completion`) are taken, and a command using one is refused.
 
 `#[Command]` is Turnout's attribute, not Symfony's `#[AsCommand]`. On a class, `#[AsCommand]` means
@@ -179,7 +115,7 @@ not marked, a flag as an argument, a union) is refused when the command is made,
 The object is built with [Valinor](https://valinor.cuyz.io/), which reads the text as the types ask.
 A command with no arguments and no options takes `NoInput`.
 
-A value that cannot be read as its type (`--times many` for an `int`) is a usage error. It exits
+A value that cannot be read as its type (`--limit many` for an `int`) is a usage error. It exits
 with 2 and lists the problems by name, never repeating the value given (it may be a secret).
 
 ### Asking for what was not typed
@@ -383,24 +319,22 @@ other verbosity levels keep the meaning Symfony gives them.
 
 ## Testing it
 
-A command's pipeline is tested on input objects, like a use case. Its steps are made by a
-container (`->resolve(...)`), or built by hand:
+A command is tested as an endpoint is: on its own, on input objects, with a stand-in for its use
+case (`Pipelines::with()`, see [Testing an application](testing.md#port-tests)). The test checks
+the command the input became, and the outcome of each result and error:
 
-```{code-block} php
-self::assertEquals(Outcome::text('Hello, ada!'), new GreetCommand()()->run(new GreetInput('ada')));
+```{literalinclude} example/tests/Ports/Cli/CreateUserCommandTest.php
+:language: php
+:caption: tests/Ports/Cli/CreateUserCommandTest.php
 ```
 
-End to end, a test boots the project and runs the command line with Symfony's `ApplicationTester`.
-The services given to `boot()` go over the project's, as for requests:
+End to end, a test boots the project and runs the command line with Symfony's `ApplicationTester`,
+on the commands the kernel gives. The services given to `boot()` go over the project's, as for
+requests:
 
-```{code-block} php
-$console = new Application();
-$console->setAutoExit(false);
-$console->addCommands(Kernel::boot(dirname(__DIR__))->commands());
-$tester = new ApplicationTester($console);
-
-self::assertSame(0, $tester->run(['command' => 'hello:greet', 'name' => 'ada']));
-self::assertSame("Hello, ada!\n", $tester->getDisplay());
+```{literalinclude} example/tests/EndToEnd/CreateUserCommandTest.php
+:language: php
+:caption: tests/EndToEnd/CreateUserCommandTest.php
 ```
 
 ## Runs
@@ -409,4 +343,4 @@ When the services define `Traces`, a command's runs are kept like requests: unde
 name, labeled with the command's name, with the input object as data and secrets masked by name (a
 `password` option). A question its steps asked is kept with its answer, and the last progress
 of each step. `vendor/bin/turnout view` shows each command's pipeline beside the application,
-and replays its runs (see [Tracing](tracing.md)).
+and replays its runs (see [Tracing](tracing.md) and [The viewer](viewer.md)).

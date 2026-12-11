@@ -1,37 +1,37 @@
 # Routes
 
-A route is the first step of a pipeline answering one method and path. It takes the request when
-both match, and gives it on with the parameters read from the path (`Matched`); otherwise it gives
-`NotAccepted`. Routes go in a `choose`: it tries each pipeline in turn, and gives `NoneAccepted`
+A route is the first step of an endpoint's pipeline: it answers one method and path. It takes the
+request when both match, and gives it on with the parameters read from the path (`Matched`);
+otherwise it gives `NotAccepted`, saying why. The application lists its endpoints in a `choose`
+(see [A project](projects.md#the-application)): it tries each in turn, and gives `NoneAccepted`
 when none took the request.
 
-```php
-<?php
+An order of a user, `GET /users/{name}/orders/{id:int}`, in the example application. The route
+is the endpoint's first step; what it read from the path goes on to `MapRequest`, which makes the
+use case's command of it:
 
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-
-require 'vendor/autoload.php';
-
-$route = Route::get('/users/{name}/orders/{id:int}');
-$factory = new Psr17Factory();
-
-foreach (['/users/ada/orders/7', '/users/ada/orders/seven', '/users/ada'] as $path) {
-    $given = $route($factory->createServerRequest('GET', $path));
-    echo $path, ': ', $given instanceof Matched ? json_encode($given->params) : $given->reason, "\n";
-}
-echo $route, "\n";
+```{literalinclude} example/src/Presentation/Http/Orders/GetOrderEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Orders/GetOrderEndpoint.php
 ```
 
-```text
-/users/ada/orders/7: {"name":"ada","id":7}
-/users/ada/orders/seven: not GET /users/{name}/orders/{id:int}
-/users/ada: not GET /users/{name}/orders/{id:int}
-GET /users/{name}/orders/{id:int}
+- `{name}` is a string, `{id:int}` an integer: the pattern says the type, and the route reads it.
+  `/users/ada/orders/7` gives `['name' => 'ada', 'id' => 7]`; `/users/ada/orders/seven` is not
+  this route's at all.
+- The command takes them by name, typed as the route gives them:
+
+```{literalinclude} example/src/Application/GetOrder/Data/OrderOfUser.php
+:language: php
+:caption: src/Application/GetOrder/Data/OrderOfUser.php
+```
+
+The endpoint's port test, with a stand-in for the use case, shows what the route takes and what
+it leaves to the next endpoint (`NotAccepted`, with the reason; `choose` tries the next one). The
+whole file, `send()` included:
+
+```{literalinclude} example/tests/Ports/Http/GetOrderEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/GetOrderEndpointTest.php
 ```
 
 ## Methods
@@ -80,23 +80,39 @@ parameters is refused:
 
 declare(strict_types=1);
 
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\Route;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
-require 'vendor/autoload.php';
-
-/** @param Matched<array{id: string}> $matched */
-function showOrder(Matched $matched): string
+final readonly class ShowOrder
 {
-    return "order {$matched->params['id']}";
+    public function __construct(private Respond $respond)
+    {
+    }
+
+    /** @param Matched<array{id: string}> $matched */
+    public function __invoke(Matched $matched): ResponseInterface
+    {
+        return $this->respond->text(200, "order {$matched->params['id']}");
+    }
 }
 
-$orders = Pipeline::for(ServerRequestInterface::class, 'Orders')
-    ->pipe(Route::get('/orders/{id:int}'))
-    // PHPStan: Closure(Turnout\Http\Routing\Matched<array{id: string}>): string given
-    ->pipe(showOrder(...));
+final readonly class ShowOrderEndpoint
+{
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(ServerRequestInterface::class, 'Show an order endpoint')
+            ->pipe(Route::get('/orders/{id:int}'))
+            // PHPStan: ShowOrder given
+            ->pipe(ShowOrder::class);
+    }
+}
 ```
 
 A pattern that is not one is reported where it is written, with the reason:
@@ -132,5 +148,5 @@ application: the library titles an object step given no name by its `__toString(
 
 ## Many routes
 
-`choose` tries its pipelines in turn: about a microsecond for each route tried, measured. A
-hundred routes cost a tenth of a millisecond at worst.
+The application's `choose` tries its endpoints in turn: about a microsecond for each route tried,
+measured. A hundred routes cost a tenth of a millisecond at worst.

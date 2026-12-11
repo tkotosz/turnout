@@ -22,60 +22,47 @@ it, it gives `Unchanged`, which `AnswerUnchanged` answers 304; otherwise the req
 came, and the full answer gives the same `ETag` with `cached(..., version: ...)`. It is a step of
 the flow, so the viewer shows it.
 
-```php
-<?php
+In the example application, a note's version is its `updated_at`, which the `Notes` interface
+gives without reading the note itself:
 
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\AnswerUnchanged;
-use Turnout\Http\Handler;
-use Turnout\Http\IfChanged;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\NotAccepted;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-$versions = [7 => '2026-12-11 10:00:00'];   // each note's updated_at: cheap to read
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Notes')
-    ->pipe(Route::get('/notes/{id:int}'))
-    ->pipe(IfChanged::by(static fn (Matched $m): ?string => $versions[(int) $m->params['id']] ?? null))
-    ->pipe(
-        /** @param Matched<array{id: int}> $m */
-        static function (Matched $m) use ($versions, $respond): ResponseInterface {
-            echo "the expensive work\n";
-
-            return $respond->cached($respond->json(200, ['id' => $m->params['id']]), version: $versions[$m->params['id']] ?? '');
-        },
-    )
-    ->pipeError(new AnswerUnchanged())
-    ->pipeError(static fn (NotAccepted $e): ResponseInterface => $respond->problem(404, 'Not Found'))
-    ->pipeError(new ServerError());
-
-$handler = new Handler($app);
-$request = new Psr17Factory()->createServerRequest('GET', '/notes/7');
-$first = $handler->handle($request);
-echo $first->getStatusCode(), "\n";
-echo $handler->handle($request->withHeader('If-None-Match', $first->getHeaderLine('ETag')))->getStatusCode(), "\n";
+```{literalinclude} example/src/Domain/Notes.php
+:language: php
+:caption: src/Domain/Notes.php
 ```
 
-```text
-the expensive work
-200
-304
+Reading it needs what the container makes, so the check is a step of the application's own,
+calling `IfChanged::check()` with the version:
+
+```{literalinclude} example/src/Presentation/Http/Notes/UnlessUnchanged.php
+:language: php
+:caption: src/Presentation/Http/Notes/UnlessUnchanged.php
 ```
 
-A version read with what the container makes (a repository) is a step of the application's own,
-calling `IfChanged::check($matched, $this->notes->versionOf($matched->params['id']))`. Give
-`AnswerUnchanged` the same `seconds` and `private` as the full answer's `cached()`.
+It comes right after the route, before the request is read into the command and before the use
+case: a client that has the note gets 304 without either running.
+
+```{literalinclude} example/src/Presentation/Http/Notes/NoteEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Notes/NoteEndpoint.php
+```
+
+The full answer gives the same `ETag`: `cached()` made of the same version.
+
+```{literalinclude} example/src/Presentation/Http/Notes/RespondWithNote.php
+:language: php
+:caption: src/Presentation/Http/Notes/RespondWithNote.php
+```
+
+The port test asks twice, the second time with the `ETag` it got; the stand-in for the use case
+says it never ran:
+
+```{literalinclude} example/tests/Ports/Http/NoteEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/NoteEndpointTest.php
+```
+
+A version that needs nothing the container makes can be given to `IfChanged::by()` as a closure.
+Give `AnswerUnchanged` the same `seconds` and `private` as the full answer's `cached()`.
 
 ## Cross-origin requests (CORS)
 

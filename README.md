@@ -5,48 +5,11 @@ application is one pipeline from a PSR-7 request to a response: routes are steps
 error on the way is answered by a handler, and PHPStan checks that none is left unanswered. It runs
 on any server speaking PSR-15, with the PSR-7/17 implementation the application chooses.
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\NoneAccepted;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-$factory = new Psr17Factory();
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Hello')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Greet')
-            ->pipe(Route::get('/hello/{name}'))
-            ->pipe(static fn (Matched $m): ResponseInterface => $respond->text(200, "Hello, {$m->params['name']}!")),
-    ))
-    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'Not found.'))
-    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
-
-$handler = new Handler($app);   // refused by PHPStan if an error were left unanswered
-
-foreach (['/hello/ada', '/goodbye'] as $path) {
-    $response = $handler->handle($factory->createServerRequest('GET', $path));
-    echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
-}
-```
-
-```text
-200 Hello, ada!
-404 Not found.
-```
+The two tracks are railway-oriented programming, from Scott Wlaschin's talk and article
+[Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) (F# for Fun and Profit):
+functions with two tracks, composed so that the error track runs past the steps to where errors
+are handled. The library's [Where it comes from](https://turnout-pipeline.readthedocs.io/en/latest/fsharp.html)
+maps its names to the F# ones.
 
 A new application starts from the skeleton: a project with its front controller, its application
 class, and a container building the routes and steps its pipeline names by class (see
@@ -55,6 +18,168 @@ class, and a container building the routes and steps its pipeline names by class
 ```sh
 composer create-project tkotosz/turnout-skeleton my-api
 ```
+
+An endpoint is a class giving its pipeline: its route, then the steps it runs, named by class and
+built by the container:
+
+<!-- file: docs/example/src/Presentation/Http/Hello/HelloEndpoint.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http\Hello;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Routing\Route;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Pipeline;
+
+/** GET /hello/{name}: a greeting. */
+final readonly class HelloEndpoint
+{
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(ServerRequestInterface::class, 'Hello endpoint')
+            ->pipe(Route::get('/hello/{name}'))
+            ->pipe(SayHello::class);
+    }
+}
+```
+
+<!-- file: docs/example/src/Presentation/Http/Hello/SayHello.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http\Hello;
+
+use Psr\Http\Message\ResponseInterface;
+use Turnout\Http\Respond;
+use Turnout\Http\Routing\Matched;
+
+/** Greets the name the route read from the path. */
+final readonly class SayHello
+{
+    public function __construct(private Respond $respond)
+    {
+    }
+
+    /** @param Matched<array{name: non-empty-string}> $matched */
+    public function __invoke(Matched $matched): ResponseInterface
+    {
+        return $this->respond->text(200, "Hello, {$matched->params['name']}!");
+    }
+}
+```
+
+The application lists its endpoints, and answers what none of them takes (404) and an exception in
+any step (500). PHPStan refuses it while an error is left unanswered:
+
+<!-- file: docs/example/src/Presentation/Http/Api.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http;
+
+use Example\Presentation\Http\AddRows\AddRowsEndpoint;
+use Example\Presentation\Http\Auth\MyOrderEndpoint;
+use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
+use Example\Presentation\Http\GetUser\GetUserEndpoint;
+use Example\Presentation\Http\Hello\HelloEndpoint;
+use Example\Presentation\Http\ImportUsers\ImportUsersEndpoint;
+use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
+use Example\Presentation\Http\ListUsers\ListUsersEndpoint;
+use Example\Presentation\Http\Notes\NoteEndpoint;
+use Example\Presentation\Http\Orders\GetOrderEndpoint;
+use Example\Presentation\Http\Session\SignInEndpoint;
+use Example\Presentation\Http\Session\SignOutEndpoint;
+use Example\Presentation\Http\Session\WhoAmIEndpoint;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Application;
+use Turnout\Http\Auth\Forbidden;
+use Turnout\Http\Auth\SameOrigin;
+use Turnout\Http\NoSuchRoute;
+use Turnout\Http\ServerError;
+use Turnout\Pipeline\Pipeline;
+
+/** The whole application over HTTP: its endpoints (the first whose route takes the request answers it), then what is left, answered. */
+final readonly class Api implements Application
+{
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
+    public function pipeline(): Pipeline
+    {
+        return Pipeline::for(ServerRequestInterface::class, 'Example API')
+            ->pipe(SameOrigin::class)
+            ->pipe(Pipeline::choose(
+                HelloEndpoint::class,
+                ListUsersEndpoint::class,
+                GetUserEndpoint::class,
+                CreateUserEndpoint::class,
+                ImportUsersEndpoint::class,
+                GetOrderEndpoint::class,
+                MyOrderEndpoint::class,
+                AddRowsEndpoint::class,
+                JoinTeamEndpoint::class,
+                SignInEndpoint::class,
+                WhoAmIEndpoint::class,
+                SignOutEndpoint::class,
+                NoteEndpoint::class,
+            ))
+            ->pipeError(Forbidden::class)
+            ->pipeError(NoSuchRoute::class)
+            ->pipeError(ServerError::class);
+    }
+}
+```
+
+A test runs the endpoint on a request, on the application's own container:
+
+<!-- file: docs/example/tests/Ports/Http/HelloEndpointTest.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Tests\Ports\Http;
+
+use Example\Presentation\Http\Hello\HelloEndpoint;
+use Example\Tests\TestContainer;
+use PHPUnit\Framework\TestCase;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipelines;
+use Turnout\Testing\Requests;
+use Turnout\Testing\Responses;
+
+final class HelloEndpointTest extends TestCase
+{
+    public function testItGreetsTheNameInThePath(): void
+    {
+        $answer = TestContainer::create()->get(Pipelines::class)
+            ->run(HelloEndpoint::class, Requests::get('/hello/ada'));
+
+        self::assertSame(200, Responses::status($answer));
+        self::assertSame('Hello, ada!', (string) Responses::of($answer)->getBody());
+    }
+
+    public function testAnotherPathIsNotItsToAnswer(): void
+    {
+        $answer = TestContainer::create()->get(Pipelines::class)
+            ->run(HelloEndpoint::class, Requests::get('/goodbye'));
+
+        self::assertInstanceOf(NotAccepted::class, $answer);
+    }
+}
+```
+
+These are files of the example application in `docs/example/`, tested with the framework.
 
 In an existing project:
 
@@ -85,7 +210,10 @@ The documentation, in `docs/`:
   requests (`Cors`), the client's address behind trusted proxies (`ClientIp`).
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.
-- [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
+- [Tracing](docs/tracing.md): turning it on and off, what is kept (every run or the failures,
+  values, secrets masked), where the files go.
+- [The viewer](docs/viewer.md): the boards, the runs replayed, `turnout view` and its options,
+  `turnout export`.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
   the terminal (`AnswersQuestions`, `Terminal`, `--yes`), stopping with Ctrl+C, `Outcome`, the
@@ -119,7 +247,13 @@ composer install              # the library and the packages it builds on, from 
 vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the console, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 vendor/bin/phpcs              # code style (PSR-12); vendor/bin/phpcbf fixes it
+composer docs:sync            # README.md's copies of docs/example/ files, made as the files are
 ```
+
+The docs' code is the example application in `docs/example/`, tested with the framework: the pages
+include its files when they build. README.md can't include them, so it holds copies, each under a
+`<!-- file: … -->` marker; a test fails when one differs from its file, and `composer docs:sync`
+copies them again.
 
 The docs build with Sphinx (`docs/requirements.txt`), strictly: `sphinx-build -W --keep-going docs
 docs/_build/html`.

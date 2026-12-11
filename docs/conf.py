@@ -16,3 +16,17 @@ myst_heading_anchors = 3
 
 html_theme = 'shibuya'
 html_title = 'Turnout'
+
+# PHP blocks that are fragments (no `<?php` at the top) are highlighted too: Pygments' PHP lexer
+# reads code only after `<?php` unless told to start inline, and whole files keep their tag.
+from pygments.lexers import PhpLexer
+
+
+class PhpFragmentLexer(PhpLexer):
+    def get_tokens_unprocessed(self, text):
+        self.startinline = not text.lstrip().startswith('<?')
+        return super().get_tokens_unprocessed(text)
+
+
+def setup(app):
+    app.add_lexer('php', PhpFragmentLexer)

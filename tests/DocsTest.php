@@ -11,7 +11,8 @@ use Turnout\Tests\Docs\Snippets;
 /**
  * Every ```php block of the documentation is a complete file that runs, prints what the ```text
  * block after it shows, and that PHPStan accepts at level max with Turnout's extension; a block
- * showing an error says so (`// PHPStan: <part of the message>`).
+ * showing an error says so (`// PHPStan: <part of the message>`). A block marked as a copy of a
+ * file of the example application (docs/example/, tested on its own) is that file, as it is.
  */
 final class DocsTest extends TestCase
 {
@@ -25,8 +26,32 @@ final class DocsTest extends TestCase
     public static function blocks(): iterable
     {
         foreach (Snippets::all() as $snippet) {
-            yield $snippet['name'] => [$snippet['name'], $snippet['code'], $snippet['output']];
+            if ($snippet['copyOf'] === null) {
+                yield $snippet['name'] => [$snippet['name'], $snippet['code'], $snippet['output']];
+            }
         }
+    }
+
+    /** @return iterable<string, array{string, string}> each copy of a file of the example application: the file, the block */
+    public static function copies(): iterable
+    {
+        foreach (Snippets::all() as $snippet) {
+            if ($snippet['copyOf'] !== null) {
+                yield $snippet['name'] => [$snippet['copyOf'], $snippet['code']];
+            }
+        }
+    }
+
+    #[DataProvider('copies')]
+    public function testTheBlockIsTheExampleFileAsItIs(string $file, string $code): void
+    {
+        self::assertStringStartsWith('docs/example/', $file, 'a copy is of a file of the example application');
+        self::assertFileExists(dirname(__DIR__) . "/$file");
+        self::assertSame(
+            file_get_contents(dirname(__DIR__) . "/$file"),
+            $code,
+            "the block is $file as it is: composer docs:sync copies it",
+        );
     }
 
     #[DataProvider('blocks')]

@@ -9,3 +9,4 @@ parameters:
         - src
         - bin
         - tests
+        - docs/example

@@ -6,56 +6,50 @@ request to a response: routes are steps, every domain error on the way is answer
 and PHPStan checks that none is left unanswered. It runs on any server speaking PSR-15,
 with the PSR-7/17 implementation the application chooses.
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\NoneAccepted;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-$factory = new Psr17Factory();
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Hello')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Greet')
-            ->pipe(Route::get('/hello/{name}'))
-            ->pipe(static fn (Matched $m): ResponseInterface => $respond->text(200, "Hello, {$m->params['name']}!")),
-    ))
-    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'Not found.'))
-    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
-
-$handler = new Handler($app);   // refused by PHPStan if an error were left unanswered
-
-foreach (['/hello/ada', '/goodbye'] as $path) {
-    $response = $handler->handle($factory->createServerRequest('GET', $path));
-    echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
-}
-```
-
-```text
-200 Hello, ada!
-404 Not found.
-```
-
-## Installing
+The two tracks are railway-oriented programming, from Scott Wlaschin's talk and article
+[Railway Oriented Programming](https://fsharpforfunandprofit.com/rop/) (F# for Fun and Profit):
+functions with two tracks, composed so that the error track runs past the steps to where errors
+are handled. The library's [Where it comes from](https://turnout-pipeline.readthedocs.io/en/latest/fsharp.html)
+maps its names to the F# ones.
 
 A new application starts from the skeleton, a project ready to serve (see [A project](projects.md)):
 
 ```sh
 composer create-project tkotosz/turnout-skeleton my-api
 ```
+
+An endpoint is a class giving its pipeline: its route, then the steps it runs, named by class and
+built by the container:
+
+```{literalinclude} example/src/Presentation/Http/Hello/HelloEndpoint.php
+:language: php
+:caption: src/Presentation/Http/Hello/HelloEndpoint.php
+```
+
+```{literalinclude} example/src/Presentation/Http/Hello/SayHello.php
+:language: php
+:caption: src/Presentation/Http/Hello/SayHello.php
+```
+
+The application lists its endpoints, and answers what none of them takes (404) and an exception in
+any step (500). PHPStan refuses it while an error is left unanswered:
+
+```{literalinclude} example/src/Presentation/Http/Api.php
+:language: php
+:caption: src/Presentation/Http/Api.php
+```
+
+A test runs the endpoint on a request, on the application's own container:
+
+```{literalinclude} example/tests/Ports/Http/HelloEndpointTest.php
+:language: php
+:caption: tests/Ports/Http/HelloEndpointTest.php
+```
+
+The examples in this documentation are files of one example application, `docs/example/` in the
+framework's repository, laid out as the skeleton is and tested with the framework.
+
+## Installing
 
 In an existing project:
 
@@ -93,5 +87,7 @@ responses
 edge
 psr-15
 tracing
+viewer
 console
+testing
 ```

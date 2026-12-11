@@ -7,20 +7,21 @@ namespace Turnout\Tests\Docs;
 /**
  * The code of the documentation: every ```php block of README.md and docs/*.md, written as files
  * (each in a namespace of its own) to var/docs/, with the output a ```text block right after it
- * shows.
+ * shows. A block right after `<!-- file: docs/example/… -->` is a copy of that file of the example
+ * application (README.md can't include it, as the pages do): it is compared with the file, not run.
  */
 final class Snippets
 {
     public const string FOLDER = 'var/docs';
 
-    /** @return list<array{name: string, page: string, code: string, output: ?string}> */
+    /** @return list<array{name: string, page: string, copyOf: ?string, code: string, output: ?string}> */
     public static function all(): array
     {
         $root = dirname(__DIR__, 2);
         $snippets = [];
         foreach ([$root . '/README.md', ...glob($root . '/docs/*.md') ?: []] as $page) {
             preg_match_all(
-                '/```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s',
+                '/(?:<!-- file: (\S+) -->\n)?```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s',
                 (string) file_get_contents($page),
                 $found,
                 PREG_SET_ORDER,
@@ -29,13 +30,41 @@ final class Snippets
                 $snippets[] = [
                     'name' => basename($page, '.md') . '-' . ($index + 1),
                     'page' => $page,
-                    'code' => $block[1],
-                    'output' => isset($block[2]) && $block[2] !== '' ? $block[2] : null,
+                    'copyOf' => $block[1] !== '' ? $block[1] : null,
+                    'code' => $block[2],
+                    'output' => isset($block[3]) && $block[3] !== '' ? $block[3] : null,
                 ];
             }
         }
 
         return $snippets;
+    }
+
+    /**
+     * Writes into README.md each file it holds a copy of, as the file is now (`composer docs:sync`).
+     *
+     * @return list<string> the files whose copies changed
+     */
+    public static function syncCopies(): array
+    {
+        $root = dirname(__DIR__, 2);
+        $readme = (string) file_get_contents("$root/README.md");
+        $changed = [];
+        $synced = preg_replace_callback(
+            '/(<!-- file: (\S+) -->\n```php\n)(.*?)(```)/s',
+            static function (array $block) use ($root, &$changed): string {
+                $file = (string) file_get_contents("$root/$block[2]");
+                if ($file !== $block[3]) {
+                    $changed[] = $block[2];
+                }
+
+                return $block[1] . $file . $block[4];
+            },
+            $readme,
+        );
+        file_put_contents("$root/README.md", (string) $synced);
+
+        return $changed;
     }
 
     /** Writes every snippet as a file, in a namespace of its own (blocks analysed together must not clash). */
@@ -47,6 +76,9 @@ final class Snippets
         }
         array_map(unlink(...), glob("$folder/*.php") ?: []);
         foreach (self::all() as $snippet) {
+            if ($snippet['copyOf'] !== null) {
+                continue;
+            }
             $namespace = 'Docs\\' . str_replace(['-', '.'], '_', ucfirst($snippet['name']));
             $code = str_contains($snippet['code'], "\nnamespace ")
                 ? $snippet['code']
