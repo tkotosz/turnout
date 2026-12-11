@@ -7,6 +7,7 @@
 <ruleset name="turnout">
     <file>src</file>
     <file>tests</file>
+    <file>docs/example</file>
     <file>bin/turnout</file>
     <file>bin/viewer-server.php</file>
 

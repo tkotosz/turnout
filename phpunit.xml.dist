@@ -11,6 +11,9 @@
             <directory>tests</directory>
             <exclude>tests/Fixtures</exclude>
         </testsuite>
+        <testsuite name="docs example">
+            <directory>docs/example/tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>

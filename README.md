@@ -5,49 +5,6 @@ application is one pipeline from a PSR-7 request to a response: routes are steps
 error on the way is answered by a handler, and PHPStan checks that none is left unanswered. It runs
 on any server speaking PSR-15, with the PSR-7/17 implementation the application chooses.
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\NoneAccepted;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-$factory = new Psr17Factory();
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Hello')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Greet')
-            ->pipe(Route::get('/hello/{name}'))
-            ->pipe(static fn (Matched $m): ResponseInterface => $respond->text(200, "Hello, {$m->params['name']}!")),
-    ))
-    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'Not found.'))
-    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
-
-$handler = new Handler($app);   // refused by PHPStan if an error were left unanswered
-
-foreach (['/hello/ada', '/goodbye'] as $path) {
-    $response = $handler->handle($factory->createServerRequest('GET', $path));
-    echo $response->getStatusCode(), ' ', $response->getBody(), "\n";
-}
-```
-
-```text
-200 Hello, ada!
-404 Not found.
-```
-
 A new application starts from the skeleton: a project with its front controller, its application
 class, and a container building the routes and steps its pipeline names by class (see
 [A project](docs/projects.md)).
@@ -55,6 +12,140 @@ class, and a container building the routes and steps its pipeline names by class
 ```sh
 composer create-project tkotosz/turnout-skeleton my-api
 ```
+
+An endpoint is a class giving its pipeline: its route, then the steps it runs, named by class and
+built by the container:
+
+<!-- file: docs/example/src/Presentation/Http/Hello/HelloEndpoint.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http\Hello;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Routing\Route;
+use Turnout\Pipeline\BrokenPipe;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipeline\Pipeline;
+
+/** GET /hello/{name}: a greeting. */
+final readonly class HelloEndpoint
+{
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
+    public function __invoke(): Pipeline
+    {
+        return Pipeline::for(ServerRequestInterface::class, 'Hello endpoint')
+            ->pipe(Route::get('/hello/{name}'))
+            ->pipe(SayHello::class);
+    }
+}
+```
+
+<!-- file: docs/example/src/Presentation/Http/Hello/SayHello.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http\Hello;
+
+use Psr\Http\Message\ResponseInterface;
+use Turnout\Http\Respond;
+use Turnout\Http\Routing\Matched;
+
+/** Greets the name the route read from the path. */
+final readonly class SayHello
+{
+    public function __construct(private Respond $respond)
+    {
+    }
+
+    /** @param Matched<array{name: non-empty-string}> $matched */
+    public function __invoke(Matched $matched): ResponseInterface
+    {
+        return $this->respond->text(200, "Hello, {$matched->params['name']}!");
+    }
+}
+```
+
+The application lists its endpoints, and answers what none of them takes (404) and an exception in
+any step (500). PHPStan refuses it while an error is left unanswered:
+
+<!-- file: docs/example/src/Presentation/Http/Api.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Presentation\Http;
+
+use Example\Presentation\Http\Hello\HelloEndpoint;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Application;
+use Turnout\Http\NoSuchRoute;
+use Turnout\Http\ServerError;
+use Turnout\Pipeline\Pipeline;
+
+/** The whole application over HTTP: its endpoints (the first whose route takes the request answers it), then what is left, answered. */
+final readonly class Api implements Application
+{
+    /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
+    public function pipeline(): Pipeline
+    {
+        return Pipeline::for(ServerRequestInterface::class, 'Example API')
+            ->pipe(Pipeline::choose(
+                HelloEndpoint::class,
+            ))
+            ->pipeError(NoSuchRoute::class)
+            ->pipeError(ServerError::class);
+    }
+}
+```
+
+A test runs the endpoint on a request, on the application's own container:
+
+<!-- file: docs/example/tests/Ports/Http/HelloEndpointTest.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Example\Tests\Ports\Http;
+
+use Example\Presentation\Http\Hello\HelloEndpoint;
+use Example\Tests\TestContainer;
+use PHPUnit\Framework\TestCase;
+use Turnout\Pipeline\NotAccepted;
+use Turnout\Pipelines;
+use Turnout\Testing\Requests;
+use Turnout\Testing\Responses;
+
+final class HelloEndpointTest extends TestCase
+{
+    public function testItGreetsTheNameInThePath(): void
+    {
+        $answer = TestContainer::create()->get(Pipelines::class)
+            ->run(HelloEndpoint::class, Requests::get('/hello/ada'));
+
+        self::assertSame(200, Responses::status($answer));
+        self::assertSame('Hello, ada!', (string) Responses::of($answer)->getBody());
+    }
+
+    public function testAnotherPathIsNotItsToAnswer(): void
+    {
+        $answer = TestContainer::create()->get(Pipelines::class)
+            ->run(HelloEndpoint::class, Requests::get('/goodbye'));
+
+        self::assertInstanceOf(NotAccepted::class, $answer);
+    }
+}
+```
+
+These are files of the example application in `docs/example/`, tested with the framework.
 
 In an existing project:
 
