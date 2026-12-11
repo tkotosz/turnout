@@ -41,7 +41,9 @@ final readonly class MapList implements TypedOutput
     }
 
     /**
-     * @param Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface $request
+     * @param Matched<array<string, string|int>>
+     *     |Authenticated<mixed, array<string, string|int>>
+     *     |ServerRequestInterface $request
      * @return list<T>|InvalidInput|UnreadableBody
      */
     public function __invoke(Matched|Authenticated|ServerRequestInterface $request): array|InvalidInput|UnreadableBody

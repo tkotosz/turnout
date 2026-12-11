@@ -54,7 +54,9 @@ final readonly class MapRequest implements TypedOutput
     }
 
     /**
-     * @param Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface $request
+     * @param Matched<array<string, string|int>>
+     *     |Authenticated<mixed, array<string, string|int>>
+     *     |ServerRequestInterface $request
      * @return T|InvalidInput|UnreadableBody
      */
     public function __invoke(Matched|Authenticated|ServerRequestInterface $request): object
