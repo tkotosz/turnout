@@ -65,8 +65,9 @@ token.
 ## Authenticated
 
 `Authenticated::as($user, $matched)` keeps what the route read: `request`, `route`, `params`, and
-`user`, of the application's own type. `Authenticated<Member, array{id: int}>` is what PHPStan
-sees, so the steps after it read `$request->user->name` and `$request->params['id']` typed.
+`user`, of the application's own type (a name, in the example; an object of its own elsewhere).
+`Authenticated<string, array{id: int}>` is what PHPStan sees, so the steps after it read
+`$request->user` and `$request->params['id']` typed.
 
 PHPStan keeps the parameters' types, but generalizes what it infers for a template type inside a
 generic type: `non-empty-string` becomes `string`, as a literal `1` becomes `int`. A route

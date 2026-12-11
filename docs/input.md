@@ -118,6 +118,8 @@ declare(strict_types=1);
 
 use Example\Application\JoinTeam\Data\NewMember;
 use Example\Application\JoinTeam\JoinTeam;
+use Example\Presentation\Http\JoinTeam\AnswerAlreadyMember;
+use Example\Presentation\Http\JoinTeam\AnswerNoSuchTeam;
 use Example\Presentation\Http\JoinTeam\RespondJoined;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -139,6 +141,8 @@ final readonly class JoinTeamEndpoint
             ->pipe(MapRequest::to(NewMember::class))
             ->pipe(JoinTeam::class)
             ->pipe(RespondJoined::class)
+            ->pipeError(AnswerNoSuchTeam::class)
+            ->pipeError(AnswerAlreadyMember::class)
             ->pipeError(UnprocessableInput::class);
     }
 }

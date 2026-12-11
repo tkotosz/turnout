@@ -86,7 +86,7 @@ and it exits with 1.
 The container makes each command's class and the classes its pipeline names, as it does for the
 application (see [A project](projects.md#classes-named-made-by-the-container)). A command is made
 only when it runs: `list` reads only the `#[Command]` attributes. A command's name has a group
-(`users:sign-up`). The names of the framework's tools and Symfony's own (`help`, `list`,
+(`users:create`). The names of the framework's tools and Symfony's own (`help`, `list`,
 `completion`) are taken, and a command using one is refused.
 
 `#[Command]` is Turnout's attribute, not Symfony's `#[AsCommand]`. On a class, `#[AsCommand]` means
