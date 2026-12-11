@@ -125,7 +125,7 @@ final readonly class Traces
                 $runs[] = [
                     'id' => $trace['id'],
                     'version' => $trace['version'],
-                    'label' => $trace['label'] ?? null,
+                    'label' => $trace['label'],
                     'at' => $trace['at'],
                     'ms' => $trace['ms'],
                     'outcome' => $trace['outcome'],

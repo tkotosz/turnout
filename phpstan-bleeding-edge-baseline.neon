@@ -1,0 +1,43 @@
+parameters:
+	ignoreErrors:
+		-
+			rawMessage: 'Parameter #1 $array of function array_sum expects an array of values castable to number, array given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Console/ShowStepsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): int)|class-string, Closure(int): int given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Console/ShowStepsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<string,mixed,Turnout\Pipeline\BrokenPipe>::pipe() expects (callable(mixed): int)|class-string, Closure(array): int given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Console/ShowStepsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{name: non-empty-string, id: int}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{name: non-empty-string, id: int}> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Http/Routing/RouteTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{name: non-empty-string}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{name: non-empty-string}> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Http/Routing/RouteTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{}> given.'
+			identifier: argument.type
+			count: 3
+			path: tests/Http/Routing/RouteTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{name: non-empty-string, id: int}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{name: non-empty-string, id: int}> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Http/TracedEdgeTest.php
