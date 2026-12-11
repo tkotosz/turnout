@@ -124,7 +124,9 @@ hand them on, and the application does not take its routes.
   input, the class named as where a pipeline names it; `$pipelines->resolve(VisitEndpoint::class)`
   gives it ready to run. Both take a pipeline built by hand as well. With
   `tkotosz/turnout-phpstan`, a class named is typed as the pipeline it makes: the input it takes,
-  the value and the errors it gives.
+  the value and the errors it gives. `$pipelines->with([SignUp::class => $standIn])` gives a
+  `Pipelines` where that class's pipeline is replaced, wherever it is named, for a test of the way
+  in that names it (see [Testing an application](testing.md#port-tests)).
 - PHPStan reads a class named as its object (with `tkotosz/turnout-phpstan`): the types are the
   ones the objects would give, and a step that does not fit is reported where it is named.
 - **Name a step for what it does, a value or an error for what it is.** A step is a verb
