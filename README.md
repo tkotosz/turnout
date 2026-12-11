@@ -85,6 +85,7 @@ namespace Example\Presentation\Http;
 use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
 use Example\Presentation\Http\GetUser\GetUserEndpoint;
 use Example\Presentation\Http\Hello\HelloEndpoint;
+use Example\Presentation\Http\Orders\ShowOrderEndpoint;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Application;
@@ -103,6 +104,7 @@ final readonly class Api implements Application
                 HelloEndpoint::class,
                 GetUserEndpoint::class,
                 CreateUserEndpoint::class,
+                ShowOrderEndpoint::class,
             ))
             ->pipeError(NoSuchRoute::class)
             ->pipeError(ServerError::class);
