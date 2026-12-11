@@ -7,71 +7,21 @@ writes beside them the document of each version of the pipeline they ran on
 
 ## At the edge
 
-Given `Traces`, the `Handler` keeps each request's run, labeled with the route it took, never its
+Given `Traces`, the kernel keeps each request's run, labeled with the route it took, never its
 path (a path may hold personal data):
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Http\Handler;
-use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
-use Turnout\Http\Routing\Route;
-use Turnout\Http\ServerError;
-use Turnout\Pipeline\NoneAccepted;
-use Turnout\Pipeline\Pipeline;
-use Turnout\Trace\Keep;
-use Turnout\Trace\Traces;
-
-require 'vendor/autoload.php';
-
-$factory = new Psr17Factory();
-$respond = new Respond();
-
-$app = Pipeline::for(ServerRequestInterface::class, 'Hello')
-    ->pipe(Pipeline::choose(
-        Pipeline::for(ServerRequestInterface::class, 'Greet')
-            ->pipe(Route::get('/hello/{name}'))
-            ->pipe(static fn (Matched $m): ResponseInterface => $m->params['name'] === 'nobody'
-                ? throw new \RuntimeException('nobody to greet')
-                : $respond->text(200, "Hello, {$m->params['name']}!")),
-    ))
-    ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'Not found.'))
-    ->pipeError(new ServerError($respond->text(500, 'Something broke.')));
-
-$folder = sys_get_temp_dir() . '/traces-' . bin2hex(random_bytes(4));
-$handler = new Handler($app, traces: new Traces($folder, Keep::Every));
-
-foreach (['/hello/ada', '/goodbye', '/hello/nobody'] as $path) {
-    $handler->handle($factory->createServerRequest('GET', $path));
-}
-
-foreach (new Traces($folder)->runs('Hello') as $run) {
-    echo $run['label'], ': ', $run['outcome'], $run['failed'] ? ', something broke' : '', "\n";
-}
-$files = array_map(
-    static fn (string $file): string => (string) preg_replace(['/[0-9a-f]{12}\.json$/', '#/[0-9a-f-]+\.json$#'], ['<version>.json', '/<run>.json'], substr($file, strlen($folder) + 1)),
-    glob("$folder/*/*.json") ?: [],
-);
-echo implode("\n", array_unique($files)), "\n";
-
-array_map(unlink(...), glob("$folder/*/*.json") ?: []);
-array_map(rmdir(...), glob("$folder/*") ?: []);
-rmdir($folder);
+```{literalinclude} example/tests/EndToEnd/TracesTest.php
+:language: php
+:caption: tests/EndToEnd/TracesTest.php
+:start-at: public function testEveryRunIsKeptByTheRouteItTook
+:end-before: /** Users whose store is down. */
 ```
 
-```text
-GET /hello/{name}: value, something broke
-GET (no route): value
-GET /hello/{name}: value
-_pipelines/hello-<version>.json
-hello/<run>.json
-```
+In a project, `config/services.php` defines `Traces`: the skeleton keeps every run with its values
+in development, and the failed runs only, without values, elsewhere (see [A project](projects.md)).
+Each run is a file in a folder of its pipeline (`example-api/<run>.json`), beside the pipeline's
+documents (`_pipelines/example-api-<version>.json`).
+
 
 - **What is kept**: `Keep::Every` keeps every run; `Keep::Failures` (the default) the runs where
   something broke, or that did not end with a value. At most `most` runs a pipeline (200 by
