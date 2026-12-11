@@ -49,7 +49,7 @@ final readonly class MapList implements TypedOutput
     public function __invoke(Matched|Authenticated|ServerRequestInterface $request): array|InvalidInput|UnreadableBody
     {
         $request = $request instanceof ServerRequestInterface ? $request : $request->request;
-        $body = Fields::of($request, list: true);
+        $body = Fields::of($request, BodyShape::List);
         if ($body instanceof UnreadableBody) {
             return $body;
         }

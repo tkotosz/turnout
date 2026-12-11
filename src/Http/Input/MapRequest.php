@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Input;
 
+use CuyZ\Valinor\Mapper\Http\FromBody;
 use CuyZ\Valinor\Mapper\Http\HttpRequest;
 use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\MapperBuilder;
@@ -38,8 +39,11 @@ use Turnout\Pipeline\Description\TypedOutput;
  */
 final readonly class MapRequest implements TypedOutput
 {
-    /** @param class-string<T> $class */
-    private function __construct(private string $class)
+    /**
+     * @param class-string<T> $class
+     * @param BodyShape $shape what a JSON body may be: a list too, when the class takes the whole body
+     */
+    private function __construct(private string $class, private BodyShape $shape)
     {
     }
 
@@ -50,7 +54,31 @@ final readonly class MapRequest implements TypedOutput
      */
     public static function to(string $class): self
     {
-        return new self($class);
+        return new self($class, self::shapeFor($class));
+    }
+
+    /**
+     * A JSON list is read only for a class taking the whole body on one array parameter
+     * (`#[FromBody(asRoot: true)]`): any other class reads fields by name, from an object.
+     *
+     * @param class-string $class
+     */
+    private static function shapeFor(string $class): BodyShape
+    {
+        foreach (new \ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
+            $type = $parameter->getType();
+            foreach ($parameter->getAttributes(FromBody::class) as $attribute) {
+                if (
+                    $attribute->newInstance()->asRoot
+                    && $type instanceof \ReflectionNamedType
+                    && $type->getName() === 'array'
+                ) {
+                    return BodyShape::ObjectOrList;
+                }
+            }
+        }
+
+        return BodyShape::Object;
     }
 
     /**
@@ -64,7 +92,7 @@ final readonly class MapRequest implements TypedOutput
         [$params, $request] = $request instanceof ServerRequestInterface
             ? [[], $request]
             : [$request->params, $request->request];
-        $body = Fields::of($request);
+        $body = Fields::of($request, $this->shape);
         if ($body instanceof UnreadableBody) {
             return $body;
         }

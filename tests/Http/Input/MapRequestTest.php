@@ -115,6 +115,43 @@ final class MapRequestTest extends TestCase
         self::assertSame(['team'], array_keys($invalid->errors));
     }
 
+    public function testAListBodyIsReadBesideTheRouteWhenTheClassTakesTheWholeBody(): void
+    {
+        $request = self::json('[{"name": "tea", "quantity": 2}, {"name": "milk"}]');
+
+        $rows = MapRequest::to(NewRows::class)(self::orderSeven($request));
+
+        self::assertEquals(new NewRows(7, [new Row('tea', 2), new Row('milk')]), $rows);
+    }
+
+    public function testAProblemOfARowIsByItsRow(): void
+    {
+        $request = self::json('[{"name": "tea"}, {"name": "milk", "quantity": 0}]');
+
+        $invalid = MapRequest::to(NewRows::class)(self::orderSeven($request));
+
+        self::assertEquals(
+            new InvalidInput(['1.quantity' => 'The value given is not a valid positive integer.']),
+            $invalid,
+        );
+    }
+
+    public function testAnObjectWhereTheListIsTakenIsAProblemNotAList(): void
+    {
+        $request = self::json('{"name": "tea"}');
+
+        $invalid = MapRequest::to(NewRows::class)(self::orderSeven($request));
+
+        self::assertInstanceOf(InvalidInput::class, $invalid);
+    }
+
+    public function testAScalarIsUnreadableForAClassTakingTheWholeBodyToo(): void
+    {
+        $unreadable = MapRequest::to(NewRows::class)(self::json('"text"'));
+
+        self::assertEquals(new UnreadableBody('the body is JSON, but not an object'), $unreadable);
+    }
+
     public function testABodyThatCannotBeReadIsUnreadable(): void
     {
         $map = MapRequest::to(SignUp::class);
@@ -169,6 +206,12 @@ final class MapRequestTest extends TestCase
 
         self::assertSame(SignUp::class . '|' . InvalidInput::class . '|' . UnreadableBody::class, $map->outputType());
         self::assertSame('Read SignUp', (string) $map);
+    }
+
+    /** @return Matched<array{order: int}> */
+    private static function orderSeven(ServerRequestInterface $request): Matched
+    {
+        return new Matched($request, 'POST /orders/{order:int}/rows', ['order' => 7]);
     }
 
     private static function json(string $body, string $query = ''): ServerRequestInterface
