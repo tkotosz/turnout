@@ -97,17 +97,15 @@ refuses a step two definitions match:
 :caption: behat.php
 
 return new Config()->withProfile(
-    new Profile('default')
-        ->withSuite(
-            new Suite('application', [
-                'services' => TestContainer::class . '::create',
-                'autowire' => true,
-            ])
-                ->withContexts(
-                    VisitsContext::class,
-                    VisitContext::class,
-                ),
+    new Profile('default')->withSuite(
+        new Suite('application', [
+            'services' => TestContainer::class . '::create',
+            'autowire' => true,
+        ])->withContexts(
+            VisitsContext::class,
+            VisitContext::class,
         ),
+    ),
 );
 ```
 
