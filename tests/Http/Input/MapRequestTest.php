@@ -49,6 +49,23 @@ final class MapRequestTest extends TestCase
         self::assertEquals(new SignUp(3, 'a@b', 'x', 20), MapRequest::to(SignUp::class)($request));
     }
 
+    public function testAJsonBodyIsReadThoughTheServerGaveTheEmptyPostAsItsParsedBody(): void
+    {
+        // as a request built from PHP's globals is: $_POST, empty for a JSON body, as its parsed body
+        $request = self::json('{"team": 3, "email": "a@b", "password": "x", "age": 20}')->withParsedBody([]);
+
+        $signUp = MapRequest::to(SignUp::class)($request);
+        self::assertInstanceOf(SignUp::class, $signUp);
+        self::assertSame(['a@b', 20], [$signUp->email, $signUp->age]);
+    }
+
+    public function testAnEmptyFormIsTheFormTheServerParsed(): void
+    {
+        $invalid = MapRequest::to(SignUp::class)(self::request('', 'application/x-www-form-urlencoded')->withParsedBody([]));
+
+        self::assertInstanceOf(InvalidInput::class, $invalid);
+    }
+
     public function testEveryProblemIsListedByThePathOfItsFieldWithoutTheValueSent(): void
     {
         $request = self::json('{"email": "", "password": 12345, "age": 200, "rows": [{"name": "tea"}, {"name": "", "quantity": 0}]}');
