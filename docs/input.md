@@ -8,23 +8,38 @@ error: the body cannot be read (`UnreadableBody`, answered with 400 by `BadReque
 is not what the class takes (`InvalidInput`, answered with 422 by `UnprocessableInput`, every
 problem by the path of its field).
 
+Joining a team, `POST /teams/{team:int}/members`, in the example application. The command says
+what it takes, with the types a value has to have:
+
 ```{literalinclude} example/src/Application/JoinTeam/Data/NewMember.php
 :language: php
 :caption: src/Application/JoinTeam/Data/NewMember.php
 ```
+
+- `team` comes from the route, `email`, `name` and `age` from the body: each parameter takes the
+  value of its name, wherever it is.
+- `non-empty-string` and `int<1, 120>` are checked as the declared types are: an empty email
+  address, or an age of 0, is a problem of its field.
+
+The endpoint reads the request into it, runs the use case, and answers what each of them can give:
 
 ```{literalinclude} example/src/Presentation/Http/JoinTeam/JoinTeamEndpoint.php
 :language: php
 :caption: src/Presentation/Http/JoinTeam/JoinTeamEndpoint.php
 ```
 
-The endpoint's port test, with a stand-in for the use case, shows what each request becomes:
+- `UnprocessableInput` answers `InvalidInput`, the request not being a `NewMember`: 422, every
+  problem at once, by field.
+- `BadRequest` answers `UnreadableBody`, a body that can't be read at all: 400.
+- The use case's own errors, no such team and a member already, have handlers of the
+  application's own (404, 409): reading the request knows nothing of teams.
+
+The port test, with a stand-in for the use case, shows what each request becomes. JSON and a form
+are read alike; in a form every value is text, read as the type asks (`'36'`, an int):
 
 ```{literalinclude} example/tests/Ports/Http/JoinTeamEndpointTest.php
 :language: php
 :caption: tests/Ports/Http/JoinTeamEndpointTest.php
-:start-at: public function testTheRouteAndTheBodyAreReadIntoTheCommand
-:end-before: private static function send
 ```
 
 ## Where each value comes from
@@ -69,17 +84,26 @@ A body that is a JSON list is read with `MapList::of(Row::class)`: a `list<Row>`
 as `MapRequest` maps one, the route and the query left out. A problem's path starts with its row:
 `2.name`; a row that is not an object at all is its index alone (`2`, an int key).
 
-```{literalinclude} example/src/Presentation/Http/Orders/AddRowsEndpoint.php
+Importing users, `POST /users/import`, takes a JSON list. Each row is read into a `Row`, and the
+list handed on as the use case's command:
+
+```{literalinclude} example/src/Presentation/Http/ImportUsers/ImportUsersEndpoint.php
 :language: php
-:caption: src/Presentation/Http/Orders/AddRowsEndpoint.php
+:caption: src/Presentation/Http/ImportUsers/ImportUsersEndpoint.php
 ```
 
-```{literalinclude} example/tests/Ports/Http/AddRowsEndpointTest.php
+`ToImport` turns the `list<Row>` into the command, `Import`. A row that is not a `Row` is a
+problem of its row, the first row being 0:
+
+```{literalinclude} example/tests/Ports/Http/ImportUsersEndpointTest.php
 :language: php
-:caption: tests/Ports/Http/AddRowsEndpointTest.php
-:start-at: public function testAProblemIsByItsRow
-:end-before: public function testEachRowIsRead
+:caption: tests/Ports/Http/ImportUsersEndpointTest.php
 ```
+
+`MapRequest` refuses a body that is a list (`UnreadableBody`): a list comes on its own, with no
+route parameters beside it. Where the route names something the list belongs to
+(`/orders/{id}/rows`), the body is an object with the list in it (`{"rows": […]}`), read by
+`MapRequest` as any field is.
 
 ## What PHPStan checks
 
