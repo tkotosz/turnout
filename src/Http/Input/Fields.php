@@ -22,14 +22,15 @@ final readonly class Fields
      */
     public static function of(ServerRequestInterface $request, bool $list = false): array|UnreadableBody
     {
+        $type = strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0]));
         $parsed = $request->getParsedBody();
-        if (is_array($parsed)) {
+        $parsed = is_object($parsed) ? get_object_vars($parsed) : $parsed;
+        // a form PHP parsed (into $_POST), or fields a middleware parsed; a request built from
+        // PHP's globals carries the empty $_POST for any other body (JSON): that one is read here
+        $form = $type === 'application/x-www-form-urlencoded' || $type === 'multipart/form-data';
+        if (is_array($parsed) && ($form || $parsed !== [])) {
             return [$parsed, true];
         }
-        if (is_object($parsed)) {
-            return [get_object_vars($parsed), true];
-        }
-        $type = strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0]));
         $stream = $request->getBody();
         if ($stream->isSeekable()) {
             $stream->rewind();
