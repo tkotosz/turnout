@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Example\Tests\EndToEnd;
 
-use Example\Domain\NameTaken;
-use Example\Domain\User;
-use Example\Domain\UserNotFound;
 use Example\Domain\Users;
+use Example\Tests\DownUsers;
 use PHPUnit\Framework\TestCase;
 use Turnout\Kernel;
 use Turnout\Testing\Requests;
@@ -19,18 +17,7 @@ final class ServerErrorTest extends TestCase
 {
     public function testAnExceptionInAStepIsAnswered500(): void
     {
-        $down = new class implements Users {
-            public function find(string $name): User|UserNotFound
-            {
-                throw new \RuntimeException('the database is down');
-            }
-
-            public function add(User $user): User|NameTaken
-            {
-                throw new \RuntimeException('the database is down');
-            }
-        };
-        $kernel = Kernel::boot(dirname(__DIR__, 2), [Users::class => $down, Traces::class => null]);
+        $kernel = Kernel::boot(dirname(__DIR__, 2), [Users::class => new DownUsers(), Traces::class => null]);
 
         $answer = $kernel->handle(Requests::get('/users/ada'));
 

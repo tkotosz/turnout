@@ -2,9 +2,20 @@
 
 declare(strict_types=1);
 
+use Example\Domain\ApiTokens;
+use Example\Domain\Note;
+use Example\Domain\Notes;
+use Example\Domain\Order;
+use Example\Domain\Orders;
+use Example\Domain\Passwords;
+use Example\Domain\Team;
+use Example\Domain\Teams;
 use Example\Domain\Users;
-use Example\Presentation\Http\Auth\Member;
-use Example\Presentation\Http\Auth\MemberByToken;
+use Example\Infrastructure\InMemoryApiTokens;
+use Example\Infrastructure\InMemoryNotes;
+use Example\Infrastructure\InMemoryOrders;
+use Example\Infrastructure\InMemoryPasswords;
+use Example\Infrastructure\InMemoryTeams;
 use Example\Infrastructure\InMemoryUsers;
 use Example\Presentation\Cli\Cli;
 use Example\Presentation\Http\Api;
@@ -27,8 +38,16 @@ return [
     // where users are kept: in memory here; an application keeps them in a database
     Users::class => InMemoryUsers::class,
 
-    // the API tokens and whose they are: an application keeps a hash of each, in a database
-    MemberByToken::class => static fn (): MemberByToken => new MemberByToken(['t-ada' => new Member('ada', [7])]),
+    // the rest kept in memory too, with a little to begin with: an application keeps them in a
+    // database, and its passwords and API tokens as hashes, as these adapters do
+    Orders::class => static fn (): Orders => new InMemoryOrders([
+        new Order(7, 'ada', 'tea, 2 boxes'),
+        new Order(8, 'alan', 'milk'),
+    ]),
+    Teams::class => static fn (): Teams => new InMemoryTeams([new Team(7)]),
+    Passwords::class => static fn (): Passwords => InMemoryPasswords::of(['ada' => 'correct horse']),
+    ApiTokens::class => static fn (): ApiTokens => InMemoryApiTokens::of(['t-ada' => 'ada']),
+    Notes::class => static fn (): Notes => new InMemoryNotes([new Note(7, 'Buy tea.', '2026-12-11 10:00:00')]),
 
     // the sessions of signed-in browsers, and the cookie carrying a session's id
     Sessions::class => InMemorySessions::class,

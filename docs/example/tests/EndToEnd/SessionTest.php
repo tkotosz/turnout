@@ -13,12 +13,17 @@ use Turnout\Trace\Traces;
 /** A session from one request to the next, through the booted application. */
 final class SessionTest extends TestCase
 {
-    public function testSignedInUntilSignedOutAndNeverByAnotherSite(): void
+    public function testSignedInWithThePasswordUntilSignedOutAndNeverByAnotherSite(): void
     {
         $kernel = Kernel::boot(dirname(__DIR__, 2), [Traces::class => null]);
 
-        $signIn = $kernel->handle(Requests::to('POST', 'https://app.example/session')
-            ->withHeader('Origin', 'https://app.example'));
+        $wrong = Requests::form('https://app.example/session', ['name' => 'ada', 'password' => 'wrong']);
+        self::assertSame(401, $kernel->handle($wrong->withHeader('Origin', 'https://app.example'))->getStatusCode());
+
+        $signIn = $kernel->handle(
+            Requests::form('https://app.example/session', ['name' => 'ada', 'password' => 'correct horse'])
+                ->withHeader('Origin', 'https://app.example'),
+        );
         $session = Responses::cookie($signIn, 'session');
         self::assertSame(204, $signIn->getStatusCode());
         self::assertNotNull($session);

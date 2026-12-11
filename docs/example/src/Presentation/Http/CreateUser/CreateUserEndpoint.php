@@ -6,6 +6,7 @@ namespace Example\Presentation\Http\CreateUser;
 
 use Example\Application\CreateUser\CreateUser;
 use Example\Application\CreateUser\Data\NewUser;
+use Example\Presentation\Http\Answer\AnswerNameTaken;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Input\BadRequest;

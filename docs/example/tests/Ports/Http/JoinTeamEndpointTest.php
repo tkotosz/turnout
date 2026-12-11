@@ -24,11 +24,11 @@ final class JoinTeamEndpointTest extends TestCase
         $joinTeam = StandIn::giving(new Member(7, 'ada@example.com'));
 
         $answer = self::send(
-            Requests::json('/teams/7/members', ['email' => 'ada@example.com', 'password' => 's3cret', 'age' => 36]),
+            Requests::json('/teams/7/members', ['email' => 'ada@example.com', 'name' => 'Ada', 'age' => 36]),
             $joinTeam,
         );
 
-        self::assertEquals(new NewMember(7, 'ada@example.com', 's3cret', 36), $joinTeam->received());
+        self::assertEquals(new NewMember(7, 'ada@example.com', 'Ada', 36), $joinTeam->received());
         self::assertSame(201, Responses::status($answer));
     }
 
@@ -37,24 +37,24 @@ final class JoinTeamEndpointTest extends TestCase
         $joinTeam = StandIn::giving(new Member(7, 'ada@example.com'));
 
         self::send(
-            Requests::form('/teams/7/members', ['email' => 'ada@example.com', 'password' => 's3cret', 'age' => '36']),
+            Requests::form('/teams/7/members', ['email' => 'ada@example.com', 'name' => 'Ada', 'age' => '36']),
             $joinTeam,
         );
 
-        self::assertEquals(new NewMember(7, 'ada@example.com', 's3cret', 36), $joinTeam->received());
+        self::assertEquals(new NewMember(7, 'ada@example.com', 'Ada', 36), $joinTeam->received());
     }
 
     public function testEveryProblemIsAnsweredWith422ByField(): void
     {
         $answer = self::send(
-            Requests::json('/teams/7/members', ['email' => '', 'password' => 12345]),
+            Requests::json('/teams/7/members', ['email' => '', 'name' => 12345]),
             StandIn::giving(new Member(7, 'ada@example.com')),
         );
 
         self::assertSame(422, Responses::status($answer));
         self::assertSame([
             'email' => 'The value given is not a valid non-empty string.',
-            'password' => 'The value given is not a valid string.',
+            'name' => 'The value given is not a valid string.',
             'age' => 'Value *missing* is not a valid integer between 1 and 120.',
         ], Responses::problem($answer)['errors']);
     }

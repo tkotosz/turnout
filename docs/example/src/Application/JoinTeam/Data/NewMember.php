@@ -11,7 +11,7 @@ final readonly class NewMember
      * @param non-empty-string $email
      * @param int<1, 120> $age
      */
-    public function __construct(public int $team, public string $email, public string $password, public int $age)
+    public function __construct(public int $team, public string $email, public string $name, public int $age)
     {
     }
 }

@@ -4,24 +4,21 @@ declare(strict_types=1);
 
 namespace Example\Presentation\Http\Notes;
 
+use Example\Domain\Note;
 use Psr\Http\Message\ResponseInterface;
 use Turnout\Http\Respond;
-use Turnout\Http\Routing\Matched;
 
-/** 200: the note (the expensive work), its ETag made of the same version. */
+/** 200: the note, its ETag made of its version, as UnlessUnchanged checks it. */
 final readonly class RespondWithNote
 {
-    public function __construct(private Respond $respond, private NoteVersions $versions)
+    public function __construct(private Respond $respond)
     {
     }
 
-    /** @param Matched<array{id: int}> $matched */
-    public function __invoke(Matched $matched): ResponseInterface
+    public function __invoke(Note $note): ResponseInterface
     {
-        $id = $matched->params['id'];
+        $answer = $this->respond->json(200, ['id' => $note->id, 'text' => $note->text]);
 
-        $note = $this->respond->json(200, ['id' => $id]);
-
-        return $this->respond->cached($note, version: $this->versions->of($id) ?? '');
+        return $this->respond->cached($answer, version: $note->updatedAt);
     }
 }

@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Example\Tests\EndToEnd;
 
-use Example\Domain\NameTaken;
-use Example\Domain\User;
-use Example\Domain\UserNotFound;
 use Example\Domain\Users;
+use Example\Tests\DownUsers;
 use PHPUnit\Framework\TestCase;
 use Turnout\Kernel;
 use Turnout\Testing\Requests;
@@ -35,7 +33,7 @@ final class TracesTest extends TestCase
     {
         $kernel = Kernel::boot(dirname(__DIR__, 2), [
             Traces::class => new Traces($this->folder, Keep::Every),
-            Users::class => self::down(),
+            Users::class => new DownUsers(),
         ]);
 
         foreach (['/hello/ada', '/goodbye', '/users/ada'] as $path) {
@@ -64,21 +62,5 @@ final class TracesTest extends TestCase
             ['@' => 'ServerRequest', 'method' => 'GET', 'path' => '/orders/7', 'headers' => ['Authorization' => '***']],
             $run['input']['full'] ?? null,
         );
-    }
-
-    /** Users whose store is down. */
-    private static function down(): Users
-    {
-        return new class implements Users {
-            public function find(string $name): User|UserNotFound
-            {
-                throw new \RuntimeException('the database is down');
-            }
-
-            public function add(User $user): User|NameTaken
-            {
-                throw new \RuntimeException('the database is down');
-            }
-        };
     }
 }

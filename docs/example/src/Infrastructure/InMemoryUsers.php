@@ -20,6 +20,14 @@ final class InMemoryUsers implements Users
         return $this->users[$name] ?? new UserNotFound($name);
     }
 
+    public function all(): array
+    {
+        $users = $this->users;
+        ksort($users);
+
+        return array_values($users);
+    }
+
     public function add(User $user): User|NameTaken
     {
         if (isset($this->users[$user->name])) {

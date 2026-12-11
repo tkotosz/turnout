@@ -16,7 +16,7 @@ use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
-/** POST /teams/{team}/members: the request read into a NewMember, 201; not one, 422; a body that can't be read, 400. */
+/** POST /teams/{team}/members: the request read into a NewMember, 201; not one, 422; unreadable, 400; no such team, 404; in it already, 409. */
 final readonly class JoinTeamEndpoint
 {
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
@@ -27,6 +27,8 @@ final readonly class JoinTeamEndpoint
             ->pipe(MapRequest::to(NewMember::class))
             ->pipe(JoinTeam::class)
             ->pipe(RespondJoined::class)
+            ->pipeError(AnswerNoSuchTeam::class)
+            ->pipeError(AnswerAlreadyMember::class)
             ->pipeError(UnprocessableInput::class)
             ->pipeError(BadRequest::class);
     }
