@@ -54,7 +54,7 @@ final readonly class Handler implements RequestHandlerInterface
         if ($preflight !== null) {
             return $preflight;
         }
-        $response = NotModified::answer($request, $this->answered($request));
+        $response = new NotModified()->answer($request, $this->answered($request));
 
         return $this->cors === null ? $response : $this->cors->answer($request, $response);
     }

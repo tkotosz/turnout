@@ -6,20 +6,19 @@ namespace Turnout\Http;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * A conditional request answered: a `GET` or `HEAD` answered 200 with an `ETag` (`Respond::cached()`)
  * becomes 304 Not Modified, with no body, when the request's `If-None-Match` names that `ETag`: the
  * client has it already. The `Handler` does it for every response; one without an `ETag` is left
- * as it is.
+ * as it is. It is also a PSR-15 middleware, for a PSR-15 stack of another framework.
  */
-final class NotModified
+final readonly class NotModified implements MiddlewareInterface
 {
-    private function __construct()
-    {
-    }
-
-    public static function answer(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
+    /** The response, or 304 when the request's `If-None-Match` names its `ETag`. */
+    public function answer(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $etag = $response->getHeaderLine('ETag');
         if ($etag === '' || $response->getStatusCode() !== 200 || !in_array(strtoupper($request->getMethod()), ['GET', 'HEAD'], true)) {
@@ -37,5 +36,10 @@ final class NotModified
         }
         // a 304 has no body
         return $response->withStatus(304)->withoutHeader('Content-Type')->withoutHeader('Content-Length')->withBody(new IterableStream([]));
+    }
+
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        return $this->answer($request, $handler->handle($request));
     }
 }

@@ -10,7 +10,7 @@ A `GET` or `HEAD` answered 200 with an `ETag` (`$respond->cached(...)`, see
 [Responses](responses.md)) becomes 304 Not Modified, with no body, when the request's
 `If-None-Match` names that `ETag` (compared weakly: `W/"x"` and `"x"` are the same). The
 application runs as always; only the bytes sent are saved. A response without an `ETag` is left
-as it is.
+as it is. `NotModified` is also a PSR-15 middleware, for a PSR-15 stack of another framework.
 
 ## Cross-origin requests (CORS)
 
