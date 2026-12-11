@@ -98,6 +98,7 @@ use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
 use Example\Presentation\Http\ListUsers\ListUsersEndpoint;
 use Example\Presentation\Http\Notes\NoteEndpoint;
 use Example\Presentation\Http\Orders\GetOrderEndpoint;
+use Example\Presentation\Http\RemoveUsers\RemoveUsersEndpoint;
 use Example\Presentation\Http\Session\SignInEndpoint;
 use Example\Presentation\Http\Session\SignOutEndpoint;
 use Example\Presentation\Http\Session\WhoAmIEndpoint;
@@ -124,6 +125,7 @@ final readonly class Api implements Application
                 GetUserEndpoint::class,
                 CreateUserEndpoint::class,
                 ImportUsersEndpoint::class,
+                RemoveUsersEndpoint::class,
                 GetOrderEndpoint::class,
                 MyOrderEndpoint::class,
                 AddRowsEndpoint::class,

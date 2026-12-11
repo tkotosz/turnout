@@ -26,4 +26,9 @@ final class DownUsers implements Users
     {
         throw new \RuntimeException('the database is down');
     }
+
+    public function remove(string $name): void
+    {
+        throw new \RuntimeException('the database is down');
+    }
 }
