@@ -13,6 +13,7 @@ use Psr\Http\Message\StreamInterface;
  */
 final class IterableStream implements StreamInterface
 {
+    /** @var \Iterator<mixed, mixed>|null the chunks as given (`read()` skips one that is no string); null once closed */
     private ?\Iterator $chunks;
 
     /** what has been taken from the chunks and not read yet */
@@ -32,7 +33,11 @@ final class IterableStream implements StreamInterface
         $this->chunks = $chunks instanceof \Iterator ? $chunks : (static fn (): \Generator => yield from $chunks)();
     }
 
-    /** The chunks, at the one not taken yet: started, or moved on, only now that it is needed. */
+    /**
+     * The chunks, at the one not taken yet: started, or moved on, only now that it is needed.
+     *
+     * @return \Iterator<mixed, mixed>|null
+     */
     private function chunks(): ?\Iterator
     {
         if ($this->chunks === null) {
