@@ -9,10 +9,14 @@ use Example\Infrastructure\InMemoryUsers;
 use Example\Presentation\Cli\Cli;
 use Example\Presentation\Http\Api;
 use Turnout\Application;
+use Tkotosz\Container\Container;
 use Turnout\Console\Commands;
+use Turnout\Environment;
 use Turnout\Http\Auth\InMemorySessions;
 use Turnout\Http\Auth\SessionCookie;
 use Turnout\Http\Auth\Sessions;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
 
 // What autowiring can't handle: every other class is created from its constructor.
 return [
@@ -29,4 +33,11 @@ return [
     // the sessions of signed-in browsers, and the cookie carrying a session's id
     Sessions::class => InMemorySessions::class,
     SessionCookie::class => static fn (): SessionCookie => SessionCookie::named('session'),
+
+    // the runs kept, to replay in the viewer (vendor/bin/turnout view): in development (APP_ENV=dev)
+    // every run, with its values, secrets masked; elsewhere the failed runs only, without values.
+    // At most 200 a pipeline, the oldest removed first; files given relative to the project
+    Traces::class => static fn (Container $c): Traces => $c->get(Environment::class)->isDevelopment()
+        ? new Traces(dirname(__DIR__) . '/var/traces', Keep::Every, values: true, root: dirname(__DIR__))
+        : new Traces(dirname(__DIR__) . '/var/traces', Keep::Failures, root: dirname(__DIR__)),
 ];

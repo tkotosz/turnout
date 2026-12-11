@@ -49,6 +49,23 @@ final class TracesTest extends TestCase
         self::assertSame(['GET /users/{name}: something broke', 'GET (no route)', 'GET /hello/{name}'], $runs);
     }
 
+    public function testValuesAreKeptOnlyWhenAskedForWithSecretsMasked(): void
+    {
+        $kernel = Kernel::boot(dirname(__DIR__, 2), [
+            Traces::class => new Traces($this->folder, Keep::Every, values: true),
+        ]);
+
+        $kernel->handle(Requests::withToken(Requests::get('/orders/7'), 't-ada'));
+
+        $traces = new Traces($this->folder);
+        $run = $traces->trace('Example API', $traces->runs('Example API')[0]['id']);
+        self::assertIsArray($run);
+        self::assertSame(
+            ['@' => 'ServerRequest', 'method' => 'GET', 'path' => '/orders/7', 'headers' => ['Authorization' => '***']],
+            $run['input']['full'] ?? null,
+        );
+    }
+
     /** Users whose store is down. */
     private static function down(): Users
     {

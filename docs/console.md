@@ -342,4 +342,4 @@ When the services define `Traces`, a command's runs are kept like requests: unde
 name, labeled with the command's name, with the input object as data and secrets masked by name (a
 `password` option). A question its steps asked is kept with its answer, and the last progress
 of each step. `vendor/bin/turnout view` shows each command's pipeline beside the application,
-and replays its runs (see [Tracing](tracing.md)).
+and replays its runs (see [Tracing](tracing.md) and [The viewer](viewer.md)).

@@ -81,6 +81,7 @@ responses
 edge
 psr-15
 tracing
+viewer
 console
 testing
 ```

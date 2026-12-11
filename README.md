@@ -202,7 +202,10 @@ The documentation, in `docs/`:
   requests (`Cors`), the client's address behind trusted proxies (`ClientIp`).
 - [PSR-15, PSR-7 and PSR-17](docs/psr-15.md): `Handler`, `Middleware`, the front controller, the
   PSR-7/17 implementation.
-- [Tracing](docs/tracing.md): the runs kept, labeled by route, and viewed.
+- [Tracing](docs/tracing.md): turning it on and off, what is kept (every run or the failures,
+  values, secrets masked), where the files go.
+- [The viewer](docs/viewer.md): the boards, the runs replayed, `turnout view` and its options,
+  `turnout export`.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
   the terminal (`AnswersQuestions`, `Terminal`, `--yes`), stopping with Ctrl+C, `Outcome`, the

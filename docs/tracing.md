@@ -1,59 +1,115 @@
 # Tracing
 
-The library records a run of a pipeline as a document (`turnout.trace/1`): every stage it went
-through, with the time, and the values when asked for. The framework keeps them as files, and
-writes beside them the document of each version of the pipeline they ran on
-(`turnout.pipeline/1`): a viewer started on the folder replays every run on the board it ran on.
+A trace is the record of one run of a pipeline: every stage the input went through, on which rail,
+with the time it took, and the values when asked for. The framework keeps the traces of the
+application's requests and of its console commands as files, and [the viewer](viewer.md) replays
+them on the board of the pipeline they ran on: to learn how an application works, and to find
+where a request went wrong.
 
-## At the edge
+## Turning it on
 
-Given `Traces`, the kernel keeps each request's run, labeled with the route it took, never its
-path (a path may hold personal data):
+Tracing is on when the container has `Traces`: `config/services.php` defines it, with the folder the
+runs go to. The skeleton's definition keeps every run, with its values, in development, and only
+the failed runs, without values, anywhere else:
+
+```{literalinclude} example/config/services.php
+:language: php
+:caption: config/services.php
+:start-at: // the runs kept
+:end-before: ];
+```
+
+Where the application runs is `APP_ENV` (`dev`, `test`, `prod`; `.env` and the real environment,
+see [A project](projects.md#the-environment)). With no `APP_ENV` anywhere it is `prod`: what is
+kept or shown only in development stays off unless asked for.
+
+## Turning it off
+
+Leave `Traces` out of `config/services.php`, and nothing is kept: the kernel runs the application
+without a recorder. A test takes it away for itself, keeping the project's definition:
+
+```{code-block} php
+Kernel::boot(dirname(__DIR__), [Traces::class => null]);
+```
+
+## What is kept
+
+`new Traces($folder, keep: …, values: …, most: …, root: …, secrets: …)`:
+
+- **`keep`**: `Keep::Failures`, the default, keeps a run where something broke (a step threw) or
+  that did not end with a value; `Keep::Every` keeps every run. An application answers every error
+  with a response, so in production a failed run is a request a step threw on: the 500s.
+- **`values`**: off by default. A run then keeps the types on each rail, the classes of the errors
+  and exceptions, and the times, but no value. On, it keeps the values too: a request as its
+  method, path, query, headers, cookies and body (parsed when it is JSON or a form), a response as
+  its status, headers and body, other objects as their public fields. Values may be personal data:
+  keep them in development, not in production.
+- **`secrets`**: with values on, a field, a key or a header named with one of these words is kept
+  as `***`. The default is the library's list (`password`, `token`, `authorization`, `cookie`,
+  `apikey`, `session`, …), so `X-Api-Key` and `csrf_token` are masked too. A step named so
+  (`HashPassword`) has what it takes and gives masked as a whole.
+- **`most`**: at most this many runs a pipeline, 200 by default; the oldest go first.
+- **`root`**: the project's folder. The pipelines' documents give each step's file relative to it,
+  never a path from the machine's root, so the files can be shared.
+
+A run kept with values, a request with a token:
+
+```{literalinclude} example/tests/EndToEnd/TracesTest.php
+:language: php
+:caption: tests/EndToEnd/TracesTest.php
+:start-at: public function testValuesAreKeptOnlyWhenAskedForWithSecretsMasked
+:end-before: /** Users whose store is down. */
+```
+
+## Where the files go
+
+Into the folder given, one folder per pipeline, named after it, and beside them `_pipelines/`:
+
+```text
+var/traces/
+  _pipelines/
+    example-api-1303640cafc8.json       the application's document, once per version
+    greet-command-896149fc2d93.json     a console command's
+  example-api/
+    20261211-224331-062036-0333.json    a request's run, named by when it ran
+  greet-command/
+    20261211-224331-070950-8ccf.json    a command's run
+```
+
+- **A run** is a `turnout.trace/1` document: its label, when it ran, how long it took, its outcome
+  (a value, or the error it ended with), whether something broke, and every stage.
+- **A pipeline's document** (`turnout.pipeline/1`) is written once per version, when the first run
+  on that version is kept: a run is always replayed on the board it ran on, even after the code
+  has changed. The version is a hash of the document.
+- Both formats have JSON Schemas (`tkotosz/turnout-schemas`).
+- The folder is the application's to manage: the skeleton puts it under `var/`, which git ignores,
+  and it can be deleted at any time.
+
+The requests are kept under the application's name, and labeled with the route they took, never
+their path (a path may hold personal data): `GET /users/{name}`, or `GET (no route)`. A route
+inside a route's pipeline is the more precise label. A console command's runs are kept under its
+pipeline's name, labeled with the command's name (`hello:greet`), its input object as the data; a
+question its steps asked is kept with its answer, and the last progress of each step.
 
 ```{literalinclude} example/tests/EndToEnd/TracesTest.php
 :language: php
 :caption: tests/EndToEnd/TracesTest.php
 :start-at: public function testEveryRunIsKeptByTheRouteItTook
-:end-before: /** Users whose store is down. */
+:end-before: public function testValuesAreKeptOnlyWhenAskedForWithSecretsMasked
 ```
 
-In a project, `config/services.php` defines `Traces`: the skeleton keeps every run with its values
-in development, and the failed runs only, without values, elsewhere (see [A project](projects.md)).
-Each run is a file in a folder of its pipeline (`example-api/<run>.json`), beside the pipeline's
-documents (`_pipelines/example-api-<version>.json`).
+An exception leaving the application (code that said it throws nothing, and threw) is kept too,
+then thrown on.
 
+## Outside the kernel
 
-- **What is kept**: `Keep::Every` keeps every run; `Keep::Failures` (the default) the runs where
-  something broke, or that did not end with a value. At most `most` runs a pipeline (200 by
-  default), the oldest removed first.
-- **Values** are left out unless asked for (`new Traces($folder, values: true)`): a run keeps types,
-  errors' and exceptions' classes, and times. Values may be personal data. Kept, a request is its
-  method, path, query, headers, cookies and body (parsed, or its text; JSON read as data), a
-  response its status, headers and body (`Trace\HttpMessages`); other objects their public
-  fields.
-- **Secrets** are kept as `***` when values are: a field, a key or a header named with one of
-  the library's `Recorder::SECRETS` (`password`, `token`, `authorization`, `cookie`, `apikey`,
-  `session`, …; `X-Api-Key`, `csrf_token` too), or of the words given instead (`new
-  Traces($folder, values: true, secrets: ['password', 'pin'])`). A step named so (`HashPassword`),
-  or in a part of `all` named so, has what it takes and gives masked as a whole.
-- **Where steps are written**: the pipeline's documents give each step's file relative to the
-  project (`new Traces($folder, root: $projectFolder)`; with none, the file's name only), never a
-  path from the machine's root, so the files can be shared.
-- **The label** is the route the request took (`GET /hello/{name}`): the last route given on the
-  way, so a route inside a route's pipeline is the more precise. A request no route took: its
-  method and `(no route)`.
-- **The pipeline's document** is written once per version, in `_pipelines/`, when a run on that
-  version is kept.
-- An exception leaving the application (code that said it throws nothing, and threw) is kept,
-  then thrown on.
-
-A `Middleware` given `Traces` keeps the requests it answers; one it hands on is not its own, and is
-not kept.
-
-## Elsewhere
-
-`Traces::run()` runs any pipeline and keeps its run, as `$pipeline($input)` runs it: a job, a
-command, a queue's consumer.
+- **A job, a queue's consumer**: `Traces::run()` runs any pipeline and keeps its run, as
+  `$pipeline($input)` runs it.
+- **In another framework's PSR-15 stack**: `Middleware` given `Traces` keeps the requests it
+  answers; a request it hands on is not its own, and is not kept (see
+  [PSR-15](psr-15.md#middleware)).
+- **Other observers**: an `Observer` in the container (a logger, metrics) is told about every
+  run beside the recorder; `Observers` tells several about a run as one.
 
 ```php
 <?php
@@ -87,21 +143,4 @@ HELLO
 a greeting
 ```
 
-The label may also be a function, asked once the run has ended, and an observer may be told about
-the run beside the recorder: `Handler` uses both. `Observers` tells several observers about a run
-as one.
-
-## Viewing them
-
-The Turnout viewer (a project of its own) is started on the folder: it draws each pipeline, lists
-its runs, and replays each on the board of the version it ran on; runs kept while it is open come
-in by themselves. In a project, `vendor/bin/turnout view` serves the viewer from this package, on
-the application, the console commands and the runs its `Traces` keep (see [A project](projects.md#the-command-line)).
-Outside one, `vendor/bin/turnout view --pipelines pipelines.php --traces <folder>` serves it on
-the pipelines the file returns.
-
-The viewer shows each step's class by its full name, and its file and line, each with a copy
-button. Started with an editor (`--editor vscode`, `zed` or `phpstorm`, or `TURNOUT_EDITOR`), the
-file is a link opening the editor at that line; with none, there are no links. Another editor is
-given as its address, with `{path}` (the file's whole path) or `{file}` (relative to the
-project), and `{line}`: `--editor 'subl://open?url=file://{path}&line={line}'`.
+The label may also be a function, asked once the run has ended.

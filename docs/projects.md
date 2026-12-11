@@ -360,7 +360,7 @@ console commands (see [Console commands](console.md)). `vendor/bin/turnout list`
 - **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: the viewer. It
   draws the application and the console commands, lists the runs its `Traces` kept, and replays
   each one. With an editor (or `TURNOUT_EDITOR`), a step's file opens in it
-  ([Tracing](tracing.md#viewing-them)).
+  ([The viewer](viewer.md)).
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
 
