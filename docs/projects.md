@@ -97,8 +97,8 @@ application with an error unanswered. Two answers come with the framework:
 ## Classes named, made by the container
 
 A pipeline names its routes, steps and handlers by class (`SayHello::class`), and the kernel has
-the container make them when it builds the application: the pipeline's `resolve()` (see the
-library's "Steps named by class"). So a class's dependencies are its own business: a route does
+the container make them when it builds the application: `PipelineResolver`, which calls the
+pipeline's `resolve()` with the container (see the library's "Steps named by class"). So a class's dependencies are its own business: a route does
 not take its steps in its constructor to hand them on, and the application does not take its
 routes.
 
@@ -110,6 +110,9 @@ routes.
 - The application is built once, before the first request, and every class it names is built
   then: a class the container can't build fails at once, naming the chain of classes that led to
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
+- Anything else running a pipeline named by class (a test, a worker) asks the container for the
+  same `PipelineResolver`: `$container->get(PipelineResolver::class)->resolve(new SayHello()())`
+  gives the pipeline ready to run, its types kept.
 - PHPStan reads a class named as its object (with `tkotosz/turnout-phpstan`): the types are the
   ones the objects would give, and a step that does not fit is reported where it is named.
 - **Name a step for what it does, a value or an error for what it is.** A step is a verb
@@ -353,7 +356,8 @@ self::assertSame('Email taken', Responses::problem($kernel->handle($signedIn))['
 ```
 
 A step is tested on its own too, built by hand: `new Greet(new Respond())`. So is a route's
-pipeline, its classes made by a container: `(new SayHello())()->resolve($container->get(...))`.
+pipeline, its classes made by a container:
+`$container->get(PipelineResolver::class)->resolve(new SayHello()())`.
 
 ## The command line
 
