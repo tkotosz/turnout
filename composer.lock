@@ -1344,16 +1344,16 @@
         },
         {
             "name": "tkotosz/container",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/container.git",
-                "reference": "a77d526a221994d657942a7c63d304237149026d"
+                "reference": "7222764080466d293cfe94ec3eb4db931d9c09da"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/container/zipball/a77d526a221994d657942a7c63d304237149026d",
-                "reference": "a77d526a221994d657942a7c63d304237149026d",
+                "url": "https://api.github.com/repos/tkotosz/container/zipball/7222764080466d293cfe94ec3eb4db931d9c09da",
+                "reference": "7222764080466d293cfe94ec3eb4db931d9c09da",
                 "shasum": ""
             },
             "require": {
@@ -1365,7 +1365,8 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
@@ -1387,23 +1388,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/container/issues",
-                "source": "https://github.com/tkotosz/container/tree/1.0.0"
+                "source": "https://github.com/tkotosz/container/tree/1.0.1"
             },
-            "time": "2026-12-10T15:28:19+00:00",
-            "published-time": "2026-12-10T17:46:17+00:00"
+            "time": "2026-12-11T17:46:30+00:00",
+            "published-time": "2026-12-11T17:48:34+00:00"
         },
         {
             "name": "tkotosz/no-throw",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/no-throw.git",
-                "reference": "525ca244bba68c49239efabf8e255ea33d950d0a"
+                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/525ca244bba68c49239efabf8e255ea33d950d0a",
-                "reference": "525ca244bba68c49239efabf8e255ea33d950d0a",
+                "url": "https://api.github.com/repos/tkotosz/no-throw/zipball/c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
+                "reference": "c75ce8a306c7b766881243e27b1df3a1c5fc0f87",
                 "shasum": ""
             },
             "require": {
@@ -1411,7 +1412,8 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
@@ -1432,10 +1434,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/no-throw/issues",
-                "source": "https://github.com/tkotosz/no-throw/tree/1.0.0"
+                "source": "https://github.com/tkotosz/no-throw/tree/1.0.1"
             },
-            "time": "2026-12-10T18:06:47+00:00",
-            "published-time": "2026-12-10T18:08:19+00:00"
+            "time": "2026-12-11T17:43:53+00:00",
+            "published-time": "2026-12-11T17:44:54+00:00"
         },
         {
             "name": "tkotosz/turnout-pipeline",
@@ -1443,7 +1445,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "b5e6ec806555dcb1fe0c820f320326465745a484"
+                "reference": "006a3af147a4dada9666db28cafa30309e261709"
             },
             "require": {
                 "php": ">=8.4",
@@ -1486,16 +1488,16 @@
         },
         {
             "name": "tkotosz/types",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/types.git",
-                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90"
+                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/types/zipball/73ad40f9d45c9db62d651b6c60db4856aaeafb90",
-                "reference": "73ad40f9d45c9db62d651b6c60db4856aaeafb90",
+                "url": "https://api.github.com/repos/tkotosz/types/zipball/3ff5815b24d042dd977285ea29f38bff008d89de",
+                "reference": "3ff5815b24d042dd977285ea29f38bff008d89de",
                 "shasum": ""
             },
             "require": {
@@ -1503,7 +1505,8 @@
             },
             "require-dev": {
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {
@@ -1524,10 +1527,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/types/issues",
-                "source": "https://github.com/tkotosz/types/tree/1.0.0"
+                "source": "https://github.com/tkotosz/types/tree/1.0.1"
             },
-            "time": "2026-12-10T17:54:14+00:00",
-            "published-time": "2026-12-10T17:59:35+00:00"
+            "time": "2026-12-11T17:45:02+00:00",
+            "published-time": "2026-12-11T17:46:09+00:00"
         }
     ],
     "packages-dev": [
@@ -3884,16 +3887,16 @@
         },
         {
             "name": "tkotosz/phpstan-no-throw",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/phpstan-no-throw.git",
-                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299"
+                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
-                "reference": "14d71f35cabc1faf327dd4a837e7b7b2b72b1299",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-no-throw/zipball/8023f99f85ccf90abeee4cb0d339e11451c48b6b",
+                "reference": "8023f99f85ccf90abeee4cb0d339e11451c48b6b",
                 "shasum": ""
             },
             "require": {
@@ -3902,6 +3905,7 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/no-throw": "^1.0"
             },
             "type": "phpstan-extension",
@@ -3931,23 +3935,23 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-no-throw/issues",
-                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.0"
+                "source": "https://github.com/tkotosz/phpstan-no-throw/tree/1.0.1"
             },
-            "time": "2026-12-10T19:16:44+00:00",
-            "published-time": "2026-12-10T19:19:59+00:00"
+            "time": "2026-12-11T17:46:51+00:00",
+            "published-time": "2026-12-11T17:48:52+00:00"
         },
         {
             "name": "tkotosz/phpstan-utility-types",
-            "version": "1.0.0",
+            "version": "1.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tkotosz/phpstan-utility-types.git",
-                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4"
+                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/720f65ebb5c1c4861010b1395fa22e54019326e4",
-                "reference": "720f65ebb5c1c4861010b1395fa22e54019326e4",
+                "url": "https://api.github.com/repos/tkotosz/phpstan-utility-types/zipball/5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
+                "reference": "5cf8646d1e7a603c29df79b2d380fc64ac5d93be",
                 "shasum": ""
             },
             "require": {
@@ -3955,7 +3959,8 @@
                 "phpstan/phpstan": "^2.4"
             },
             "require-dev": {
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -3984,10 +3989,10 @@
             ],
             "support": {
                 "issues": "https://github.com/tkotosz/phpstan-utility-types/issues",
-                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.0"
+                "source": "https://github.com/tkotosz/phpstan-utility-types/tree/1.0.1"
             },
-            "time": "2026-12-10T18:22:22+00:00",
-            "published-time": "2026-12-10T18:32:49+00:00"
+            "time": "2026-12-11T17:45:25+00:00",
+            "published-time": "2026-12-11T17:47:46+00:00"
         },
         {
             "name": "tkotosz/turnout-phpstan",
@@ -3995,7 +4000,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "daa1221fd7f7cbecc92cdec4f92a86de6d70af03"
+                "reference": "ca71532a64cdde86d695f95d7f689208ca7d164f"
             },
             "require": {
                 "php": ">=8.4",
