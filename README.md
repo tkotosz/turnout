@@ -92,11 +92,11 @@ use Example\Presentation\Http\Auth\MyOrderEndpoint;
 use Example\Presentation\Http\CreateUser\CreateUserEndpoint;
 use Example\Presentation\Http\GetUser\GetUserEndpoint;
 use Example\Presentation\Http\Hello\HelloEndpoint;
+use Example\Presentation\Http\ImportUsers\ImportUsersEndpoint;
 use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
+use Example\Presentation\Http\ListUsers\ListUsersEndpoint;
 use Example\Presentation\Http\Notes\NoteEndpoint;
-use Example\Presentation\Http\Orders\AddRowsEndpoint;
-use Example\Presentation\Http\Orders\ShowOrderEndpoint;
-use Example\Presentation\Http\People\ListPeopleEndpoint;
+use Example\Presentation\Http\Orders\GetOrderEndpoint;
 use Example\Presentation\Http\Session\SignInEndpoint;
 use Example\Presentation\Http\Session\SignOutEndpoint;
 use Example\Presentation\Http\Session\WhoAmIEndpoint;
@@ -119,16 +119,16 @@ final readonly class Api implements Application
             ->pipe(SameOrigin::class)
             ->pipe(Pipeline::choose(
                 HelloEndpoint::class,
+                ListUsersEndpoint::class,
                 GetUserEndpoint::class,
                 CreateUserEndpoint::class,
-                ShowOrderEndpoint::class,
-                AddRowsEndpoint::class,
-                JoinTeamEndpoint::class,
+                ImportUsersEndpoint::class,
+                GetOrderEndpoint::class,
                 MyOrderEndpoint::class,
+                JoinTeamEndpoint::class,
                 SignInEndpoint::class,
                 WhoAmIEndpoint::class,
                 SignOutEndpoint::class,
-                ListPeopleEndpoint::class,
                 NoteEndpoint::class,
             ))
             ->pipeError(Forbidden::class)
