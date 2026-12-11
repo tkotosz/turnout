@@ -7,6 +7,7 @@ namespace Turnout;
 use Psr\Container\ContainerInterface;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Testing\StandIn;
 
 /**
  * Pipelines made ready to run, and run: each class a pipeline names made by the container, and
@@ -17,8 +18,28 @@ use Turnout\Pipeline\Pipeline;
  */
 final readonly class Pipelines
 {
-    public function __construct(private ContainerInterface $container)
+    /** @param array<class-string, Pipeline<mixed, mixed, DomainError>> $standIns see with() */
+    public function __construct(private ContainerInterface $container, private array $standIns = [])
     {
+    }
+
+    /**
+     * The same, but these pipelines standing in for the ones the classes named make: a test running
+     * an endpoint with a stand-in for its use case (`Testing\StandIn`). Only for a class that makes a
+     * pipeline; a step named by class is always made by the container.
+     *
+     * @param array<class-string, Pipeline<mixed, mixed, DomainError>|StandIn> $standIns
+     */
+    public function with(array $standIns): self
+    {
+        $pipelines = array_map(
+            static fn (Pipeline|StandIn $standIn): Pipeline => $standIn instanceof StandIn
+                ? $standIn->pipeline()
+                : $standIn,
+            $standIns,
+        );
+
+        return new self($this->container, [...$this->standIns, ...$pipelines]);
     }
 
     /**
@@ -37,6 +58,9 @@ final readonly class Pipelines
     public function resolve(Pipeline|string $pipeline): Pipeline
     {
         return $this->made($pipeline)->resolve(function (string $class): object {
+            if (isset($this->standIns[$class])) {
+                return $this->standIns[$class];
+            }
             $object = $this->container->get($class);
             if (!is_object($object)) {
                 throw new \LogicException("The container gives no object for $class");
@@ -78,6 +102,12 @@ final readonly class Pipelines
     {
         if ($pipeline instanceof Pipeline) {
             return $pipeline;
+        }
+        if (isset($this->standIns[$pipeline])) {
+            /** @var Pipeline<TIn, TOut, TErr> $standIn standing in for the class's, as with() was told */
+            $standIn = $this->standIns[$pipeline];
+
+            return $standIn;
         }
         $maker = $this->container->get($pipeline);
         $made = is_callable($maker) ? $maker() : null;
