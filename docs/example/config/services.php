@@ -6,16 +6,19 @@ use Example\Domain\Users;
 use Example\Presentation\Http\Auth\Member;
 use Example\Presentation\Http\Auth\MemberByToken;
 use Example\Infrastructure\InMemoryUsers;
+use Example\Presentation\Cli\Cli;
 use Example\Presentation\Http\Api;
 use Turnout\Application;
+use Turnout\Console\Commands;
 use Turnout\Http\Auth\InMemorySessions;
 use Turnout\Http\Auth\SessionCookie;
 use Turnout\Http\Auth\Sessions;
 
 // What autowiring can't handle: every other class is created from its constructor.
 return [
-    // the application the kernel runs
+    // the application the kernel runs, and the console commands vendor/bin/turnout lists
     Application::class => Api::class,
+    Commands::class => Cli::class,
 
     // where users are kept: in memory here; an application keeps them in a database
     Users::class => InMemoryUsers::class,

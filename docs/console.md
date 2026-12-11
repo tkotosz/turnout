@@ -23,79 +23,43 @@ A command is three parts:
 - **a class making the pipeline**, marked `#[Command(name, description)]`;
 - **an entry in the application's list of commands**.
 
-Here they are in one file, run through Symfony's console without a project:
+Here they are in the example application:
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Symfony\Component\Console\Application;
-use Symfony\Component\Console\Attribute\Argument;
-use Symfony\Component\Console\Attribute\Option;
-use Symfony\Component\Console\Input\StringInput;
-use Symfony\Component\Console\Output\BufferedOutput;
-use Tkotosz\NoThrow\NoThrow;
-use Turnout\Console\Command;
-use Turnout\Console\InputClass;
-use Turnout\Console\Outcome;
-use Turnout\Console\PipelineCommand;
-use Turnout\Console\SomethingBroke;
-use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Pipeline;
-
-require 'vendor/autoload.php';
-
-final readonly class GreetInput
-{
-    public function __construct(
-        #[Argument('Who to greet')] public string $name,
-        #[Option('How many times')] public int $times = 1,
-    ) {
-    }
-}
-
-final readonly class TooFew implements DomainError
-{
-    #[NoThrow]
-    public function __construct(public int $times)
-    {
-    }
-}
-
-#[Command('hello:greet', 'Greets someone')]
-final readonly class GreetCommand
-{
-    /** @return Pipeline<GreetInput, Outcome, never> */
-    public function __invoke(): Pipeline
-    {
-        return Pipeline::for(GreetInput::class, 'Greet command')
-            ->pipe(static fn (GreetInput $in): Outcome|TooFew => $in->times < 1
-                ? new TooFew($in->times)
-                : Outcome::text(...array_fill(0, $in->times, "Hello, $in->name!")))
-            ->pipeError(static fn (TooFew $e): Outcome => Outcome::invalid(['times' => "at least 1, not $e->times"]))
-            ->pipeError(new SomethingBroke());
-    }
-}
-
-$console = new Application();
-$console->setAutoExit(false);
-$console->addCommand(new PipelineCommand(Command::of(GreetCommand::class), new GreetCommand()(), InputClass::of(GreetInput::class)));
-
-$output = new BufferedOutput();
-echo 'exit ', $console->run(new StringInput('hello:greet ada --times 2'), $output), "\n", $output->fetch();
-foreach (['hello:greet ada --times 0', 'hello:greet ada --times many', 'hello:greet'] as $typed) {
-    echo "$typed: exit ", $console->run(new StringInput($typed), new BufferedOutput()), "\n";
-}
+```{literalinclude} example/src/Presentation/Cli/Greet/GreetInput.php
+:language: php
+:caption: src/Presentation/Cli/Greet/GreetInput.php
 ```
 
-```text
-exit 0
-Hello, ada!
-Hello, ada!
-hello:greet ada --times 0: exit 2
-hello:greet ada --times many: exit 2
-hello:greet: exit 1
+```{literalinclude} example/src/Presentation/Cli/Greet/GreetCommand.php
+:language: php
+:caption: src/Presentation/Cli/Greet/GreetCommand.php
+```
+
+```{literalinclude} example/src/Presentation/Cli/Greet/Greet.php
+:language: php
+:caption: src/Presentation/Cli/Greet/Greet.php
+```
+
+```{literalinclude} example/src/Presentation/Cli/Greet/ReportTooFew.php
+:language: php
+:caption: src/Presentation/Cli/Greet/ReportTooFew.php
+```
+
+The application lists its commands in a class implementing `Commands`, which `config/services.php`
+names (`Commands::class => Cli::class`, beside `Application::class => Api::class`):
+
+```{literalinclude} example/src/Presentation/Cli/Cli.php
+:language: php
+:caption: src/Presentation/Cli/Cli.php
+```
+
+What it does, run on the command line:
+
+```{literalinclude} example/tests/EndToEnd/GreetCommandTest.php
+:language: php
+:caption: tests/EndToEnd/GreetCommandTest.php
+:start-at: public function testItGreetsAsManyTimesAsAsked
+:end-before: private static function console
 ```
 
 In a terminal, the problems go to the error output, as blocks:
@@ -112,40 +76,8 @@ $ vendor/bin/turnout hello:greet ada --times many
 hello:greet [--times TIMES] [--] <name>
 ```
 
-The last line in the example's output comes from Symfony: a required argument missing (`Not
-enough arguments (missing: "name")`) is its own usage error, and it exits with 1.
-
-In a project, the application lists its commands in a class implementing `Commands`, which
-`config/services.php` names:
-
-```{code-block} php
-:caption: src/Presentation/Cli/Cli.php
-
-<?php
-
-declare(strict_types=1);
-
-namespace App\Presentation\Cli;
-
-use Turnout\Console\Commands;
-
-final readonly class Cli implements Commands
-{
-    public function commands(): array
-    {
-        return [GreetCommand::class];
-    }
-}
-```
-
-```{code-block} php
-:caption: config/services.php
-
-return [
-    Application::class => Api::class,
-    Commands::class => Cli::class,
-];
-```
+A required argument missing (`Not enough arguments (missing: "name")`) is Symfony's own usage
+error, and it exits with 1.
 
 The container makes each command's class and the classes its pipeline names, as it does for the
 application (see [A project](projects.md#classes-named-made-by-the-container)). A command is made

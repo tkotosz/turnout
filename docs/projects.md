@@ -371,5 +371,5 @@ The kernel is a convenience over parts that work on their own:
 - `Server::serve()` is a front controller in one call;
 - `Middleware` mounts a pipeline in another PSR-15 stack.
 
-[Getting started](getting-started.md) builds an application that way, all in one file. See also
-[PSR-15, PSR-7 and PSR-17](psr-15.md).
+[PSR-15, PSR-7 and PSR-17](psr-15.md) shows each: a pipeline answering requests without a
+project, or inside another framework's stack.
