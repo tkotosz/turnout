@@ -2,7 +2,7 @@
 
 An application usually starts as a project made from the skeleton. In it:
 - the front controller is written once and never edited;
-- the application is a class, and its routes are classes beside it;
+- the application is a class, and its routes are classes;
 - the pipelines name their routes, steps and handlers by class, and a container builds them, each
   with what its constructor takes.
 
@@ -14,19 +14,28 @@ scanning: a route answers requests because the application lists it.
 ```sh
 composer create-project tkotosz/turnout-skeleton my-api
 cd my-api
-vendor/bin/turnout serve      # then open http://127.0.0.1:8000/hello/ada
+vendor/bin/turnout serve      # then: curl -d name=ada http://127.0.0.1:8000/visits
 ```
+
+The skeleton's example is small (it greets a visitor and counts the visits: "Hello, ada! This is
+your 3rd visit."), but laid out as an application grows, in layers:
 
 ```text
 my-api/
-  public/index.php        the front controller
-  config/services.php     the application's class, and how to build what the container can't
-  src/Api.php             the application: its routes, then the errors they give, answered
-  src/Hello/SayHello.php  a route: GET /hello/{name}
-  src/Hello/Greet.php     its step: the greeting
-  tests/ApiTest.php       requests answered through the kernel
-  var/traces/             the runs kept
+  public/index.php            the front controller
+  config/services.php         the application's class, and how to build what the container can't
+  src/Domain/                 the model, and the interfaces of what it needs (Visits)
+  src/Application/Visit/      a use case: a command in, a domain result or domain errors out
+  src/Infrastructure/         adapters of the domain's interfaces (InMemoryVisits, FileVisits)
+  src/Presentation/Http/      the application over HTTP: Api.php, and an endpoint per use case
+  src/Presentation/Cli/       the console commands: Cli.php, and a command per use case
+  features/                   the business rules, as scenarios (Behat)
+  tests/                      unit, port, contract and end-to-end tests (see Testing an application)
+  var/traces/                 the runs kept
 ```
+
+The layers are the application's own choice: the framework asks only for the front controller,
+`config/services.php`, and an `Application` class.
 
 ## The front controller
 
@@ -55,15 +64,15 @@ does four things:
 ## The application
 
 ```{code-block} php
-:caption: src/Api.php
+:caption: src/Presentation/Http/Api.php
 
 <?php
 
 declare(strict_types=1);
 
-namespace App;
+namespace App\Presentation\Http;
 
-use App\Hello\SayHello;
+use App\Presentation\Http\Visit\VisitEndpoint;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Application;
@@ -71,7 +80,7 @@ use Turnout\Http\NoSuchRoute;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Pipeline;
 
-/** The whole application: its routes (the first that takes the request answers it), then the errors they give, answered. */
+/** The whole application over HTTP: its endpoints (the first whose route takes the request answers it), then what is left, answered. */
 final readonly class Api implements Application
 {
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
@@ -79,7 +88,7 @@ final readonly class Api implements Application
     {
         return Pipeline::for(ServerRequestInterface::class, 'My API')
             ->pipe(Pipeline::choose(
-                SayHello::class,
+                VisitEndpoint::class,
             ))
             ->pipeError(NoSuchRoute::class)
             ->pipeError(ServerError::class);
@@ -96,7 +105,7 @@ application with an error unanswered. Two answers come with the framework:
 
 ## Classes named, made by the container
 
-A pipeline names its routes, steps and handlers by class (`SayHello::class`), and the kernel has
+A pipeline names its routes, steps and handlers by class (`VisitEndpoint::class`), and the kernel has
 the container make them when it builds the application, with `Pipelines`: it calls the
 pipeline's `resolve()` with the container (see the library's "Steps named by class"). So a
 class's dependencies are its own business: a route does not take its steps in its constructor to
@@ -112,7 +121,7 @@ hand them on, and the application does not take its routes.
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
 - Anything else running a pipeline (a test, a worker) asks the container for the same
   `Pipelines`. `$pipelines->run(SignUp::class, $newUser)` runs the pipeline a class makes on an
-  input, the class named as where a pipeline names it; `$pipelines->resolve(SayHello::class)`
+  input, the class named as where a pipeline names it; `$pipelines->resolve(VisitEndpoint::class)`
   gives it ready to run. Both take a pipeline built by hand as well. With
   `tkotosz/turnout-phpstan`, a class named is typed as the pipeline it makes: the input it takes,
   the value and the errors it gives.
@@ -126,40 +135,52 @@ hand them on, and the application does not take its routes.
 ## A route
 
 A route is a class that makes its pipeline: `__invoke()` returns its flow, its steps named by
-class. The application names it in `choose`.
+class. The application names it in `choose`. In the skeleton a route is an endpoint: it reads
+the request into a use case's command, runs the use case, and answers what it gives.
 
 ```{code-block} php
-:caption: src/Hello/SayHello.php
+:caption: src/Presentation/Http/Visit/VisitEndpoint.php
 
 <?php
 
 declare(strict_types=1);
 
-namespace App\Hello;
+namespace App\Presentation\Http\Visit;
 
+use App\Application\Visit\Data\Visitor;
+use App\Application\Visit\Visit;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Turnout\Http\Input\BadRequest;
+use Turnout\Http\Input\MapRequest;
+use Turnout\Http\Input\UnprocessableInput;
 use Turnout\Http\Routing\Route;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Pipeline;
 
-/** GET /hello/{name}: a greeting for the name in the path. */
-final readonly class SayHello
+/** POST /visits: the visitor read from the request, the use case run, the greeting answered with 201; a name refused with 422. */
+final readonly class VisitEndpoint
 {
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
     public function __invoke(): Pipeline
     {
-        return Pipeline::for(ServerRequestInterface::class, 'Say hello')
-            ->pipe(Route::get('/hello/{name}'))
-            ->pipe(Greet::class);
+        return Pipeline::for(ServerRequestInterface::class, 'Visit endpoint')
+            ->pipe(Route::post('/visits'))
+            ->pipe(MapRequest::to(Visitor::class))
+            ->pipe(Visit::class)
+            ->pipe(RespondGreeting::class)
+            ->pipeError(AnswerInvalidName::class)
+            ->pipeError(UnprocessableInput::class)
+            ->pipeError(BadRequest::class);
     }
 }
 ```
 
-Adding a route takes two edits:
+Adding a route takes two edits, and a test:
 1. write its class;
-2. name it in the application's `choose`.
+2. name it in the application's `choose`;
+3. its port test (see [Testing an application](testing.md#port-tests)).
 
 ## The services
 
@@ -184,8 +205,10 @@ The container provides itself: a parameter typed `Container` or `ContainerInterf
 
 declare(strict_types=1);
 
-use App\Api;
-use App\Cli;
+use App\Domain\Visits;
+use App\Infrastructure\FileVisits;
+use App\Presentation\Cli\Cli;
+use App\Presentation\Http\Api;
 use Psr\Log\LoggerInterface;
 use Tkotosz\Container\Container;
 use Turnout\Application;
@@ -200,6 +223,13 @@ return [
     // the application the kernel runs, and the console commands vendor/bin/turnout lists
     Application::class => Api::class,
     Commands::class => Cli::class,
+
+    // where visits are counted: a JSON file, VISITS_FILE (.env: var/visits.json)
+    Visits::class => static function (Container $c): Visits {
+        $file = $c->get(Environment::class)->variable('VISITS_FILE') ?? 'var/visits.json';
+
+        return new FileVisits(str_starts_with($file, '/') ? $file : dirname(__DIR__) . "/$file");
+    },
 
     // the runs kept, to replay in the viewer (vendor/bin/turnout view): in development every run,
     // its values with secrets masked; elsewhere the failed runs only, without values. 200 at
@@ -312,55 +342,12 @@ Cannot build App\Reports → App\Database: its parameter $url (string) has no de
 
 ## Testing it
 
-The kernel is a PSR-15 request handler, so a test boots the project and hands it requests. No
+The kernel is a PSR-15 request handler, so a test boots the project and hands it requests: no
 server is needed. The services given to `boot()` go over the project's, so a test can replace a
-part (a store that is down, a clock that is fixed), or take one away with null
-(`[Traces::class => null]` keeps no runs).
-
-```{code-block} php
-:caption: tests/ApiTest.php
-
-<?php
-
-declare(strict_types=1);
-
-namespace App\Tests;
-
-use Nyholm\Psr7\Factory\Psr17Factory;
-use PHPUnit\Framework\TestCase;
-use Turnout\Kernel;
-
-final class ApiTest extends TestCase
-{
-    public function testAGreetingForTheNameInThePath(): void
-    {
-        $response = Kernel::boot(dirname(__DIR__))->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
-
-        self::assertSame([200, '{"greeting":"Hello, ada!"}'], [$response->getStatusCode(), (string) $response->getBody()]);
-    }
-}
-```
-
-`Turnout\Testing` has the requests and the readings a test needs, made with the PSR-7
-implementation installed and with nothing of PHPUnit's: a test asserts with its own tools.
-- **`Requests`**: `get($path)`, `to($method, $path)`, `form($path, $fields)`,
-  `json($path, $data)`, and on any request `withToken()` (`Authorization: Bearer …`),
-  `withCookie()`, `withUpload($request, $field, $contents, $filename, $type)`; `matched()` for
-  a step that takes what a route gives, tested on its own.
-- **`Responses`**: `status($answer)`, `json($answer)`, `problem($answer)` (its members),
-  `cookie($answer, $name)`. Each first checks the answer is a response: an error left
-  unanswered fails the test saying so (`Not a response: UserAlreadyExists`).
-
-```{code-block} php
-$signedIn = Requests::withToken(Requests::json('/users/import', ['rows' => $rows]), 't-ada');
-
-self::assertSame(409, Responses::status($kernel->handle($signedIn)));
-self::assertSame('Email taken', Responses::problem($kernel->handle($signedIn))['title']);
-```
-
-A step is tested on its own too, built by hand: `new Greet(new Respond())`. So is a route's
-pipeline, its classes made by a container:
-`$container->get(Pipelines::class)->resolve(SayHello::class)`.
+part (a store in memory, a clock that is fixed), or take one away with null
+(`[Traces::class => null]` keeps no runs); `container()` gives the container so built, and
+`Pipelines` runs a use case, an endpoint or a command on it. How the skeleton tests an
+application, in five kinds of tests, is in [Testing an application](testing.md).
 
 ## The command line
 

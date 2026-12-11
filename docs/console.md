@@ -119,13 +119,13 @@ In a project, the application lists its commands in a class implementing `Comman
 `config/services.php` names:
 
 ```{code-block} php
-:caption: src/Cli.php
+:caption: src/Presentation/Cli/Cli.php
 
 <?php
 
 declare(strict_types=1);
 
-namespace App;
+namespace App\Presentation\Cli;
 
 use Turnout\Console\Commands;
 
@@ -383,8 +383,9 @@ other verbosity levels keep the meaning Symfony gives them.
 
 ## Testing it
 
-A command's pipeline is tested on input objects, like a use case. Its steps are made by a
-container (`->resolve(...)`), or built by hand:
+A command's pipeline is tested on input objects, like a use case. Its steps are made by the
+container, with `Pipelines` (`$pipelines->resolve(GreetCommand::class)`; see
+[Testing an application](testing.md#port-tests)), or built by hand:
 
 ```{code-block} php
 self::assertEquals(Outcome::text('Hello, ada!'), new GreetCommand()()->run(new GreetInput('ada')));
