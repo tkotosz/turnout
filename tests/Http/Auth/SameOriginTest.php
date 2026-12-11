@@ -25,13 +25,17 @@ final class SameOriginTest extends TestCase
         self::assertTrue(SameOrigin::allows(self::request('POST', ['Sec-Fetch-Site' => 'same-origin'])));
         self::assertTrue(SameOrigin::allows(self::request('POST', ['Sec-Fetch-Site' => 'none'])));
         self::assertFalse(SameOrigin::allows(self::request('POST', ['Sec-Fetch-Site' => 'same-site'])));
-        self::assertFalse(SameOrigin::allows(self::request('DELETE', ['Sec-Fetch-Site' => 'cross-site', 'Origin' => 'https://app.example'])));
+        self::assertFalse(SameOrigin::allows(
+            self::request('DELETE', ['Sec-Fetch-Site' => 'cross-site', 'Origin' => 'https://app.example']),
+        ));
     }
 
     public function testOtherwiseTheOriginIsComparedWithTheHost(): void
     {
         self::assertTrue(SameOrigin::allows(self::request('POST', ['Origin' => 'https://app.example'])));
-        self::assertTrue(SameOrigin::allows(self::request('POST', ['Origin' => 'http://localhost:8080', 'Host' => 'localhost:8080'])));
+        self::assertTrue(SameOrigin::allows(
+            self::request('POST', ['Origin' => 'http://localhost:8080', 'Host' => 'localhost:8080']),
+        ));
         self::assertFalse(SameOrigin::allows(self::request('POST', ['Origin' => 'https://evil.example'])));
         self::assertFalse(SameOrigin::allows(self::request('POST', ['Origin' => 'null'])));
     }
@@ -46,7 +50,10 @@ final class SameOriginTest extends TestCase
         $matched = new Matched(self::request('POST', ['Origin' => 'https://app.example']), 'POST /x', []);
 
         self::assertSame($matched, new SameOrigin()($matched));
-        self::assertInstanceOf(NotAllowed::class, new SameOrigin()(self::request('POST', ['Sec-Fetch-Site' => 'cross-site'])));
+        self::assertInstanceOf(
+            NotAllowed::class,
+            new SameOrigin()(self::request('POST', ['Sec-Fetch-Site' => 'cross-site'])),
+        );
         self::assertSame('Same origin', (string) new SameOrigin());
     }
 

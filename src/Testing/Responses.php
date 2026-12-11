@@ -24,7 +24,11 @@ final class Responses
     public static function of(mixed $answer): ResponseInterface
     {
         if (!$answer instanceof ResponseInterface) {
-            throw new \LogicException(sprintf('Not a response: %s%s', get_debug_type($answer), is_object($answer) ? ' (an error left unanswered?)' : ''));
+            throw new \LogicException(sprintf(
+                'Not a response: %s%s',
+                get_debug_type($answer),
+                is_object($answer) ? ' (an error left unanswered?)' : '',
+            ));
         }
 
         return $answer;
@@ -58,7 +62,9 @@ final class Responses
     {
         $response = self::of($answer);
         if (!str_starts_with($response->getHeaderLine('Content-Type'), 'application/problem+json')) {
-            throw new \LogicException("Not a problem: {$response->getStatusCode()} {$response->getHeaderLine('Content-Type')}");
+            throw new \LogicException(
+                "Not a problem: {$response->getStatusCode()} {$response->getHeaderLine('Content-Type')}",
+            );
         }
         $problem = self::json($response);
         if (!is_array($problem)) {

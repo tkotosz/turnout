@@ -54,7 +54,11 @@ final class TracedEdgeTest extends TestCase
         $handler->handle(self::request('GET', '/users/ada/orders/7'));
         $handler->handle(self::request('GET', '/nowhere/ada'));
 
-        self::assertSame(['GET (no route)', 'GET /users/{name}/orders/{id:int}'], array_column($traces->runs('Shop'), 'label'), 'newest first; no path in either');
+        self::assertSame(
+            ['GET (no route)', 'GET /users/{name}/orders/{id:int}'],
+            array_column($traces->runs('Shop'), 'label'),
+            'newest first; no path in either',
+        );
     }
 
     public function testFailuresOnlyKeepsTheRequestsWhereSomethingBroke(): void
@@ -69,7 +73,10 @@ final class TracedEdgeTest extends TestCase
 
         self::assertSame([200, 404, 500], $answers);
         $runs = $traces->runs('Shop');
-        self::assertSame([['GET /users/{name}/orders/{id:int}', true]], array_map(static fn (array $run): array => [$run['label'], $run['failed']], $runs));
+        self::assertSame(
+            [['GET /users/{name}/orders/{id:int}', true]],
+            array_map(static fn (array $run): array => [$run['label'], $run['failed']], $runs),
+        );
     }
 
     public function testTheObserverGivenIsStillToldAboutEveryStage(): void
@@ -131,7 +138,10 @@ final class TracedEdgeTest extends TestCase
     public function testTheLabelIsTheLastRouteTaken(): void
     {
         $request = self::request('GET', '/shop/orders/7');
-        $step = Pipeline::for(ServerRequestInterface::class)->pipe(static fn (ServerRequestInterface $r): ServerRequestInterface => $r)->describe()->steps[0];
+        $step = Pipeline::for(ServerRequestInterface::class)
+            ->pipe(static fn (ServerRequestInterface $r): ServerRequestInterface => $r)
+            ->describe()
+            ->steps[0];
         $label = new RouteLabel();
         self::assertSame('GET (no route)', $label->of($request));
 
@@ -151,7 +161,11 @@ final class TracedEdgeTest extends TestCase
             ->pipe(Pipeline::choose(
                 Pipeline::for(ServerRequestInterface::class, 'Show an order')
                     ->pipe(Route::get('/users/{name}/orders/{id:int}'))
-                    ->pipe(static fn (Matched $m): ResponseInterface => $m->params['id'] === 0 ? throw new \RuntimeException('no order 0') : $respond->text(200, "order {$m->params['id']}")),
+                    ->pipe(
+                        static fn (Matched $m): ResponseInterface => $m->params['id'] === 0
+                            ? throw new \RuntimeException('no order 0')
+                            : $respond->text(200, "order {$m->params['id']}"),
+                    ),
             ))
             ->pipeError(static fn (NoneAccepted $e): ResponseInterface => $respond->text(404, 'not found'))
             ->pipeError(new ServerError($respond->text(500, 'broken')));

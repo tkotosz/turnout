@@ -13,7 +13,9 @@ use Turnout\Pipeline\Answer;
  *
  *     public function answers(Terminal $terminal): array
  *     {
- *         return [Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => $terminal->confirm('Delete them?'))];
+ *         return [
+ *             Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => $terminal->confirm('Delete them?')),
+ *         ];
  *     }
  *
  * Progress needs no answer here: every command draws it as a progress bar.

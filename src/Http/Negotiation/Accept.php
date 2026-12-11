@@ -31,7 +31,10 @@ final readonly class Accept
         foreach (explode(',', $header) as $part) {
             $parameters = array_map(trim(...), explode(';', $part));
             $type = strtolower(array_shift($parameters));
-            if (preg_match('#^([a-z0-9!\#$&^_.+\-]+|\*)/([a-z0-9!\#$&^_.+\-]+|\*)$#', $type, $match) !== 1 || ($match[1] === '*' && $match[2] !== '*')) {
+            if (
+                preg_match('#^([a-z0-9!\#$&^_.+\-]+|\*)/([a-z0-9!\#$&^_.+\-]+|\*)$#', $type, $match) !== 1
+                || ($match[1] === '*' && $match[2] !== '*')
+            ) {
                 continue;
             }
             $weight = 1.0;

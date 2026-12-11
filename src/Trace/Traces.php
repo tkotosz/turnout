@@ -25,7 +25,16 @@ use Turnout\Pipeline\Trace\Recorder;
  * steps are written relative to the project's root (`root`), never from the machine's.
  *
  * @phpstan-import-type Trace from Recorder
- * @phpstan-type Run array{id: string, version: string, label: ?string, at: string, ms: float, outcome: 'value'|'error'|'thrown', failed: bool, result: array<string, mixed>}
+ * @phpstan-type Run array{
+ *     id: string,
+ *     version: string,
+ *     label: ?string,
+ *     at: string,
+ *     ms: float,
+ *     outcome: 'value'|'error'|'thrown',
+ *     failed: bool,
+ *     result: array<string, mixed>,
+ * }
  */
 final readonly class Traces
 {
@@ -65,17 +74,36 @@ final readonly class Traces
      * @param Answers|null $answers answer the effects the steps yield (progress, questions)
      * @return TOut|TErr
      */
-    public function run(string $name, Pipeline $pipeline, mixed $input, string|\Closure|null $label = null, ?Observer $observer = null, ?\Closure $keepIf = null, ?Answers $answers = null): mixed
-    {
+    public function run(
+        string $name,
+        Pipeline $pipeline,
+        mixed $input,
+        string|\Closure|null $label = null,
+        ?Observer $observer = null,
+        ?\Closure $keepIf = null,
+        ?Answers $answers = null,
+    ): mixed {
         $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
         try {
-            $result = $pipeline->run($input, $observer === null ? $recorder : new Observers($recorder, $observer), $answers);
+            $result = $pipeline->run(
+                $input,
+                $observer === null ? $recorder : new Observers($recorder, $observer),
+                $answers,
+            );
         } catch (\Throwable $exception) {
-            $this->keep($name, $pipeline, $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label));
+            $this->keep(
+                $name,
+                $pipeline,
+                $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label),
+            );
             throw $exception;
         }
         if ($keepIf === null || $keepIf($result)) {
-            $this->keep($name, $pipeline, $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label));
+            $this->keep(
+                $name,
+                $pipeline,
+                $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label),
+            );
         }
 
         return $result;
@@ -94,7 +122,16 @@ final readonly class Traces
         foreach ($files as $file) {
             $trace = self::read($file);
             if ($trace !== null) {
-                $runs[] = ['id' => $trace['id'], 'version' => $trace['version'], 'label' => $trace['label'] ?? null, 'at' => $trace['at'], 'ms' => $trace['ms'], 'outcome' => $trace['outcome'], 'failed' => $trace['failed'], 'result' => $trace['result']];
+                $runs[] = [
+                    'id' => $trace['id'],
+                    'version' => $trace['version'],
+                    'label' => $trace['label'] ?? null,
+                    'at' => $trace['at'],
+                    'ms' => $trace['ms'],
+                    'outcome' => $trace['outcome'],
+                    'failed' => $trace['failed'],
+                    'result' => $trace['result'],
+                ];
             }
         }
 
@@ -157,7 +194,10 @@ final readonly class Traces
     /** @param array<string, mixed> $document */
     private static function json(array $document): string
     {
-        return (string) json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE);
+        return (string) json_encode(
+            $document,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
     }
 
     private function prune(string $folder): void

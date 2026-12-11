@@ -15,7 +15,12 @@ use Turnout\Pipeline\Answer;
  *
  *     public function answers(ServerRequestInterface $request): array
  *     {
- *         return [Answer::to(ConfirmDeletion::class, fn (ConfirmDeletion $q): ?bool => Confirmed::by($request)?->names === $q->names)];
+ *         return [
+ *             Answer::to(
+ *                 ConfirmDeletion::class,
+ *                 fn (ConfirmDeletion $q): ?bool => Confirmed::by($request)?->names === $q->names,
+ *             ),
+ *         ];
  *     }
  */
 interface AnswersQuestions

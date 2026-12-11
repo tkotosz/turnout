@@ -24,7 +24,10 @@ use Turnout\Pipeline\Observer;
  */
 final class ShowSteps implements Observer
 {
-    /** @var list<array{int|float, bool}> each step under way: when it started, and whether it is a heading; the innermost last */
+    /**
+     * @var list<array{int|float, bool}> each step under way: when it started, and whether it is a heading; the
+     *                                   innermost last
+     */
     private array $started = [];
 
     public function __construct(private readonly OutputInterface $output)
@@ -52,7 +55,13 @@ final class ShowSteps implements Observer
     public function failed(StepDescription $step, \Throwable $exception): void
     {
         $ms = $this->done();
-        $this->write(sprintf('! %s threw %s: %s  %s', self::title($step), self::short($exception::class), $exception->getMessage(), $ms));
+        $this->write(sprintf(
+            '! %s threw %s: %s  %s',
+            self::title($step),
+            self::short($exception::class),
+            $exception->getMessage(),
+            $ms,
+        ));
     }
 
     /** The step under way is done: how long it took. */
@@ -83,7 +92,9 @@ final class ShowSteps implements Observer
     private static function title(StepDescription $step): string
     {
         $parts = array_keys($step->holds);
-        $parts = array_filter($parts, is_string(...)) === $parts ? $parts : array_map(static fn ($held): string => $held->name, $step->holds);
+        $parts = array_filter($parts, is_string(...)) === $parts
+            ? $parts
+            : array_map(static fn ($held): string => $held->name, $step->holds);
         $title = match (true) {
             $step->name !== null => $step->name,
             self::heading($step) && count($parts) === 1 => (string) reset($parts),

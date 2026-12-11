@@ -76,6 +76,47 @@ jobs:
       - name: Run PHPStan (level max)
         run: vendor/bin/phpstan analyse --no-progress
 
+  style:
+    name: Code style
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # the repositories beside it, as for the tests: composer.json's path repositories
+    defaults:
+      run:
+        working-directory: turnout
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: turnout
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-pipeline
+          path: pipeline
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-phpstan
+          path: phpstan-extension
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-schemas
+          path: schemas
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      # PSR-12 (phpcs.xml.dist); vendor/bin/phpcbf fixes what it reports
+      - name: Run PHP_CodeSniffer
+        run: vendor/bin/phpcs
+
   docs:
     name: Documentation
     runs-on: ubuntu-24.04

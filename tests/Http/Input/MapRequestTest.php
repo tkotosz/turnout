@@ -19,7 +19,11 @@ final class MapRequestTest extends TestCase
 {
     public function testTheRouteTheQueryAndAJsonBodyAreMappedOntoTheConstructor(): void
     {
-        $request = self::json('{"email": "ada@example.com", "password": "s3cret", "age": 36, "rows": [{"name": "tea", "quantity": 2}], "extra": true}', '?notify=1');
+        $request = self::json(
+            '{"email": "ada@example.com", "password": "s3cret", "age": 36, '
+            . '"rows": [{"name": "tea", "quantity": 2}], "extra": true}',
+            '?notify=1',
+        );
 
         $signUp = MapRequest::to(SignUp::class)(new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7]));
 
@@ -30,21 +34,30 @@ final class MapRequestTest extends TestCase
     {
         $request = self::json('{"email": "a@b", "password": "x", "age": 20}');
 
-        $signUp = MapRequest::to(SignUp::class)(Authenticated::as('ada', new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7])));
+        $signUp = MapRequest::to(SignUp::class)(
+            Authenticated::as('ada', new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7])),
+        );
 
         self::assertEquals(new SignUp(7, 'a@b', 'x', 20), $signUp);
     }
 
     public function testAFormIsMappedWithItsTextReadAsTheTypesAsk(): void
     {
-        $request = self::request('team=3&email=ada%40example.com&password=x&age=36&rows%5B0%5D%5Bname%5D=tea', 'application/x-www-form-urlencoded');
+        $request = self::request(
+            'team=3&email=ada%40example.com&password=x&age=36&rows%5B0%5D%5Bname%5D=tea',
+            'application/x-www-form-urlencoded',
+        );
 
-        self::assertEquals(new SignUp(3, 'ada@example.com', 'x', 36, [new Row('tea')]), MapRequest::to(SignUp::class)($request));
+        self::assertEquals(
+            new SignUp(3, 'ada@example.com', 'x', 36, [new Row('tea')]),
+            MapRequest::to(SignUp::class)($request),
+        );
     }
 
     public function testABodyTheServerParsedIsMapped(): void
     {
-        $request = self::request('', '')->withParsedBody(['team' => '3', 'email' => 'a@b', 'password' => 'x', 'age' => '20']);
+        $request = self::request('', '')
+            ->withParsedBody(['team' => '3', 'email' => 'a@b', 'password' => 'x', 'age' => '20']);
 
         self::assertEquals(new SignUp(3, 'a@b', 'x', 20), MapRequest::to(SignUp::class)($request));
     }
@@ -61,14 +74,18 @@ final class MapRequestTest extends TestCase
 
     public function testAnEmptyFormIsTheFormTheServerParsed(): void
     {
-        $invalid = MapRequest::to(SignUp::class)(self::request('', 'application/x-www-form-urlencoded')->withParsedBody([]));
+        $invalid = MapRequest::to(SignUp::class)(
+            self::request('', 'application/x-www-form-urlencoded')->withParsedBody([]),
+        );
 
         self::assertInstanceOf(InvalidInput::class, $invalid);
     }
 
     public function testEveryProblemIsListedByThePathOfItsFieldWithoutTheValueSent(): void
     {
-        $request = self::json('{"email": "", "password": 12345, "age": 200, "rows": [{"name": "tea"}, {"name": "", "quantity": 0}]}');
+        $request = self::json(
+            '{"email": "", "password": 12345, "age": 200, "rows": [{"name": "tea"}, {"name": "", "quantity": 0}]}',
+        );
 
         $invalid = MapRequest::to(SignUp::class)(new Matched($request, 'POST /teams/{team:int}/users', ['team' => 7]));
 
@@ -88,7 +105,11 @@ final class MapRequestTest extends TestCase
 
     public function testAFieldSentInTwoPlacesIsAProblem(): void
     {
-        $invalid = MapRequest::to(SignUp::class)(new Matched(self::json('{"team": 9, "email": "a@b", "password": "x", "age": 3}'), 'r', ['team' => 7]));
+        $invalid = MapRequest::to(SignUp::class)(new Matched(
+            self::json('{"team": 9, "email": "a@b", "password": "x", "age": 3}'),
+            'r',
+            ['team' => 7],
+        ));
 
         self::assertInstanceOf(InvalidInput::class, $invalid);
         self::assertSame(['team'], array_keys($invalid->errors));
@@ -98,7 +119,14 @@ final class MapRequestTest extends TestCase
     {
         $map = MapRequest::to(SignUp::class);
         $reasons = [];
-        foreach ([self::json('{"email": '), self::json('[1, 2]'), self::json('"text"'), self::request('<xml/>', 'application/xml'), self::request('hello', '')] as $request) {
+        $requests = [
+            self::json('{"email": '),
+            self::json('[1, 2]'),
+            self::json('"text"'),
+            self::request('<xml/>', 'application/xml'),
+            self::request('hello', ''),
+        ];
+        foreach ($requests as $request) {
             $unreadable = $map($request);
             self::assertInstanceOf(UnreadableBody::class, $unreadable);
             $reasons[] = $unreadable->reason;
@@ -125,8 +153,14 @@ final class MapRequestTest extends TestCase
     {
         $body = '{"team": 1, "email": "a@b", "password": "x", "age": 3}';
 
-        self::assertInstanceOf(SignUp::class, MapRequest::to(SignUp::class)(self::request($body, 'application/json; charset=utf-8')));
-        self::assertInstanceOf(SignUp::class, MapRequest::to(SignUp::class)(self::request($body, 'application/vnd.api+json')));
+        self::assertInstanceOf(
+            SignUp::class,
+            MapRequest::to(SignUp::class)(self::request($body, 'application/json; charset=utf-8')),
+        );
+        self::assertInstanceOf(
+            SignUp::class,
+            MapRequest::to(SignUp::class)(self::request($body, 'application/vnd.api+json')),
+        );
     }
 
     public function testItSaysWhatItGivesAndHasATitle(): void
@@ -145,7 +179,8 @@ final class MapRequestTest extends TestCase
     private static function request(string $body, string $type, string $query = ''): ServerRequestInterface
     {
         $factory = new Psr17Factory();
-        $request = $factory->createServerRequest('POST', '/teams/7/users' . $query)->withBody($factory->createStream($body));
+        $request = $factory->createServerRequest('POST', '/teams/7/users' . $query)
+            ->withBody($factory->createStream($body));
         parse_str(ltrim($query, '?'), $params);
 
         return ($type === '' ? $request : $request->withHeader('Content-Type', $type))->withQueryParams($params);
@@ -154,7 +189,13 @@ final class MapRequestTest extends TestCase
     public function testFilesUploadedAreMappedWithTheFormsFields(): void
     {
         $factory = new Psr17Factory();
-        $picture = $factory->createUploadedFile($factory->createStream('png'), 3, UPLOAD_ERR_OK, 'ada.png', 'image/png');
+        $picture = $factory->createUploadedFile(
+            $factory->createStream('png'),
+            3,
+            UPLOAD_ERR_OK,
+            'ada.png',
+            'image/png',
+        );
         $second = $factory->createUploadedFile($factory->createStream('jpg'), 3, UPLOAD_ERR_OK, 'b.jpg', 'image/jpeg');
         $request = $factory->createServerRequest('POST', '/avatar')
             ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
@@ -173,15 +214,26 @@ final class MapRequestTest extends TestCase
         $form = $factory->createServerRequest('POST', '/avatar')
             ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
             ->withParsedBody(['name' => 'ada']);
-        $failed = static fn (int $error): \Psr\Http\Message\UploadedFileInterface => $factory->createUploadedFile($factory->createStream(''), 0, $error, 'a.png');
+        $failed = static fn (int $error): \Psr\Http\Message\UploadedFileInterface => $factory->createUploadedFile(
+            $factory->createStream(''),
+            0,
+            $error,
+            'a.png',
+        );
 
         $none = MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_NO_FILE)]));
         self::assertInstanceOf(InvalidInput::class, $none);
         self::assertArrayHasKey('picture', $none->errors, 'no file chosen: not sent');
-        self::assertEquals(new InvalidInput(['picture' => 'the file is too large']), MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_INI_SIZE)])));
+        self::assertEquals(
+            new InvalidInput(['picture' => 'the file is too large']),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_INI_SIZE)])),
+        );
         self::assertEquals(
             new InvalidInput(['more.0' => 'the file came only in part: send it again']),
-            MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $factory->createUploadedFile($factory->createStream('png'), 3, UPLOAD_ERR_OK), 'more' => [$failed(UPLOAD_ERR_PARTIAL)]])),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles([
+                'picture' => $factory->createUploadedFile($factory->createStream('png'), 3, UPLOAD_ERR_OK),
+                'more' => [$failed(UPLOAD_ERR_PARTIAL)],
+            ])),
         );
     }
 }

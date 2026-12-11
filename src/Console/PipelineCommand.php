@@ -69,14 +69,30 @@ final class PipelineCommand extends SymfonyCommand
         $this->setDescription($command->description);
         $this->setDefinition($input->definition());
         if ($this->getDefinition()->hasOption(self::STEPS)) {
-            throw new \LogicException("{$command->name}: --steps is an option every command has (its steps written as they run); name the input's option otherwise");
+            throw new \LogicException(
+                "{$command->name}: --steps is an option every command has (its steps written as they run); "
+                . "name the input's option otherwise",
+            );
         }
-        $this->addOption(self::STEPS, null, InputOption::VALUE_NONE, 'Show the pipeline\'s steps as they run (on the error output)');
+        $this->addOption(
+            self::STEPS,
+            null,
+            InputOption::VALUE_NONE,
+            'Show the pipeline\'s steps as they run (on the error output)',
+        );
         if ($questions !== null) {
             if ($this->getDefinition()->hasOption(self::YES)) {
-                throw new \LogicException("{$command->name}: --yes is the option of a command answering questions (yes to every yes/no question); name the input's option otherwise");
+                throw new \LogicException(
+                    "{$command->name}: --yes is the option of a command answering questions "
+                    . "(yes to every yes/no question); name the input's option otherwise",
+                );
             }
-            $this->addOption(self::YES, 'y', InputOption::VALUE_NONE, 'Answer yes to every yes/no question, without asking');
+            $this->addOption(
+                self::YES,
+                'y',
+                InputOption::VALUE_NONE,
+                'Answer yes to every yes/no question, without asking',
+            );
         }
     }
 
@@ -99,15 +115,28 @@ final class PipelineCommand extends SymfonyCommand
         try {
             $outcome = $this->traces === null
                 ? $this->pipeline->run($value, $observer, $answers)
-                : $this->traces->run($this->pipeline->describe()->name, $this->pipeline, $value, $name, $observer, answers: $answers);
+                : $this->traces->run(
+                    $this->pipeline->describe()->name,
+                    $this->pipeline,
+                    $value,
+                    $name,
+                    $observer,
+                    answers: $answers,
+                );
         } finally {
             $bars->end();
             $this->running = null;
         }
         if (!$outcome instanceof Outcome) {
-            throw new \LogicException(sprintf('%s: the pipeline gave %s, not an Outcome: %s', $name, get_debug_type($outcome), $outcome instanceof \Generator
-                ? 'its last step gave a generator that never ran; if it yields effects (progress, questions), mark its __invoke() #[Effects]'
-                : 'answer every error (pipeError)'));
+            throw new \LogicException(sprintf(
+                '%s: the pipeline gave %s, not an Outcome: %s',
+                $name,
+                get_debug_type($outcome),
+                $outcome instanceof \Generator
+                    ? 'its last step gave a generator that never ran; '
+                        . 'if it yields effects (progress, questions), mark its __invoke() #[Effects]'
+                    : 'answer every error (pipeError)',
+            ));
         }
         self::write($outcome, $io);
 
@@ -121,7 +150,9 @@ final class PipelineCommand extends SymfonyCommand
      */
     public function getSubscribedSignals(): array
     {
-        return \defined('SIGINT') && SignalRegistry::isSupported() && self::yieldsReports($this->pipeline->describe()) ? [\SIGINT] : [];
+        return \defined('SIGINT') && SignalRegistry::isSupported() && self::yieldsReports($this->pipeline->describe())
+            ? [\SIGINT]
+            : [];
     }
 
     /** The first Ctrl+C asks the run to stop; the second (or one before the run) ends the process. */
@@ -160,9 +191,17 @@ final class PipelineCommand extends SymfonyCommand
      */
     private function answers(InputInterface $input, SymfonyStyle $io, ProgressBars $bars, Interrupt $interrupt): Answers
     {
-        $terminal = new Terminal($input, $io, $this->questions !== null && $input->getOption(self::YES) === true, $interrupt);
+        $terminal = new Terminal(
+            $input,
+            $io,
+            $this->questions !== null && $input->getOption(self::YES) === true,
+            $interrupt,
+        );
 
-        return new AnswersBy(...($this->questions?->answers($terminal) ?? []), ...[Answer::to(Progress::class, $bars->draw(...))]);
+        return new AnswersBy(
+            ...($this->questions?->answers($terminal) ?? []),
+            ...[Answer::to(Progress::class, $bars->draw(...))],
+        );
     }
 
     /** The steps shown on the error output, beside the observer the project gives, if any. */

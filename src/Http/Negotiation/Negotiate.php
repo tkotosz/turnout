@@ -33,7 +33,11 @@ final readonly class Negotiate
     }
 
     /**
-     * @template T of Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface
+     * @template T of (
+     *     Matched<array<string, string|int>>
+     *     |Authenticated<mixed, array<string, string|int>>
+     *     |ServerRequestInterface
+     * )
      * @param T $in
      * @return Negotiated<T>|NoAcceptableType
      */
@@ -44,7 +48,13 @@ final readonly class Negotiate
         return $type === null ? new NoAcceptableType($this->available) : new Negotiated($in, $type);
     }
 
-    /** @param Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface $in */
+    /**
+     * @param (
+     *     Matched<array<string, string|int>>
+     *     |Authenticated<mixed, array<string, string|int>>
+     *     |ServerRequestInterface
+     * ) $in
+     */
     private static function request(Matched|Authenticated|ServerRequestInterface $in): ServerRequestInterface
     {
         return $in instanceof ServerRequestInterface ? $in : $in->request;

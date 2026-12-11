@@ -51,7 +51,10 @@ final readonly class SessionCookie
     {
         $expires = gmdate('D, d M Y H:i:s', $session->expires) . ' GMT';
 
-        return $response->withAddedHeader('Set-Cookie', $this->name . '=' . rawurlencode($session->id) . "; Expires=$expires" . $this->attributes());
+        return $response->withAddedHeader(
+            'Set-Cookie',
+            $this->name . '=' . rawurlencode($session->id) . "; Expires=$expires" . $this->attributes(),
+        );
     }
 
     /** The response, clearing the cookie. */

@@ -31,7 +31,10 @@ final class RouteTest extends TestCase
         $matched = Route::get('/users/{name}/orders/{id:int}')($request);
 
         self::assertInstanceOf(Matched::class, $matched);
-        self::assertSame([$request, 'GET /users/{name}/orders/{id:int}', ['name' => 'ada', 'id' => 7]], [$matched->request, $matched->route, $matched->params]);
+        self::assertSame(
+            [$request, 'GET /users/{name}/orders/{id:int}', ['name' => 'ada', 'id' => 7]],
+            [$matched->request, $matched->route, $matched->params],
+        );
     }
 
     public function testAnotherMethodOrPathIsNotAccepted(): void
@@ -41,23 +44,40 @@ final class RouteTest extends TestCase
         self::assertInstanceOf(NotAccepted::class, $route(self::request('GET', '/users')));
         self::assertInstanceOf(NotAccepted::class, $route(self::request('POST', '/users/ada')));
         self::assertSame('not POST /users', $route(self::request('GET', '/users'))->reason ?? null);
-        self::assertEquals(new NotAccepted('not POST /users', new OtherMethod('POST')), $route(self::request('GET', '/users')), 'its path, another method: said why');
-        self::assertEquals(new NotAccepted('not POST /users'), $route(self::request('POST', '/users/ada')), 'another path: no more said');
+        self::assertEquals(
+            new NotAccepted('not POST /users', new OtherMethod('POST')),
+            $route(self::request('GET', '/users')),
+            'its path, another method: said why',
+        );
+        self::assertEquals(
+            new NotAccepted('not POST /users'),
+            $route(self::request('POST', '/users/ada')),
+            'another path: no more said',
+        );
     }
 
     public function testNoRouteForTheMethodIs405WithTheMethodsThePathHas(): void
     {
         $app = Pipeline::for(ServerRequestInterface::class, 'App')
             ->pipe(Pipeline::choose(
-                Pipeline::for(ServerRequestInterface::class, 'list')->pipe(Route::get('/users'))->pipe(#[NoThrow] static fn (Matched $m): string => 'list'),
-                Pipeline::for(ServerRequestInterface::class, 'create')->pipe(Route::post('/users'))->pipe(#[NoThrow] static fn (Matched $m): string => 'create'),
-                Pipeline::for(ServerRequestInterface::class, 'one')->pipe(Route::delete('/users/{name}'))->pipe(#[NoThrow] static fn (Matched $m): string => 'one'),
+                Pipeline::for(ServerRequestInterface::class, 'list')
+                    ->pipe(Route::get('/users'))
+                    ->pipe(#[NoThrow] static fn (Matched $m): string => 'list'),
+                Pipeline::for(ServerRequestInterface::class, 'create')
+                    ->pipe(Route::post('/users'))
+                    ->pipe(#[NoThrow] static fn (Matched $m): string => 'create'),
+                Pipeline::for(ServerRequestInterface::class, 'one')
+                    ->pipe(Route::delete('/users/{name}'))
+                    ->pipe(#[NoThrow] static fn (Matched $m): string => 'one'),
             ))
             ->pipeError(new NoSuchRoute());
 
         $put = $app(self::request('PUT', '/users'));
         self::assertInstanceOf(ResponseInterface::class, $put);
-        self::assertSame([405, 'GET, HEAD, POST', '{"title":"Method Not Allowed","status":405}'], [$put->getStatusCode(), $put->getHeaderLine('Allow'), (string) $put->getBody()]);
+        self::assertSame(
+            [405, 'GET, HEAD, POST', '{"title":"Method Not Allowed","status":405}'],
+            [$put->getStatusCode(), $put->getHeaderLine('Allow'), (string) $put->getBody()],
+        );
         $nowhere = $app(self::request('GET', '/nowhere'));
         self::assertInstanceOf(ResponseInterface::class, $nowhere);
         self::assertSame([404, ''], [$nowhere->getStatusCode(), $nowhere->getHeaderLine('Allow')]);
@@ -75,24 +95,40 @@ final class RouteTest extends TestCase
     {
         self::assertSame(
             ['GET /', 'POST /', 'PUT /', 'PATCH /', 'DELETE /'],
-            [(string) Route::get('/'), (string) Route::post('/'), (string) Route::put('/'), (string) Route::patch('/'), (string) Route::delete('/')],
+            [
+                (string) Route::get('/'),
+                (string) Route::post('/'),
+                (string) Route::put('/'),
+                (string) Route::patch('/'),
+                (string) Route::delete('/'),
+            ],
         );
     }
 
     public function testOnTheBoardARouteIsTitledByItsMethodAndPattern(): void
     {
-        $document = PipelineExport::of(Pipeline::for(ServerRequestInterface::class, 'Show')->pipe(Route::get('/users/{name}'))->describe());
+        $document = PipelineExport::of(
+            Pipeline::for(ServerRequestInterface::class, 'Show')->pipe(Route::get('/users/{name}'))->describe(),
+        );
 
         self::assertSame('GET /users/{name}', $document['stages'][0]['title'] ?? null);
     }
 
     public function testOnTheBoardARouteGivesItsParametersTypedFromItsPattern(): void
     {
-        $value = static fn (Route $route): mixed => PipelineExport::of(Pipeline::for(ServerRequestInterface::class, 'Show')->pipe($route)->describe())['stages'][0]['value'] ?? null;
+        $value = static fn (Route $route): mixed => PipelineExport::of(
+            Pipeline::for(ServerRequestInterface::class, 'Show')->pipe($route)->describe(),
+        )['stages'][0]['value'] ?? null;
 
-        self::assertSame(['Matched<array{name: non-empty-string, id: int}>'], $value(Route::get('/users/{name}/orders/{id:int}')));
+        self::assertSame(
+            ['Matched<array{name: non-empty-string, id: int}>'],
+            $value(Route::get('/users/{name}/orders/{id:int}')),
+        );
         self::assertSame(['Matched<array{}>'], $value(Route::get('/')));
-        self::assertSame('Turnout\\Http\\Routing\\Matched<array{id: int}>|Turnout\\Pipeline\\NotAccepted', Route::get('/{id:int}')->outputType());
+        self::assertSame(
+            'Turnout\\Http\\Routing\\Matched<array{id: int}>|Turnout\\Pipeline\\NotAccepted',
+            Route::get('/{id:int}')->outputType(),
+        );
     }
 
     public function testAMethodThatIsNotOneIsRefused(): void

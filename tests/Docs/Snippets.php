@@ -19,7 +19,12 @@ final class Snippets
         $root = dirname(__DIR__, 2);
         $snippets = [];
         foreach ([$root . '/README.md', ...glob($root . '/docs/*.md') ?: []] as $page) {
-            preg_match_all('/```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s', (string) file_get_contents($page), $found, PREG_SET_ORDER);
+            preg_match_all(
+                '/```php\n(.*?)```(?:\s*```text\n(.*?)```)?/s',
+                (string) file_get_contents($page),
+                $found,
+                PREG_SET_ORDER,
+            );
             foreach ($found as $index => $block) {
                 $snippets[] = [
                     'name' => basename($page, '.md') . '-' . ($index + 1),
@@ -45,7 +50,12 @@ final class Snippets
             $namespace = 'Docs\\' . str_replace(['-', '.'], '_', ucfirst($snippet['name']));
             $code = str_contains($snippet['code'], "\nnamespace ")
                 ? $snippet['code']
-                : (string) preg_replace('/^(<\?php\n(?:\s*declare\(strict_types=1\);\n)?)/', "$1\nnamespace $namespace;\n", $snippet['code'], 1);
+                : (string) preg_replace(
+                    '/^(<\?php\n(?:\s*declare\(strict_types=1\);\n)?)/',
+                    "$1\nnamespace $namespace;\n",
+                    $snippet['code'],
+                    1,
+                );
             file_put_contents("$folder/{$snippet['name']}.php", $code);
         }
     }

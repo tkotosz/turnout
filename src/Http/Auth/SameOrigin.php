@@ -23,12 +23,17 @@ final readonly class SameOrigin
     private const array SAFE = ['GET', 'HEAD', 'OPTIONS'];
 
     /**
-     * @template T of Matched<array<string, string|int>>|Authenticated<mixed, array<string, string|int>>|ServerRequestInterface
+     * @template T of (
+     *     Matched<array<string, string|int>>
+     *     |Authenticated<mixed, array<string, string|int>>
+     *     |ServerRequestInterface
+     * )
      * @param T $request
      * @return T|NotAllowed
      */
-    public function __invoke(Matched|Authenticated|ServerRequestInterface $request): Matched|Authenticated|ServerRequestInterface|NotAllowed
-    {
+    public function __invoke(
+        Matched|Authenticated|ServerRequestInterface $request,
+    ): Matched|Authenticated|ServerRequestInterface|NotAllowed {
         $psr = $request instanceof ServerRequestInterface ? $request : $request->request;
 
         return self::allows($psr) ? $request : new NotAllowed('A cross-site request may not change anything here.');

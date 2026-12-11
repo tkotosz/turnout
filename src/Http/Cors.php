@@ -53,7 +53,11 @@ final readonly class Cors implements MiddlewareInterface
     /** The answer to a preflight, or null for any other request (the application answers it). */
     public function preflight(ServerRequestInterface $request): ?ResponseInterface
     {
-        if (strtoupper($request->getMethod()) !== 'OPTIONS' || !$request->hasHeader('Origin') || !$request->hasHeader('Access-Control-Request-Method')) {
+        if (
+            strtoupper($request->getMethod()) !== 'OPTIONS'
+            || !$request->hasHeader('Origin')
+            || !$request->hasHeader('Access-Control-Request-Method')
+        ) {
             return null;
         }
         $response = $this->responses->createResponse(204)->withHeader('Vary', 'Origin');
@@ -81,7 +85,9 @@ final readonly class Cors implements MiddlewareInterface
         }
         $response = $this->credentialed($response->withHeader('Access-Control-Allow-Origin', $origin));
 
-        return $this->exposed === [] ? $response : $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->exposed));
+        return $this->exposed === []
+            ? $response
+            : $response->withHeader('Access-Control-Expose-Headers', implode(', ', $this->exposed));
     }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface

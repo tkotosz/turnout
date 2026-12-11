@@ -68,7 +68,12 @@ final class Kernel implements RequestHandlerInterface
         $definitions = [];
         foreach ($defined as $id => $definition) {
             if (!is_string($id) || (!is_string($definition) && !is_object($definition))) {
-                throw new \LogicException(sprintf('%s: the definition of %s is %s; a definition is a class name, a closure or an object', $file, var_export($id, true), get_debug_type($definition)));
+                throw new \LogicException(sprintf(
+                    '%s: the definition of %s is %s; a definition is a class name, a closure or an object',
+                    $file,
+                    var_export($id, true),
+                    get_debug_type($definition),
+                ));
             }
             $definitions[$id] = $definition;
         }
@@ -76,7 +81,10 @@ final class Kernel implements RequestHandlerInterface
         // the environment first: the definitions may ask for it, and the services may replace it
         $environment = [Environment::class => Environment::of($root)];
 
-        return new self(new Container(array_filter([...$environment, ...$definitions, ...$services], static fn (string|object|null $definition): bool => $definition !== null)));
+        return new self(new Container(array_filter(
+            [...$environment, ...$definitions, ...$services],
+            static fn (string|object|null $definition): bool => $definition !== null,
+        )));
     }
 
     /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
@@ -87,7 +95,13 @@ final class Kernel implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $this->handler ??= new Handler($this->app(), $this->observer(), $this->traces(), $this->questions(), $this->cors());
+        $this->handler ??= new Handler(
+            $this->app(),
+            $this->observer(),
+            $this->traces(),
+            $this->questions(),
+            $this->cors(),
+        );
 
         return $this->handler->handle($request);
     }
@@ -116,11 +130,15 @@ final class Kernel implements RequestHandlerInterface
     public function app(): Pipeline
     {
         if (!$this->container->has(Application::class)) {
-            throw new \LogicException('No application: config/services.php names its class, Application::class => Api::class');
+            throw new \LogicException(
+                'No application: config/services.php names its class, Application::class => Api::class',
+            );
         }
         $container = $this->container;
 
-        return $this->app ??= $container->get(Application::class)->pipeline()->resolve(static fn (string $class): object => $container->get($class));
+        return $this->app ??= $container->get(Application::class)
+            ->pipeline()
+            ->resolve(static fn (string $class): object => $container->get($class));
     }
 
     /**
@@ -139,7 +157,13 @@ final class Kernel implements RequestHandlerInterface
         $commands = [];
         foreach ($this->container->get(Commands::class)->commands() as $class) {
             $command = Command::of($class);
-            $commands[] = new LazyCommand($command->name, [], $command->description, false, fn (): SymfonyCommand => $this->command($class, $command));
+            $commands[] = new LazyCommand(
+                $command->name,
+                [],
+                $command->description,
+                false,
+                fn (): SymfonyCommand => $this->command($class, $command),
+            );
         }
 
         return $commands;
@@ -158,11 +182,14 @@ final class Kernel implements RequestHandlerInterface
         if ($this->container->has(Application::class)) {
             $pipelines[$this->app()->describe()->name] = $this->app();
         }
-        foreach ($this->container->has(Commands::class) ? $this->container->get(Commands::class)->commands() : [] as $class) {
+        $commands = $this->container->has(Commands::class) ? $this->container->get(Commands::class)->commands() : [];
+        foreach ($commands as $class) {
             $pipeline = $this->commandPipeline($class);
             $name = $pipeline->describe()->name;
             if (isset($pipelines[$name])) {
-                throw new \LogicException("Two pipelines are named $name: the viewer and the runs kept tell them apart by name");
+                throw new \LogicException(
+                    "Two pipelines are named $name: the viewer and the runs kept tell them apart by name",
+                );
             }
             $pipelines[$name] = $pipeline;
         }
@@ -193,7 +220,14 @@ final class Kernel implements RequestHandlerInterface
         $input = InputClass::of($this->inputClass($class, $pipeline));
         $made = $this->container->get($class);
 
-        return new PipelineCommand($command, $pipeline, $input, $this->traces(), $this->observer(), $made instanceof AnswersQuestions ? $made : null);
+        return new PipelineCommand(
+            $command,
+            $pipeline,
+            $input,
+            $this->traces(),
+            $this->observer(),
+            $made instanceof AnswersQuestions ? $made : null,
+        );
     }
 
     /**
@@ -207,7 +241,10 @@ final class Kernel implements RequestHandlerInterface
         $made = $this->container->get($class);
         $pipeline = is_callable($made) ? $made() : null;
         if (!$pipeline instanceof Pipeline) {
-            throw new \LogicException("$class is a console command: its __invoke() makes the command's pipeline, Pipeline<TInput, Outcome, never>");
+            throw new \LogicException(
+                "$class is a console command: its __invoke() makes the command's pipeline, "
+                . "Pipeline<TInput, Outcome, never>",
+            );
         }
         $container = $this->container;
 
@@ -225,7 +262,9 @@ final class Kernel implements RequestHandlerInterface
     {
         $input = ltrim($pipeline->describe()->inputType, '\\');
         if (!class_exists($input)) {
-            throw new \LogicException("$class: a command's pipeline takes a class (its arguments and options), not $input; NoInput for none");
+            throw new \LogicException(
+                "$class: a command's pipeline takes a class (its arguments and options), not $input; NoInput for none",
+            );
         }
 
         return $input;

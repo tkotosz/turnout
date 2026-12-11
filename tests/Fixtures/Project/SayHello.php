@@ -14,7 +14,6 @@ use Turnout\Pipeline\Pipeline;
 /** GET /hello/{name}: a greeting, in the words the salutation has. */
 final readonly class SayHello
 {
-
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted|BrokenPipe> */
     public function __invoke(): Pipeline
     {

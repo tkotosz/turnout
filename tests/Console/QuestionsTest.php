@@ -15,8 +15,6 @@ use Turnout\Console\Outcome;
 use Turnout\Console\PipelineCommand;
 use Turnout\Pipeline\Pipeline;
 
-require_once __DIR__ . '/Inputs.php';
-
 /** Arguments with Symfony's `#[Ask]` or `#[AskChoice]`: asked for before the run when not typed. */
 final class QuestionsTest extends TestCase
 {
@@ -32,7 +30,11 @@ final class QuestionsTest extends TestCase
         foreach (['Who stays?', 'How many nights?', 'Which room?', 'The door code?'] as $question) {
             self::assertStringContainsString($question, $tester->getDisplay());
         }
-        self::assertStringContainsString('[s] Small', $tester->getDisplay(), "a backed enum's cases are the choices, each by its value");
+        self::assertStringContainsString(
+            '[s] Small',
+            $tester->getDisplay(),
+            "a backed enum's cases are the choices, each by its value",
+        );
     }
 
     public function testWhatWasTypedIsNotAsked(): void
@@ -71,8 +73,14 @@ final class QuestionsTest extends TestCase
     public static function mistakes(): iterable
     {
         yield 'an option asked for' => [AskedOption::class, 'AskedOption::$size: an #[Argument] may have one question'];
-        yield 'a choice without choices' => [ChoiceWithoutChoices::class, 'ChoiceWithoutChoices::$one: #[AskChoice] needs its choices'];
-        yield 'a list with a default answer' => [ListWithDefault::class, "ListWithDefault::\$words: an array argument's question has no default"];
+        yield 'a choice without choices' => [
+            ChoiceWithoutChoices::class,
+            'ChoiceWithoutChoices::$one: #[AskChoice] needs its choices',
+        ];
+        yield 'a list with a default answer' => [
+            ListWithDefault::class,
+            "ListWithDefault::\$words: an array argument's question has no default",
+        ];
     }
 
     /** @param class-string $class */

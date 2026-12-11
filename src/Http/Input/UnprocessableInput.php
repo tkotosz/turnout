@@ -19,7 +19,12 @@ final readonly class UnprocessableInput
 
     public function __invoke(InvalidInput $e): ResponseInterface
     {
-        return $this->respond->problem(422, 'Unprocessable Content', 'The request is not what it should be: see errors, by field.', extensions: ['errors' => $e->errors]);
+        return $this->respond->problem(
+            422,
+            'Unprocessable Content',
+            'The request is not what it should be: see errors, by field.',
+            extensions: ['errors' => $e->errors],
+        );
     }
 
     /** its title, for people reading the flow */

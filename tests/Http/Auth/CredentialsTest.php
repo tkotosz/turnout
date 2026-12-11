@@ -14,7 +14,10 @@ final class CredentialsTest extends TestCase
 {
     public function testABearerToken(): void
     {
-        self::assertSame('abc.DEF-1_2~3+4/5==', Credentials::bearer(self::request(['Authorization' => 'Bearer abc.DEF-1_2~3+4/5=='])));
+        self::assertSame(
+            'abc.DEF-1_2~3+4/5==',
+            Credentials::bearer(self::request(['Authorization' => 'Bearer abc.DEF-1_2~3+4/5=='])),
+        );
         self::assertSame('t', Credentials::bearer(self::request(['Authorization' => 'bearer t'])));
         self::assertNull(Credentials::bearer(self::request(['Authorization' => 'Basic dTpw'])));
         self::assertNull(Credentials::bearer(self::request(['Authorization' => 'Bearer '])));
@@ -32,8 +35,14 @@ final class CredentialsTest extends TestCase
 
     public function testACookieFromWhatTheServerParsedOrTheHeader(): void
     {
-        self::assertSame('id-1', Credentials::cookie(self::request()->withCookieParams(['session' => 'id-1']), 'session'));
-        self::assertSame('id 2', Credentials::cookie(self::request(['Cookie' => 'theme=dark; session=id%202']), 'session'));
+        self::assertSame(
+            'id-1',
+            Credentials::cookie(self::request()->withCookieParams(['session' => 'id-1']), 'session'),
+        );
+        self::assertSame(
+            'id 2',
+            Credentials::cookie(self::request(['Cookie' => 'theme=dark; session=id%202']), 'session'),
+        );
         self::assertNull(Credentials::cookie(self::request(['Cookie' => 'theme=dark; session=']), 'session'));
         self::assertNull(Credentials::cookie(self::request(['Cookie' => 'sessions=x']), 'session'));
     }

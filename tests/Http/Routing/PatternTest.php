@@ -46,7 +46,10 @@ final class PatternTest extends TestCase
 
     public function testItNamesItsParametersAndTheirTypes(): void
     {
-        self::assertSame(['name' => 'string', 'id' => 'int'], Pattern::of('/users/{name}/orders/{id:int}')->parameters());
+        self::assertSame(
+            ['name' => 'string', 'id' => 'int'],
+            Pattern::of('/users/{name}/orders/{id:int}')->parameters(),
+        );
         self::assertSame([], Pattern::of('/')->parameters());
     }
 

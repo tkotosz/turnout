@@ -55,7 +55,11 @@ final readonly class Fields
             return [$fields, true];
         }
         if ($type !== 'application/json' && !str_ends_with($type, '+json')) {
-            return new UnreadableBody($type === '' ? 'a body with no Content-Type: send JSON (application/json) or a form' : "a body of type $type: send JSON (application/json) or a form");
+            return new UnreadableBody(
+                $type === ''
+                    ? 'a body with no Content-Type: send JSON (application/json) or a form'
+                    : "a body of type $type: send JSON (application/json) or a form",
+            );
         }
         try {
             $data = json_decode($text, true, 64, JSON_THROW_ON_ERROR);
@@ -63,9 +67,13 @@ final readonly class Fields
             return new UnreadableBody('the body is not JSON: ' . $e->getMessage());
         }
         if ($list) {
-            return is_array($data) && array_is_list($data) ? [$data, false] : new UnreadableBody('the body is JSON, but not a list');
+            return is_array($data) && array_is_list($data)
+                ? [$data, false]
+                : new UnreadableBody('the body is JSON, but not a list');
         }
 
-        return is_array($data) && ($data === [] || !array_is_list($data)) ? [$data, false] : new UnreadableBody('the body is JSON, but not an object');
+        return is_array($data) && ($data === [] || !array_is_list($data))
+            ? [$data, false]
+            : new UnreadableBody('the body is JSON, but not an object');
     }
 }

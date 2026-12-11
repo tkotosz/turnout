@@ -13,7 +13,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Input\StringInput;
 use Turnout\Console\InputClass;
 
-require_once __DIR__ . '/Inputs.php';
+// Input classes for InputClassTest: one a command line gives, and some it cannot.
 
 final class InputClassTest extends TestCase
 {
@@ -24,7 +24,11 @@ final class InputClassTest extends TestCase
         self::assertSame(['item', 'quantity'], array_keys($definition->getArguments()));
         self::assertTrue($definition->getArgument('item')->isRequired());
         self::assertSame(1, $definition->getArgument('quantity')->getDefault(), 'a default: optional');
-        self::assertSame(['size', 'at-the-door', 'with'], array_keys($definition->getOptions()), "the parameter's name in kebab case, or the attribute's");
+        self::assertSame(
+            ['size', 'at-the-door', 'with'],
+            array_keys($definition->getOptions()),
+            "the parameter's name in kebab case, or the attribute's",
+        );
         self::assertTrue($definition->getOption('size')->isValueRequired());
         self::assertFalse($definition->getOption('at-the-door')->acceptValue(), 'a bool: a flag');
         self::assertSame('d', $definition->getOption('at-the-door')->getShortcut());
@@ -34,7 +38,10 @@ final class InputClassTest extends TestCase
 
     public function testABackedEnumsValuesAreSuggested(): void
     {
-        $size = array_values(array_filter(InputClass::of(Order::class)->definition(), static fn (InputArgument|InputOption $made): bool => $made->getName() === 'size'))[0];
+        $size = array_values(array_filter(
+            InputClass::of(Order::class)->definition(),
+            static fn (InputArgument|InputOption $made): bool => $made->getName() === 'size',
+        ))[0];
 
         self::assertInstanceOf(InputOption::class, $size);
         self::assertTrue($size->hasCompletion());
@@ -69,16 +76,31 @@ final class InputClassTest extends TestCase
             self::fail('read');
         } catch (InvalidArgumentException $e) {
             self::assertSame(2, $e->getCode(), 'exit code 2: used wrongly');
-            self::assertSame("quantity: The value given is not a valid integer.\n--size: The value given does not match any of 's', 'l'.", $e->getMessage(), 'the value itself never repeated');
+            self::assertSame(
+                "quantity: The value given is not a valid integer.\n"
+                . "--size: The value given does not match any of 's', 'l'.",
+                $e->getMessage(),
+                'the value itself never repeated',
+            );
         }
     }
 
     /** @return iterable<string, array{class-string, string}> */
     public static function notFromACommandLine(): iterable
     {
-        yield 'a parameter not marked' => [Unmarked::class, 'Unmarked::$item: a command\'s input is promoted constructor parameters, each marked #[Argument] or #[Option]'];
-        yield 'a flag as an argument' => [FlagArgument::class, 'FlagArgument::$quick: a flag is an #[Option], not an #[Argument]'];
-        yield 'an option without a default' => [OptionWithoutDefault::class, 'OptionWithoutDefault::$size: an option has a default (a flag\'s is false)'];
+        yield 'a parameter not marked' => [
+            Unmarked::class,
+            'Unmarked::$item: a command\'s input is promoted constructor parameters, '
+            . 'each marked #[Argument] or #[Option]',
+        ];
+        yield 'a flag as an argument' => [
+            FlagArgument::class,
+            'FlagArgument::$quick: a flag is an #[Option], not an #[Argument]',
+        ];
+        yield 'an option without a default' => [
+            OptionWithoutDefault::class,
+            'OptionWithoutDefault::$size: an option has a default (a flag\'s is false)',
+        ];
         yield 'a union' => [Union::class, 'Union::$id: an argument or option has one type (or a nullable one)'];
     }
 

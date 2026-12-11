@@ -17,5 +17,7 @@ $traces = getenv('TURNOUT_TRACES');
 return [
     Application::class => Api::class,
     Commands::class => Cli::class,
-    ...(is_string($traces) && $traces !== '' ? [Traces::class => static fn (): Traces => new Traces($traces, Keep::Every)] : []),
+    ...(is_string($traces) && $traces !== ''
+        ? [Traces::class => static fn (): Traces => new Traces($traces, Keep::Every)]
+        : []),
 ];

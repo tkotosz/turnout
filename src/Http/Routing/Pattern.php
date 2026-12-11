@@ -39,18 +39,24 @@ final readonly class Pattern
                 continue;
             }
             if (preg_match('/^\{([^:{}]*)(?::([^{}]*))?\}$/D', $segment, $parameter) !== 1) {
-                throw new \InvalidArgumentException("A parameter is a whole segment, {name} or {name:type}: \"$segment\" in \"$pattern\"");
+                throw new \InvalidArgumentException(
+                    "A parameter is a whole segment, {name} or {name:type}: \"$segment\" in \"$pattern\"",
+                );
             }
             $name = $parameter[1];
             $type = $parameter[2] ?? 'string';
             if (preg_match(self::NAME, $name) !== 1) {
-                throw new \InvalidArgumentException("A parameter's name is letters, digits and _, not starting with a digit: \"$name\" in \"$pattern\"");
+                throw new \InvalidArgumentException(
+                    "A parameter's name is letters, digits and _, not starting with a digit: \"$name\" in \"$pattern\"",
+                );
             }
             if (isset($names[$name])) {
                 throw new \InvalidArgumentException("The parameter $name is named twice in \"$pattern\"");
             }
             if (!in_array($type, self::TYPES, true)) {
-                throw new \InvalidArgumentException("A parameter is a string or an int, not \"$type\": {{$name}:$type} in \"$pattern\"");
+                throw new \InvalidArgumentException(
+                    "A parameter is a string or an int, not \"$type\": {{$name}:$type} in \"$pattern\"",
+                );
             }
             $names[$name] = true;
             $segments[] = [$name, $type];
@@ -87,7 +93,9 @@ final readonly class Pattern
      */
     public function match(string $path): ?array
     {
-        $given = $path === '' || $path === '/' ? [''] : explode('/', substr($path, str_starts_with($path, '/') ? 1 : 0));
+        $given = $path === '' || $path === '/'
+            ? ['']
+            : explode('/', substr($path, str_starts_with($path, '/') ? 1 : 0));
         if (count($given) !== count($this->segments)) {
             return null;
         }
@@ -105,7 +113,9 @@ final readonly class Pattern
                 return null;
             }
             if ($type === 'int') {
-                $int = preg_match('/^-?(0|[1-9][0-9]*)$/D', $value) === 1 ? filter_var($value, FILTER_VALIDATE_INT) : false;
+                $int = preg_match('/^-?(0|[1-9][0-9]*)$/D', $value) === 1
+                    ? filter_var($value, FILTER_VALIDATE_INT)
+                    : false;
                 if ($int === false) {
                     // not an integer, or one beyond PHP's
                     return null;

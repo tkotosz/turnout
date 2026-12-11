@@ -13,13 +13,17 @@ use Psr\Http\Message\ResponseInterface;
  */
 final readonly class AnswerUnchanged
 {
-    public function __construct(private Respond $respond = new Respond(), private int $seconds = 0, private bool $private = true)
-    {
+    public function __construct(
+        private Respond $respond = new Respond(),
+        private int $seconds = 0,
+        private bool $private = true,
+    ) {
     }
 
     public function __invoke(Unchanged $unchanged): ResponseInterface
     {
-        return $this->respond->cached($this->respond->empty(304), $this->seconds, $this->private)->withHeader('ETag', $unchanged->etag);
+        return $this->respond->cached($this->respond->empty(304), $this->seconds, $this->private)
+            ->withHeader('ETag', $unchanged->etag);
     }
 
     /** its title, for people reading the flow */

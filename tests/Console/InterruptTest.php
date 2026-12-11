@@ -14,47 +14,9 @@ use Turnout\Console\StopOnInterrupt;
 use Turnout\Console\Terminal;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\AnswersBy;
-use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipeline\Stop;
 use Turnout\Pipeline\Waiting;
-
-/** @implements Effect<bool> */
-final readonly class Sure implements Effect
-{
-}
-
-/** An input stream that is interrupted by Ctrl+C while it is read, as a prompt is; it then reads empty. */
-final class CtrlCWhileReading
-{
-    public static ?Interrupt $interrupt = null;
-
-    /** @var resource|null set by PHP */
-    public $context;
-
-    public function stream_open(string $path, string $mode, int $options, ?string &$opened): bool
-    {
-        return true;
-    }
-
-    public function stream_read(int $count): string
-    {
-        self::$interrupt?->press();
-
-        return "\n";
-    }
-
-    public function stream_eof(): bool
-    {
-        return false;
-    }
-
-    /** @return array<string, int> */
-    public function stream_stat(): array
-    {
-        return [];
-    }
-}
 
 /**
  * Ctrl+C on a command, sent to a real process (tests/Fixtures/follow.php): the first asks the run
@@ -71,7 +33,11 @@ final class InterruptTest extends TestCase
         self::assertMatchesRegularExpression('/^(line \d+\n)+$/', $out, 'only the lines on the output');
         preg_match_all('/^line (\d+)$/m', $out, $lines);
         self::assertStringContainsString('Stopping… (Ctrl+C again to end at once)', $err);
-        self::assertStringContainsString('[NOTE] Stopped after ' . count($lines[1]) . ' lines', $err, 'the summary on the error output');
+        self::assertStringContainsString(
+            '[NOTE] Stopped after ' . count($lines[1]) . ' lines',
+            $err,
+            'the summary on the error output',
+        );
     }
 
     public function testAStepThatCannotStopEndsOnTheSecondCtrlC(): void
@@ -125,7 +91,11 @@ final class InterruptTest extends TestCase
             $terminal = new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), false, $interrupt);
 
             self::assertNull($terminal->confirm('Go on?', default: true), 'an empty read would be the default: yes');
-            self::assertNull(new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), true, $interrupt)->confirm('Go on?'), 'not even with --yes');
+            self::assertNull(
+                new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), true, $interrupt)
+                    ->confirm('Go on?'),
+                'not even with --yes',
+            );
             self::assertFalse($terminal->interactive());
         } finally {
             stream_wrapper_unregister('ctrlc');
@@ -141,7 +111,11 @@ final class InterruptTest extends TestCase
      */
     private static function interrupt(string $command, ?string $after, int $times): array
     {
-        $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/Fixtures/follow.php', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open(
+            [PHP_BINARY, dirname(__DIR__) . '/Fixtures/follow.php', $command],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+        );
         self::assertIsResource($process);
         stream_set_blocking($pipes[1], false);
         stream_set_blocking($pipes[2], false);

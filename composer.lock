@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5fb86c879c2b6c1b95cad33592935dc7",
+    "content-hash": "3b8f1603a82160a45417ad20d56826d1",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -1443,7 +1443,7 @@
             "dist": {
                 "type": "path",
                 "url": "../pipeline",
-                "reference": "0140f8d38a52896199d1739370645c3e6dbe37d8"
+                "reference": "b5e6ec806555dcb1fe0c820f320326465745a484"
             },
             "require": {
                 "php": ">=8.4",
@@ -1454,6 +1454,7 @@
                 "opis/json-schema": "^2.6",
                 "phpstan/phpstan": "^2.4",
                 "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/turnout-phpstan": "dev-main",
                 "tkotosz/turnout-schemas": "dev-main"
             },
@@ -1472,6 +1473,13 @@
                 "MIT"
             ],
             "description": "Typed two-track pipelines for PHP: values on one track, domain errors on the other, checked by PHPStan",
+            "keywords": [
+                "domain errors",
+                "phpstan",
+                "pipeline",
+                "railway-oriented programming",
+                "static analysis"
+            ],
             "transport-options": {
                 "relative": true
             }
@@ -3738,6 +3746,91 @@
             "time": "2026-10-30T08:44:29+00:00"
         },
         {
+            "name": "squizlabs/php_codesniffer",
+            "version": "4.0.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer.git",
+                "reference": "bbdc3d0532623e21838b7041a4364383a8126f96"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/PHPCSStandards/PHP_CodeSniffer/zipball/bbdc3d0532623e21838b7041a4364383a8126f96",
+                "reference": "bbdc3d0532623e21838b7041a4364383a8126f96",
+                "shasum": ""
+            },
+            "require": {
+                "ext-libxml": "*",
+                "ext-simplexml": "*",
+                "ext-tokenizer": "*",
+                "ext-xmlwriter": "*",
+                "php": ">=7.2.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^8.4.0 || ^9.3.4 || ^10.5.32 || 11.3.3 - 11.5.28 || ^11.5.31"
+            },
+            "suggest": {
+                "ext-iconv": "For accurate character length calculation when the checked files contain multi-byte characters.",
+                "ext-pcntl": "For parallel processing support via the --parallel CLI option."
+            },
+            "bin": [
+                "bin/phpcbf",
+                "bin/phpcs"
+            ],
+            "type": "library",
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Greg Sherwood",
+                    "role": "Former lead"
+                },
+                {
+                    "name": "Juliette Reinders Folmer",
+                    "role": "Current lead"
+                },
+                {
+                    "name": "Contributors",
+                    "homepage": "https://github.com/PHPCSStandards/PHP_CodeSniffer/graphs/contributors"
+                }
+            ],
+            "description": "PHP_CodeSniffer tokenizes PHP files and detects violations of a defined set of coding standards.",
+            "homepage": "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+            "keywords": [
+                "phpcs",
+                "standards",
+                "static analysis"
+            ],
+            "support": {
+                "issues": "https://github.com/PHPCSStandards/PHP_CodeSniffer/issues",
+                "security": "https://github.com/PHPCSStandards/PHP_CodeSniffer/security/policy",
+                "source": "https://github.com/PHPCSStandards/PHP_CodeSniffer",
+                "wiki": "https://github.com/PHPCSStandards/PHP_CodeSniffer/wiki"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/PHPCSStandards",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/jrfnl",
+                    "type": "github"
+                },
+                {
+                    "url": "https://opencollective.com/php_codesniffer",
+                    "type": "open_collective"
+                },
+                {
+                    "url": "https://thanks.dev/u/gh/phpcsstandards",
+                    "type": "thanks_dev"
+                }
+            ],
+            "time": "2026-08-06T02:45:27+00:00",
+            "published-time": "2026-08-06T02:57:35+00:00"
+        },
+        {
             "name": "staabm/side-effects-detector",
             "version": "1.0.5",
             "source": {
@@ -3902,7 +3995,7 @@
             "dist": {
                 "type": "path",
                 "url": "../phpstan-extension",
-                "reference": "c0786c210755d5756e50123ae2396737ef99f1ef"
+                "reference": "daa1221fd7f7cbecc92cdec4f92a86de6d70af03"
             },
             "require": {
                 "php": ">=8.4",
@@ -3912,6 +4005,7 @@
             },
             "require-dev": {
                 "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0",
                 "tkotosz/turnout": "dev-main",
                 "tkotosz/turnout-pipeline": "dev-main"
             },
@@ -3956,7 +4050,7 @@
             "dist": {
                 "type": "path",
                 "url": "../schemas",
-                "reference": "f0ed5489e7fd331790b9b35c09cb5129fd9069ff"
+                "reference": "c122b333d0cc23a1a8e2b50a47dfb90270b3c37b"
             },
             "require": {
                 "php": ">=8.4"
@@ -3964,7 +4058,8 @@
             "require-dev": {
                 "opis/json-schema": "^2.6",
                 "phpstan/phpstan": "^2.4",
-                "phpunit/phpunit": "^13.5"
+                "phpunit/phpunit": "^13.5",
+                "squizlabs/php_codesniffer": "^4.0"
             },
             "type": "library",
             "autoload": {

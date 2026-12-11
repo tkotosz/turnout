@@ -40,7 +40,10 @@ final class EnvironmentTest extends TestCase
     {
         $environment = Environment::of($this->project([]));
 
-        self::assertSame([Environment::PRODUCTION, true, false], [$environment->name, $environment->isProduction(), $environment->isDevelopment()]);
+        self::assertSame(
+            [Environment::PRODUCTION, true, false],
+            [$environment->name, $environment->isProduction(), $environment->isDevelopment()],
+        );
         self::assertSame('none', $environment->variable('TURNOUT_TEST_NOTHING', 'none'));
     }
 
@@ -59,13 +62,27 @@ final class EnvironmentTest extends TestCase
         $environment = Environment::of($folder);
 
         self::assertSame(Environment::DEVELOPMENT, $environment->name);
-        self::assertSame(['hi', 'var/dev.sqlite', 'red'], [$environment->variable('GREETING'), $environment->variable('DATABASE_PATH'), $environment->variable('COLOR')]);
+        self::assertSame(
+            ['hi', 'var/dev.sqlite', 'red'],
+            [
+                $environment->variable('GREETING'),
+                $environment->variable('DATABASE_PATH'),
+                $environment->variable('COLOR'),
+            ],
+        );
     }
 
     public function testTheKernelPutsTheEnvironmentInTheContainer(): void
     {
         self::assertInstanceOf(Environment::class, Kernel::boot(self::PROJECT)->container()->get(Environment::class));
-        self::assertSame('test', Kernel::boot(self::PROJECT, [Environment::class => new Environment('test')])->container()->get(Environment::class)->name, 'a test gives its own');
+        self::assertSame(
+            'test',
+            Kernel::boot(self::PROJECT, [Environment::class => new Environment('test')])
+                ->container()
+                ->get(Environment::class)
+                ->name,
+            'a test gives its own',
+        );
     }
 
     public function testWithALoggerWhatBreaksIsLogged(): void
@@ -77,14 +94,21 @@ final class EnvironmentTest extends TestCase
                 throw new \RuntimeException('no responses today');
             }
         });
-        $kernel = Kernel::boot(self::PROJECT, [Respond::class => $broken, LoggerInterface::class => new StreamLogger($log)]);
+        $kernel = Kernel::boot(
+            self::PROJECT,
+            [Respond::class => $broken, LoggerInterface::class => new StreamLogger($log)],
+        );
 
         $response = $kernel->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
         $logged = (string) file_get_contents($log);
         unlink($log);
 
         self::assertSame(500, $response->getStatusCode());
-        self::assertMatchesRegularExpression('/^\[[^\]]+\] error: Something broke in .*Greet: no responses today \[RuntimeException: no responses today at .+:\d+\]\n$/', $logged);
+        self::assertMatchesRegularExpression(
+            '/^\[[^\]]+\] error: Something broke in .*Greet: no responses today '
+            . '\[RuntimeException: no responses today at .+:\d+\]\n$/',
+            $logged,
+        );
     }
 
     public function testTheLoggerWritesALineAMessageItsPlacesFilledBelowItsLevelLeftOut(): void

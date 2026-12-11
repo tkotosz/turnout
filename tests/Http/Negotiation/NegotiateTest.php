@@ -12,7 +12,10 @@ use Turnout\Http\Negotiation\Negotiated;
 use Turnout\Http\Negotiation\NoAcceptableType;
 use Turnout\Http\Negotiation\NotAcceptable;
 
-/** The type answered in is the one the client takes most, by weight and the most specific range; ties go to the application's order. */
+/**
+ * The type answered in is the one the client takes most, by weight and the most specific range; ties go to the
+ * application's order.
+ */
 final class NegotiateTest extends TestCase
 {
     private const array AVAILABLE = ['application/json', 'text/csv', 'text/html'];
@@ -22,8 +25,16 @@ final class NegotiateTest extends TestCase
         self::assertSame('text/csv', Accept::of('text/csv')->best(self::AVAILABLE));
         self::assertSame('text/html', Accept::of('text/html;q=0.9, application/json;q=0.5')->best(self::AVAILABLE));
         self::assertSame('application/json', Accept::of('text/*;q=0.5, */*')->best(self::AVAILABLE));
-        self::assertSame('text/csv', Accept::of('text/*, text/html;q=0.2')->best(self::AVAILABLE), 'the most specific range gives the weight');
-        self::assertSame('text/csv', Accept::of('application/json;q=0, */*;q=0.1')->best(self::AVAILABLE), 'q=0: not at all');
+        self::assertSame(
+            'text/csv',
+            Accept::of('text/*, text/html;q=0.2')->best(self::AVAILABLE),
+            'the most specific range gives the weight',
+        );
+        self::assertSame(
+            'text/csv',
+            Accept::of('application/json;q=0, */*;q=0.1')->best(self::AVAILABLE),
+            'q=0: not at all',
+        );
     }
 
     public function testNoHeaderOrAWildcardTakesTheApplicationsFirst(): void
@@ -59,6 +70,14 @@ final class NegotiateTest extends TestCase
         self::assertSame('Negotiate application/json, text/csv', (string) $negotiate);
         $response = new NotAcceptable()($refused);
         self::assertSame(406, $response->getStatusCode());
-        self::assertSame(['title' => 'Not Acceptable', 'status' => 406, 'detail' => 'This can be answered in: application/json, text/csv.', 'available' => ['application/json', 'text/csv']], json_decode((string) $response->getBody(), true));
+        self::assertSame(
+            [
+                'title' => 'Not Acceptable',
+                'status' => 406,
+                'detail' => 'This can be answered in: application/json, text/csv.',
+                'available' => ['application/json', 'text/csv'],
+            ],
+            json_decode((string) $response->getBody(), true),
+        );
     }
 }

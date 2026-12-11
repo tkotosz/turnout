@@ -17,8 +17,14 @@ final class AnswersTest extends TestCase
     {
         $response = new BadRequest()(new UnreadableBody('the body is not JSON: Syntax error'));
 
-        self::assertSame([400, 'application/problem+json'], [$response->getStatusCode(), $response->getHeaderLine('Content-Type')]);
-        self::assertSame(['title' => 'Bad Request', 'status' => 400, 'detail' => 'the body is not JSON: Syntax error'], json_decode((string) $response->getBody(), true));
+        self::assertSame(
+            [400, 'application/problem+json'],
+            [$response->getStatusCode(), $response->getHeaderLine('Content-Type')],
+        );
+        self::assertSame(
+            ['title' => 'Bad Request', 'status' => 400, 'detail' => 'the body is not JSON: Syntax error'],
+            json_decode((string) $response->getBody(), true),
+        );
         self::assertSame('Bad request', (string) new BadRequest());
     }
 
@@ -28,7 +34,12 @@ final class AnswersTest extends TestCase
 
         self::assertSame(422, $response->getStatusCode());
         self::assertSame(
-            ['title' => 'Unprocessable Content', 'status' => 422, 'detail' => 'The request is not what it should be: see errors, by field.', 'errors' => ['email' => 'Value *missing* is not a valid string.']],
+            [
+                'title' => 'Unprocessable Content',
+                'status' => 422,
+                'detail' => 'The request is not what it should be: see errors, by field.',
+                'errors' => ['email' => 'Value *missing* is not a valid string.'],
+            ],
             json_decode((string) $response->getBody(), true),
         );
         self::assertSame('Unprocessable input', (string) new UnprocessableInput());

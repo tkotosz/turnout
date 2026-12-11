@@ -25,7 +25,10 @@ final class KernelTest extends TestCase
         $missing = $kernel->handle(new Psr17Factory()->createServerRequest('GET', '/nowhere'));
 
         self::assertSame([200, 'Hello, ada!'], [$hello->getStatusCode(), (string) $hello->getBody()]);
-        self::assertSame([404, '{"title":"Not Found","status":404}'], [$missing->getStatusCode(), (string) $missing->getBody()]);
+        self::assertSame(
+            [404, '{"title":"Not Found","status":404}'],
+            [$missing->getStatusCode(), (string) $missing->getBody()],
+        );
         self::assertSame('Hello API', $kernel->app()->describe()->name);
     }
 
@@ -34,7 +37,10 @@ final class KernelTest extends TestCase
         self::assertSame([], Kernel::boot(self::PROJECT)->app()->unresolved());
 
         // a step the container cannot build fails when the application is built, before any request
-        $kernel = Kernel::boot(self::PROJECT, [Salutation::class => static fn (): Salutation => throw new \RuntimeException('no words today')]);
+        $kernel = Kernel::boot(
+            self::PROJECT,
+            [Salutation::class => static fn (): Salutation => throw new \RuntimeException('no words today')],
+        );
         $this->expectException(CannotBuild::class);
         $this->expectExceptionMessage('Greet');
         $kernel->app();
@@ -44,7 +50,10 @@ final class KernelTest extends TestCase
     {
         $kernel = Kernel::boot(self::PROJECT, [Salutation::class => new Salutation('Hi')]);
 
-        self::assertSame('Hi, ada!', (string) $kernel->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'))->getBody());
+        self::assertSame(
+            'Hi, ada!',
+            (string) $kernel->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'))->getBody(),
+        );
     }
 
     public function testAServiceGivenAsNullIsTakenAway(): void
@@ -81,7 +90,9 @@ final class KernelTest extends TestCase
     public function testAnApplicationTheServicesDoNotNameIsAnError(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('No application: config/services.php names its class, Application::class => Api::class');
+        $this->expectExceptionMessage(
+            'No application: config/services.php names its class, Application::class => Api::class',
+        );
 
         Kernel::boot(__DIR__ . '/Fixtures/Unnamed')->app();
     }

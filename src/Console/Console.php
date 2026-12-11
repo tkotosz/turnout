@@ -32,7 +32,10 @@ final readonly class Console
             foreach (Kernel::boot($folder)->commands() as $command) {
                 $name = (string) $command->getName();
                 if ($application->has($name)) {
-                    throw new \LogicException("The console command $name: the name is taken (the framework's tools and Symfony's own take serve, view, export, help, list, completion); give it a group, app:$name");
+                    throw new \LogicException(
+                        "The console command $name: the name is taken (the framework's tools and Symfony's own "
+                        . "take serve, view, export, help, list, completion); give it a group, app:$name",
+                    );
                 }
                 $application->addCommand($command);
             }

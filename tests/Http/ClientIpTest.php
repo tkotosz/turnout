@@ -14,7 +14,11 @@ final class ClientIpTest extends TestCase
 {
     public function testWithNoProxyTheConnectionsAddress(): void
     {
-        self::assertSame('203.0.113.7', new ClientIp()->of(self::request('203.0.113.7', '198.51.100.1')), 'the header not believed');
+        self::assertSame(
+            '203.0.113.7',
+            new ClientIp()->of(self::request('203.0.113.7', '198.51.100.1')),
+            'the header not believed',
+        );
         self::assertSame('', new ClientIp()->of(new Psr17Factory()->createServerRequest('GET', '/')), 'no address');
     }
 

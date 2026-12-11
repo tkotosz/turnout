@@ -32,7 +32,10 @@ final class EditorLink
             return null;
         }
         $address = self::EDITORS[$editor] ?? $editor;
-        if (!str_contains($address, '{line}') || (!str_contains($address, '{path}') && !str_contains($address, '{file}'))) {
+        if (
+            !str_contains($address, '{line}')
+            || (!str_contains($address, '{path}') && !str_contains($address, '{file}'))
+        ) {
             return null;
         }
 

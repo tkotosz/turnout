@@ -118,6 +118,7 @@ The viewer is also a project of its own, started on folders of documents whereve
 composer install              # the library and the packages it builds on, from beside this folder until published
 vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the console, every code block of the docs
 vendor/bin/phpstan analyse    # level max
+vendor/bin/phpcs              # code style (PSR-12); vendor/bin/phpcbf fixes it
 ```
 
 The docs build with Sphinx (`docs/requirements.txt`), strictly: `sphinx-build -W --keep-going docs

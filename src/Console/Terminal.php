@@ -16,8 +16,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 final readonly class Terminal
 {
-    public function __construct(private InputInterface $input, private SymfonyStyle $io, private bool $yes = false, private ?Interrupt $interrupt = null)
-    {
+    public function __construct(
+        private InputInterface $input,
+        private SymfonyStyle $io,
+        private bool $yes = false,
+        private ?Interrupt $interrupt = null,
+    ) {
     }
 
     /**

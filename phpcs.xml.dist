@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+    Code style: full PSR-12. `vendor/bin/phpcs` reports, `vendor/bin/phpcbf` fixes, except the
+    120-character line length (a warning, but phpcs still exits non-zero): wrap those by hand.
+    Style rules only: checks that aren't about style belong in PHPStan.
+-->
+<ruleset name="turnout">
+    <file>src</file>
+    <file>tests</file>
+    <file>bin/turnout</file>
+    <file>bin/viewer-server.php</file>
+
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <rule ref="PSR12"/>
+
+    <!--
+        The pipeline library reads a step's @param type from its line, up to the first space: these
+        steps' @param stays on one line, or the type in their documents would change
+    -->
+    <rule ref="Generic.Files.LineLength.TooLong">
+        <exclude-pattern>*/src/Http/Input/MapList.php</exclude-pattern>
+        <exclude-pattern>*/src/Http/Input/MapRequest.php</exclude-pattern>
+    </rule>
+
+    <!-- PHP's stream wrapper protocol names these methods (stream_open, stream_read, ...): not camel caps -->
+    <rule ref="PSR1.Methods.CamelCapsMethodName.NotCamelCaps">
+        <exclude-pattern>*/tests/Console/CtrlCWhileReading.php</exclude-pattern>
+    </rule>
+</ruleset>

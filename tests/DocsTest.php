@@ -50,7 +50,10 @@ final class DocsTest extends TestCase
         if ($expected === null) {
             self::assertSame([], $reported, "PHPStan accepts $name");
         } else {
-            self::assertNotEmpty(array_filter($reported, static fn (string $message): bool => str_contains($message, $expected)), "PHPStan reports on $name: $expected; it reported: " . implode(' / ', $reported));
+            self::assertNotEmpty(
+                array_filter($reported, static fn (string $message): bool => str_contains($message, $expected)),
+                "PHPStan reports on $name: $expected; it reported: " . implode(' / ', $reported),
+            );
         }
     }
 
@@ -75,7 +78,8 @@ final class DocsTest extends TestCase
         Snippets::write();
         self::$written = true;
         $command = sprintf(
-            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/docs.neon >/dev/null 2>&1; vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/docs.neon %2$s 2>/dev/null',
+            'cd %1$s && vendor/bin/phpstan clear-result-cache -c tests/docs.neon >/dev/null 2>&1; '
+            . 'vendor/bin/phpstan analyse --no-progress --error-format=json -c tests/docs.neon %2$s 2>/dev/null',
             escapeshellarg($root),
             escapeshellarg(Snippets::FOLDER),
         );
@@ -87,7 +91,10 @@ final class DocsTest extends TestCase
         foreach ($output['files'] as $file => $result) {
             self::assertIsArray($result);
             self::assertIsArray($result['messages']);
-            $reported[(string) $file] = array_values(array_map(static fn (mixed $m): string => is_array($m) && is_string($m['message'] ?? null) ? $m['message'] : '', $result['messages']));
+            $reported[(string) $file] = array_values(array_map(
+                static fn (mixed $m): string => is_array($m) && is_string($m['message'] ?? null) ? $m['message'] : '',
+                $result['messages'],
+            ));
         }
 
         return self::$reported = $reported;

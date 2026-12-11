@@ -48,7 +48,10 @@ final class TracesTest extends TestCase
 
         $runs = $traces->runs('Check');
         self::assertCount(1, $runs);
-        self::assertSame([PipelineExport::of($check->describe())['version'], 'a word', 'value', false], [$runs[0]['version'], $runs[0]['label'], $runs[0]['outcome'], $runs[0]['failed']]);
+        self::assertSame(
+            [PipelineExport::of($check->describe())['version'], 'a word', 'value', false],
+            [$runs[0]['version'], $runs[0]['label'], $runs[0]['outcome'], $runs[0]['failed']],
+        );
         $trace = $traces->trace('Check', $runs[0]['id']);
         self::assertSame(['turnout.trace/1', 'Check'], [$trace['format'] ?? null, $trace['pipeline'] ?? null]);
     }
@@ -93,7 +96,13 @@ final class TracesTest extends TestCase
         } catch (\LogicException $thrown) {
             self::assertSame($exception, $thrown);
         }
-        self::assertSame(['thrown', 'LogicException'], [$traces->runs('Wrong claim')[0]['outcome'] ?? null, $traces->runs('Wrong claim')[0]['result']['type'] ?? null]);
+        self::assertSame(
+            ['thrown', 'LogicException'],
+            [
+                $traces->runs('Wrong claim')[0]['outcome'] ?? null,
+                $traces->runs('Wrong claim')[0]['result']['type'] ?? null,
+            ],
+        );
     }
 
     public function testThePipelinesDocumentIsKeptOncePerVersionItRanOn(): void
@@ -107,9 +116,15 @@ final class TracesTest extends TestCase
         $traces->run('Check', $longer, new Word('three'));
 
         $documents = glob("$this->folder/_pipelines/*.json") ?: [];
-        $versions = [PipelineExport::of($check->describe())['version'], PipelineExport::of($longer->describe())['version']];
+        $versions = [
+            PipelineExport::of($check->describe())['version'],
+            PipelineExport::of($longer->describe())['version'],
+        ];
         sort($versions);
-        self::assertSame(array_map(static fn (string $v): string => "check-$v.json", $versions), array_map(basename(...), $documents));
+        self::assertSame(
+            array_map(static fn (string $v): string => "check-$v.json", $versions),
+            array_map(basename(...), $documents),
+        );
         self::assertCount(3, $traces->runs('Check'), 'the documents are not runs');
     }
 
@@ -138,7 +153,11 @@ final class TracesTest extends TestCase
         $traces->run('Check', self::check(), new Word('one'));
 
         $trace = $traces->trace('Check', $traces->runs('Check')[0]['id'] ?? '');
-        self::assertSame(['@' => 'Word', 'value' => 'one'], $trace['input']['full'] ?? null, 'the words given: not "value"');
+        self::assertSame(
+            ['@' => 'Word', 'value' => 'one'],
+            $trace['input']['full'] ?? null,
+            'the words given: not "value"',
+        );
         $masked = new Traces("$this->folder-b", Keep::Every, values: true, secrets: ['value']);
         $masked->run('Check', self::check(), new Word('one'));
         $trace = $masked->trace('Check', $masked->runs('Check')[0]['id'] ?? '');
@@ -169,7 +188,9 @@ final class TracesTest extends TestCase
     {
         $read = json_decode($document, true);
 
-        return is_array($read) && is_array($read['stages'] ?? null) && is_array($read['stages'][0] ?? null) ? $read['stages'][0]['file'] ?? null : null;
+        return is_array($read) && is_array($read['stages'] ?? null) && is_array($read['stages'][0] ?? null)
+            ? $read['stages'][0]['file'] ?? null
+            : null;
     }
 
     /** @return Pipeline<Word, string, never> */

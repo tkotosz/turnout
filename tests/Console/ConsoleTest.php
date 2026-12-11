@@ -20,8 +20,6 @@ use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
-require_once __DIR__ . '/Inputs.php';
-
 /** The `turnout` command: the framework's tools and a project's console commands, each a pipeline. */
 final class ConsoleTest extends TestCase
 {
@@ -84,7 +82,9 @@ final class ConsoleTest extends TestCase
     {
         $command = new PipelineCommand(
             new Command('check', ''),
-            Pipeline::for(NoInput::class)->pipe(static fn (NoInput $input): Outcome => Outcome::invalid(['name' => 'too short', 'email' => 'no @'])),
+            Pipeline::for(NoInput::class)->pipe(
+                static fn (NoInput $input): Outcome => Outcome::invalid(['name' => 'too short', 'email' => 'no @']),
+            ),
             InputClass::of(NoInput::class),
         );
         $application = new Application();
@@ -104,7 +104,11 @@ final class ConsoleTest extends TestCase
 
         self::assertSame(2, $code);
         self::assertStringContainsString('--times: The value given is not a valid integer.', $tester->getDisplay());
-        self::assertStringContainsString('hello:greet [--times TIMES] [-l|--loud] [--steps] [--] [<name>]', $tester->getDisplay(), 'the usage line');
+        self::assertStringContainsString(
+            'hello:greet [--times TIMES] [-l|--loud] [--steps] [--] [<name>]',
+            $tester->getDisplay(),
+            'the usage line',
+        );
     }
 
     public function testSomethingBrokeFailsSayingWhereAndWhat(): void
@@ -114,7 +118,10 @@ final class ConsoleTest extends TestCase
         $code = $tester->run(['command' => 'hello:greet', 'name' => 'nobody'], ['capture_stderr_separately' => true]);
 
         self::assertSame(1, $code);
-        self::assertStringContainsString('[ERROR] Something broke in Greetings: nobody is there', $tester->getErrorOutput());
+        self::assertStringContainsString(
+            '[ERROR] Something broke in Greetings: nobody is there',
+            $tester->getErrorOutput(),
+        );
     }
 
     public function testARunIsKeptUnderThePipelinesNameLabeledWithTheCommand(): void
@@ -133,12 +140,19 @@ final class ConsoleTest extends TestCase
 
         self::assertSame(['hello:greet'], array_column($runs, 'label'));
         self::assertIsArray($trace);
-        self::assertSame(['@' => 'GreetInput', 'name' => 'ada', 'times' => 1, 'loud' => false], $trace['input']['full'] ?? null, 'the input object, as data');
+        self::assertSame(
+            ['@' => 'GreetInput', 'name' => 'ada', 'times' => 1, 'loud' => false],
+            $trace['input']['full'] ?? null,
+            'the input object, as data',
+        );
     }
 
     public function testListingMakesNoCommand(): void
     {
-        $kernel = Kernel::boot(self::PROJECT, [Salutation::class => static fn (): Salutation => throw new \RuntimeException('not now')]);
+        $kernel = Kernel::boot(
+            self::PROJECT,
+            [Salutation::class => static fn (): Salutation => throw new \RuntimeException('not now')],
+        );
         $application = new Application();
         $application->addCommands($kernel->commands());
 
@@ -153,7 +167,9 @@ final class ConsoleTest extends TestCase
     public function testAClassListedWithoutTheAttributeIsRefused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage("Greetings is listed as a console command, but has no #[Command('name', 'description')]");
+        $this->expectExceptionMessage(
+            "Greetings is listed as a console command, but has no #[Command('name', 'description')]",
+        );
 
         Command::of(Greetings::class);
     }
@@ -175,14 +191,21 @@ final class ConsoleTest extends TestCase
         $code = $tester->run(['command' => 'mistakes:unanswered']);
 
         self::assertSame(1, $code);
-        self::assertStringContainsString('mistakes:unanswered: the pipeline gave Turnout\Tests\Fixtures\Mistakes\Missing, not an Outcome: answer every error (pipeError)', (string) preg_replace('/\s+/', ' ', $tester->getDisplay()));
+        self::assertStringContainsString(
+            'mistakes:unanswered: the pipeline gave Turnout\Tests\Fixtures\Mistakes\Missing, not an Outcome: '
+            . 'answer every error (pipeError)',
+            (string) preg_replace('/\s+/', ' ', $tester->getDisplay()),
+        );
     }
 
     public function testWithStepsTheStepsAreWrittenAsTheyRunOnTheErrorOutput(): void
     {
         $tester = self::tester(self::project());
 
-        $tester->run(['command' => 'hello:greet', 'name' => 'ada', '--steps' => true], ['capture_stderr_separately' => true]);
+        $tester->run(
+            ['command' => 'hello:greet', 'name' => 'ada', '--steps' => true],
+            ['capture_stderr_separately' => true],
+        );
 
         self::assertSame("Hello, ada!\n", $tester->getDisplay(), 'the output as without');
         self::assertMatchesRegularExpression('/^✓ Greetings  \d+\.\d ms$/m', $tester->getErrorOutput());
@@ -192,19 +215,31 @@ final class ConsoleTest extends TestCase
     {
         $tester = self::tester(self::project());
 
-        $tester->run(['command' => 'hello:greet', 'name' => 'ada', '--times' => '0', '--steps' => true], ['capture_stderr_separately' => true]);
+        $tester->run(
+            ['command' => 'hello:greet', 'name' => 'ada', '--times' => '0', '--steps' => true],
+            ['capture_stderr_separately' => true],
+        );
 
         self::assertStringContainsString('✗ Greetings → TooFew', $tester->getErrorOutput());
-        self::assertStringContainsString('✓ closure at GreetCommand.php:21 (answers the error)', $tester->getErrorOutput());
+        self::assertStringContainsString(
+            '✓ closure at GreetCommand.php:21 (answers the error)',
+            $tester->getErrorOutput(),
+        );
     }
 
     public function testWithStepsAStepThatThrowsIsShown(): void
     {
         $tester = self::tester(self::project());
 
-        $tester->run(['command' => 'hello:greet', 'name' => 'nobody', '--steps' => true], ['capture_stderr_separately' => true]);
+        $tester->run(
+            ['command' => 'hello:greet', 'name' => 'nobody', '--steps' => true],
+            ['capture_stderr_separately' => true],
+        );
 
-        self::assertStringContainsString('! Greetings threw RuntimeException: nobody is there', $tester->getErrorOutput());
+        self::assertStringContainsString(
+            '! Greetings threw RuntimeException: nobody is there',
+            $tester->getErrorOutput(),
+        );
         self::assertStringContainsString('✓ Something broke (answers the error)', $tester->getErrorOutput());
     }
 
@@ -219,7 +254,10 @@ final class ConsoleTest extends TestCase
     private static function project(?Salutation $salutation = null): Application
     {
         $application = new Application();
-        $application->addCommands(Kernel::boot(self::PROJECT, [Traces::class => null, ...($salutation === null ? [] : [Salutation::class => $salutation])])->commands());
+        $application->addCommands(Kernel::boot(self::PROJECT, [
+            Traces::class => null,
+            ...($salutation === null ? [] : [Salutation::class => $salutation]),
+        ])->commands());
 
         return $application;
     }

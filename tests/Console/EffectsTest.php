@@ -8,86 +8,17 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Console\Attribute\Argument;
-use Turnout\Console\AnswersQuestions;
 use Turnout\Console\Command;
 use Turnout\Console\InputClass;
 use Turnout\Console\Outcome;
 use Turnout\Console\PipelineCommand;
 use Turnout\Console\SomethingBroke;
-use Turnout\Console\Terminal;
-use Turnout\Pipeline\Answer;
-use Turnout\Pipeline\Ask;
 use Turnout\Pipeline\BrokenPipe;
-use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Effects;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
-
-final readonly class DeleteInput
-{
-    public function __construct(#[Argument('The names to delete')] public string $names)
-    {
-    }
-}
-
-/** @implements Effect<bool> */
-final readonly class ConfirmDeletion implements Effect
-{
-    /** @param list<string> $names */
-    public function __construct(public array $names)
-    {
-    }
-}
-
-final readonly class NotConfirmed implements DomainError
-{
-}
-
-final readonly class Delete
-{
-    /** @return \Generator<int, ConfirmDeletion|Progress, mixed, Outcome|NotConfirmed> */
-    #[Effects]
-    public function __invoke(DeleteInput $input): \Generator
-    {
-        $names = explode(',', $input->names);
-        $sure = yield from Ask::for(new ConfirmDeletion($names));
-        if ($sure !== true) {
-            return new NotConfirmed();
-        }
-        foreach ($names as $i => $name) {
-            yield new Progress($i + 1, count($names), 'Deleting');
-        }
-
-        return Outcome::success('Deleted ' . implode(', ', $names));
-    }
-}
-
-/** The command: its pipeline, and how its question is answered on the terminal. */
-final readonly class DeleteCommand implements AnswersQuestions
-{
-    public function answers(Terminal $terminal): array
-    {
-        return [
-            Answer::to(ConfirmDeletion::class, static function (ConfirmDeletion $q) use ($terminal): ?bool {
-                $terminal->listing($q->names);
-
-                return $terminal->confirm(sprintf('Delete these %d users?', count($q->names)));
-            }),
-        ];
-    }
-
-    /** @return Pipeline<DeleteInput, Outcome, never> */
-    public function __invoke(): Pipeline
-    {
-        return Pipeline::for(DeleteInput::class, 'Delete users')
-            ->pipe(new Delete())
-            ->pipeError(static fn (NotConfirmed $e): Outcome => Outcome::invalid(['confirm' => 'not confirmed: answer yes, or pass --yes']))
-            ->pipeError(new SomethingBroke());
-    }
-}
 
 final class EffectsTest extends TestCase
 {
@@ -145,7 +76,11 @@ final class EffectsTest extends TestCase
 
     public function testOnlyACommandAnsweringQuestionsHasYes(): void
     {
-        $plain = new PipelineCommand(new Command('plain', 'Plain'), Pipeline::for(DeleteInput::class)->pipe(static fn (DeleteInput $i): Outcome => Outcome::success('ok')), InputClass::of(DeleteInput::class));
+        $plain = new PipelineCommand(
+            new Command('plain', 'Plain'),
+            Pipeline::for(DeleteInput::class)->pipe(static fn (DeleteInput $i): Outcome => Outcome::success('ok')),
+            InputClass::of(DeleteInput::class),
+        );
 
         self::assertFalse($plain->getDefinition()->hasOption('yes'));
         self::assertTrue(self::command()->getDefinition()->hasOption('yes'));
@@ -162,9 +97,15 @@ final class EffectsTest extends TestCase
         $run = $traces->runs('Delete users')[0] ?? null;
         self::assertNotNull($run);
         $trace = $traces->trace('Delete users', $run['id']);
-        $asked = array_values(array_filter($trace['events'] ?? [], static fn (array $e): bool => $e['event'] === 'asked'));
+        $asked = array_values(array_filter(
+            $trace['events'] ?? [],
+            static fn (array $e): bool => $e['event'] === 'asked',
+        ));
         self::assertSame([true], array_map(static fn (array $e): mixed => $e['answer']['full'] ?? null, $asked));
-        self::assertCount(1, array_filter($trace['events'] ?? [], static fn (array $e): bool => $e['event'] === 'progress'));
+        self::assertCount(
+            1,
+            array_filter($trace['events'] ?? [], static fn (array $e): bool => $e['event'] === 'progress'),
+        );
     }
 
     public function testAnAnswerThatBreaksSaysWhereAndAForgottenMarkSaysWhatIsMissing(): void
@@ -174,8 +115,16 @@ final class EffectsTest extends TestCase
             new SomethingBroke()(new BrokenPipe(new \RuntimeException('terminal gone'), Delete::class)),
         );
         self::assertEquals(
-            Outcome::failure('Something broke in Next: Argument #1 must be of type Deleted, Generator given', 'It was given a generator: mark it #[Effects].'),
-            new SomethingBroke()(new BrokenPipe(new \TypeError('Argument #1 must be of type Deleted, Generator given'), 'Next', null, 'it was given a generator: mark it #[Effects]')),
+            Outcome::failure(
+                'Something broke in Next: Argument #1 must be of type Deleted, Generator given',
+                'It was given a generator: mark it #[Effects].',
+            ),
+            new SomethingBroke()(new BrokenPipe(
+                new \TypeError('Argument #1 must be of type Deleted, Generator given'),
+                'Next',
+                null,
+                'it was given a generator: mark it #[Effects]',
+            )),
         );
     }
 
@@ -190,10 +139,17 @@ final class EffectsTest extends TestCase
                 return Outcome::success('never');
             },
         );
-        $command = new PipelineCommand(new Command('forgot', 'Forgot the mark'), $pipeline, InputClass::of(DeleteInput::class));
+        $command = new PipelineCommand(
+            new Command('forgot', 'Forgot the mark'),
+            $pipeline,
+            InputClass::of(DeleteInput::class),
+        );
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('forgot: the pipeline gave Generator, not an Outcome: its last step gave a generator that never ran; if it yields effects (progress, questions), mark its __invoke() #[Effects]');
+        $this->expectExceptionMessage(
+            'forgot: the pipeline gave Generator, not an Outcome: its last step gave a generator that never ran; '
+            . 'if it yields effects (progress, questions), mark its __invoke() #[Effects]',
+        );
         new CommandTester($command)->execute(['names' => 'ada']);
     }
 
@@ -201,7 +157,14 @@ final class EffectsTest extends TestCase
     {
         $class = new DeleteCommand();
 
-        return new PipelineCommand(new Command('users:delete', 'Delete users'), $class(), InputClass::of(DeleteInput::class), $traces, null, $class);
+        return new PipelineCommand(
+            new Command('users:delete', 'Delete users'),
+            $class(),
+            InputClass::of(DeleteInput::class),
+            $traces,
+            null,
+            $class,
+        );
     }
 
     private static function tester(?Traces $traces = null): CommandTester

@@ -30,8 +30,10 @@ final class StreamLogger extends AbstractLogger
     /** @var resource|null opened on the first message */
     private $stream = null;
 
-    public function __construct(private readonly string $to = 'php://stderr', private readonly string $level = LogLevel::DEBUG)
-    {
+    public function __construct(
+        private readonly string $to = 'php://stderr',
+        private readonly string $level = LogLevel::DEBUG,
+    ) {
     }
 
     /** @param array<array-key, mixed> $context */
@@ -48,7 +50,13 @@ final class StreamLogger extends AbstractLogger
         }, (string) $message) ?? (string) $message;
         $exception = $context['exception'] ?? null;
         if ($exception instanceof \Throwable) {
-            $text .= sprintf(' [%s: %s at %s:%d]', $exception::class, $exception->getMessage(), $exception->getFile(), $exception->getLine());
+            $text .= sprintf(
+                ' [%s: %s at %s:%d]',
+                $exception::class,
+                $exception->getMessage(),
+                $exception->getFile(),
+                $exception->getLine(),
+            );
         }
         $this->stream ??= fopen($this->to, 'a') ?: null;
         if ($this->stream !== null) {

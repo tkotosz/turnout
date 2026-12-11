@@ -10,7 +10,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /** `turnout serve`: the project in the folder, served by PHP's built-in server. */
-#[AsCommand('serve', 'Serves the project with PHP\'s built-in server', help: 'Run in a project\'s folder: public/index.php answers every request.')]
+#[AsCommand(
+    'serve',
+    'Serves the project with PHP\'s built-in server',
+    help: 'Run in a project\'s folder: public/index.php answers every request.',
+)]
 final readonly class Serve
 {
     public function __construct(private string $folder)
@@ -27,6 +31,13 @@ final readonly class Serve
         $io->writeln("The project, on http://127.0.0.1:$port (Ctrl+C to stop)");
 
         // stopped with this command, never left running on its own
-        return Foreground::run([PHP_BINARY, '-S', "127.0.0.1:$port", '-t', "$this->folder/public", "$this->folder/public/index.php"]);
+        return Foreground::run([
+            PHP_BINARY,
+            '-S',
+            "127.0.0.1:$port",
+            '-t',
+            "$this->folder/public",
+            "$this->folder/public/index.php",
+        ]);
     }
 }

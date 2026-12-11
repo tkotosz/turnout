@@ -42,7 +42,11 @@ final readonly class Respond
     /** @throws \JsonException when the data has no JSON form */
     public function json(int $status, mixed $data): ResponseInterface
     {
-        return $this->with($status, 'application/json', json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return $this->with(
+            $status,
+            'application/json',
+            json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        );
     }
 
     /**
@@ -55,18 +59,30 @@ final readonly class Respond
      * @throws \InvalidArgumentException an extension member named like a standard one
      * @throws \JsonException when an extension member has no JSON form
      */
-    public function problem(int $status, string $title, ?string $detail = null, ?string $type = null, ?string $instance = null, array $extensions = []): ResponseInterface
-    {
+    public function problem(
+        int $status,
+        string $title,
+        ?string $detail = null,
+        ?string $type = null,
+        ?string $instance = null,
+        array $extensions = [],
+    ): ResponseInterface {
         $standard = array_filter(
             ['type' => $type, 'title' => $title, 'status' => $status, 'detail' => $detail, 'instance' => $instance],
             static fn (mixed $member): bool => $member !== null,
         );
         $clashing = array_intersect(array_keys($extensions), ['type', 'title', 'status', 'detail', 'instance']);
         if ($clashing !== []) {
-            throw new \InvalidArgumentException('A problem\'s own members are given as its arguments, not as extensions: ' . implode(', ', $clashing));
+            throw new \InvalidArgumentException(
+                'A problem\'s own members are given as its arguments, not as extensions: ' . implode(', ', $clashing),
+            );
         }
 
-        return $this->with($status, 'application/problem+json', json_encode($standard + $extensions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return $this->with(
+            $status,
+            'application/problem+json',
+            json_encode($standard + $extensions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        );
     }
 
     /** A response with no body (204 No Content by default). */
@@ -85,8 +101,11 @@ final readonly class Respond
      * Content to save (`Content-Disposition: attachment`): a file the client downloads under the
      * name given, written as RFC 6266 says (an ASCII name, and the whole name in UTF-8).
      */
-    public function download(string|StreamInterface $content, string $filename, string $type = 'application/octet-stream'): ResponseInterface
-    {
+    public function download(
+        string|StreamInterface $content,
+        string $filename,
+        string $type = 'application/octet-stream',
+    ): ResponseInterface {
         return $this->responses->createResponse(200)
             ->withHeader('Content-Type', $type)
             ->withHeader('Content-Disposition', self::disposition('attachment', $filename))
@@ -109,7 +128,9 @@ final readonly class Respond
             ->withHeader('Content-Length', (string) filesize($path))
             ->withBody($this->streams->createStreamFromFile($path, 'r'));
 
-        return $filename === null ? $response : $response->withHeader('Content-Disposition', self::disposition('attachment', $filename));
+        return $filename === null
+            ? $response
+            : $response->withHeader('Content-Disposition', self::disposition('attachment', $filename));
     }
 
     /**
@@ -133,8 +154,12 @@ final readonly class Respond
      * request sending the `ETag` back (`If-None-Match`) is answered 304, with no body, by the
      * `Handler`. A streamed body has no hash: with no version, it gets `Cache-Control` only.
      */
-    public function cached(ResponseInterface $response, int $seconds = 0, bool $private = true, ?string $version = null): ResponseInterface
-    {
+    public function cached(
+        ResponseInterface $response,
+        int $seconds = 0,
+        bool $private = true,
+        ?string $version = null,
+    ): ResponseInterface {
         $control = ($private ? 'private' : 'public') . ($seconds > 0 ? ", max-age=$seconds" : ', no-cache');
         $response = $response->withHeader('Cache-Control', $control);
         if ($version !== null) {

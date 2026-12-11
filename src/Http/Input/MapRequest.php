@@ -59,7 +59,9 @@ final readonly class MapRequest implements TypedOutput
      */
     public function __invoke(Matched|Authenticated|ServerRequestInterface $request): object
     {
-        [$params, $request] = $request instanceof ServerRequestInterface ? [[], $request] : [$request->params, $request->request];
+        [$params, $request] = $request instanceof ServerRequestInterface
+            ? [[], $request]
+            : [$request->params, $request->request];
         $body = Fields::of($request);
         if ($body instanceof UnreadableBody) {
             return $body;
@@ -74,7 +76,10 @@ final readonly class MapRequest implements TypedOutput
         [$files, $failed] = self::uploads($request->getUploadedFiles());
         $fields = $files === [] ? $body[0] : array_replace_recursive($body[0], $files);
         try {
-            $mapped = $builder->mapper()->map($this->class, new HttpRequest($params, $request->getQueryParams(), $fields, $request));
+            $mapped = $builder->mapper()->map(
+                $this->class,
+                new HttpRequest($params, $request->getQueryParams(), $fields, $request),
+            );
 
             return $failed === [] ? $mapped : new InvalidInput($failed);
         } catch (MappingError $error) {

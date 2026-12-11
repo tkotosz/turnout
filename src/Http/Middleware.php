@@ -38,7 +38,9 @@ final readonly class Middleware implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $answer = $this->traces === null ? $this->app->run($request, $this->observer) : $this->traced($this->traces, $request);
+        $answer = $this->traces === null
+            ? $this->app->run($request, $this->observer)
+            : $this->traced($this->traces, $request);
 
         return $answer instanceof NotAccepted ? $handler->handle($request) : $answer;
     }

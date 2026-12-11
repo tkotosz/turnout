@@ -20,9 +20,18 @@ final class SessionCookieTest extends TestCase
         $set = $cookie->set($factory->createResponse(), new Session('abc123', 'user-7', 1_767_225_600));
         $cleared = $cookie->clear($factory->createResponse());
 
-        self::assertSame('session=abc123; Expires=Thu, 01 Jan 2026 00:00:00 GMT; Path=/; HttpOnly; Secure; SameSite=Lax', $set->getHeaderLine('Set-Cookie'));
-        self::assertSame('session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax', $cleared->getHeaderLine('Set-Cookie'));
-        self::assertSame('sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax', SessionCookie::named('sid', secure: false)->clear($factory->createResponse())->getHeaderLine('Set-Cookie'));
+        self::assertSame(
+            'session=abc123; Expires=Thu, 01 Jan 2026 00:00:00 GMT; Path=/; HttpOnly; Secure; SameSite=Lax',
+            $set->getHeaderLine('Set-Cookie'),
+        );
+        self::assertSame(
+            'session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax',
+            $cleared->getHeaderLine('Set-Cookie'),
+        );
+        self::assertSame(
+            'sid=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax',
+            SessionCookie::named('sid', secure: false)->clear($factory->createResponse())->getHeaderLine('Set-Cookie'),
+        );
     }
 
     public function testItIsReadFromARequest(): void

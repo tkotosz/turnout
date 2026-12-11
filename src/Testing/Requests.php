@@ -46,7 +46,9 @@ final class Requests
     {
         return self::to($method, $path)
             ->withHeader('Content-Type', 'application/json')
-            ->withBody(new Psr17Factory()->createStream(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)));
+            ->withBody(
+                new Psr17Factory()->createStream(json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+            );
     }
 
     /** The request signed in with an API token (`Authorization: Bearer …`). */
@@ -56,18 +58,32 @@ final class Requests
     }
 
     /** The request with a cookie (one more, beside those it has). */
-    public static function withCookie(ServerRequestInterface $request, string $name, string $value): ServerRequestInterface
-    {
+    public static function withCookie(
+        ServerRequestInterface $request,
+        string $name,
+        string $value,
+    ): ServerRequestInterface {
         return $request
             ->withCookieParams([...$request->getCookieParams(), $name => $value])
             ->withAddedHeader('Cookie', "$name=" . rawurlencode($value));
     }
 
     /** The request as a multipart form with a file uploaded under a field's name. */
-    public static function withUpload(ServerRequestInterface $request, string $field, string $contents, string $filename, string $type = 'application/octet-stream'): ServerRequestInterface
-    {
+    public static function withUpload(
+        ServerRequestInterface $request,
+        string $field,
+        string $contents,
+        string $filename,
+        string $type = 'application/octet-stream',
+    ): ServerRequestInterface {
         $factory = new Psr17Factory();
-        $file = $factory->createUploadedFile($factory->createStream($contents), strlen($contents), UPLOAD_ERR_OK, $filename, $type);
+        $file = $factory->createUploadedFile(
+            $factory->createStream($contents),
+            strlen($contents),
+            UPLOAD_ERR_OK,
+            $filename,
+            $type,
+        );
 
         return $request
             ->withHeader('Content-Type', 'multipart/form-data; boundary=turnout')

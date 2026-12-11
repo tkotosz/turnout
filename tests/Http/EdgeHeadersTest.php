@@ -34,9 +34,21 @@ final class EdgeHeadersTest extends TestCase
         $post = $handler->handle(self::request('POST', '/user')->withHeader('If-None-Match', $etag));
 
         self::assertSame([200, '{"name":"ada"}'], [$first->getStatusCode(), (string) $first->getBody()]);
-        self::assertSame([304, '', $etag, 'private, no-cache'], [$again->getStatusCode(), (string) $again->getBody(), $again->getHeaderLine('ETag'), $again->getHeaderLine('Cache-Control')]);
+        self::assertSame(
+            [304, '', $etag, 'private, no-cache'],
+            [
+                $again->getStatusCode(),
+                (string) $again->getBody(),
+                $again->getHeaderLine('ETag'),
+                $again->getHeaderLine('Cache-Control'),
+            ],
+        );
         self::assertSame(304, $weak->getStatusCode(), 'compared weakly, among several');
-        self::assertSame([200, 200], [$other->getStatusCode(), $post->getStatusCode()], 'another ETag, or not a GET: answered in full');
+        self::assertSame(
+            [200, 200],
+            [$other->getStatusCode(), $post->getStatusCode()],
+            'another ETag, or not a GET: answered in full',
+        );
     }
 
     public function testNotModifiedIsAMiddlewareTooForAnotherFrameworksStack(): void
@@ -56,13 +68,22 @@ final class EdgeHeadersTest extends TestCase
         $etag = $rest->handle(self::request('GET', '/user'))->getHeaderLine('ETag');
 
         $again = new NotModified()->process(self::request('GET', '/user')->withHeader('If-None-Match', $etag), $rest);
-        $other = new NotModified()->process(self::request('GET', '/user')->withHeader('If-None-Match', '"other"'), $rest);
-        self::assertSame([[304, ''], 200], [[$again->getStatusCode(), (string) $again->getBody()], $other->getStatusCode()]);
+        $other = new NotModified()->process(
+            self::request('GET', '/user')->withHeader('If-None-Match', '"other"'),
+            $rest,
+        );
+        self::assertSame(
+            [[304, ''], 200],
+            [[$again->getStatusCode(), (string) $again->getBody()], $other->getStatusCode()],
+        );
     }
 
     public function testAPreflightFromAnAllowedOriginIsAnsweredWithoutRunningTheApplication(): void
     {
-        $handler = new Handler($this->app(), cors: new Cors(['https://app.example.com'], credentials: true, maxAge: 60));
+        $handler = new Handler(
+            $this->app(),
+            cors: new Cors(['https://app.example.com'], credentials: true, maxAge: 60),
+        );
         $preflight = self::request('OPTIONS', '/user')->withHeader('Access-Control-Request-Method', 'POST');
 
         $allowed = $handler->handle($preflight->withHeader('Origin', 'https://app.example.com'));
@@ -70,24 +91,69 @@ final class EdgeHeadersTest extends TestCase
 
         self::assertSame(0, $this->runs, 'the application did not run');
         self::assertSame(
-            [204, 'https://app.example.com', 'true', 'GET, HEAD, POST, PUT, PATCH, DELETE', 'Content-Type, Authorization', '60', 'Origin'],
-            [$allowed->getStatusCode(), $allowed->getHeaderLine('Access-Control-Allow-Origin'), $allowed->getHeaderLine('Access-Control-Allow-Credentials'), $allowed->getHeaderLine('Access-Control-Allow-Methods'), $allowed->getHeaderLine('Access-Control-Allow-Headers'), $allowed->getHeaderLine('Access-Control-Max-Age'), $allowed->getHeaderLine('Vary')],
+            [
+                204,
+                'https://app.example.com',
+                'true',
+                'GET, HEAD, POST, PUT, PATCH, DELETE',
+                'Content-Type, Authorization',
+                '60',
+                'Origin',
+            ],
+            [
+                $allowed->getStatusCode(),
+                $allowed->getHeaderLine('Access-Control-Allow-Origin'),
+                $allowed->getHeaderLine('Access-Control-Allow-Credentials'),
+                $allowed->getHeaderLine('Access-Control-Allow-Methods'),
+                $allowed->getHeaderLine('Access-Control-Allow-Headers'),
+                $allowed->getHeaderLine('Access-Control-Max-Age'),
+                $allowed->getHeaderLine('Vary'),
+            ],
         );
-        self::assertSame([204, ''], [$other->getStatusCode(), $other->getHeaderLine('Access-Control-Allow-Origin')], 'an origin not allowed: no CORS header');
+        self::assertSame(
+            [204, ''],
+            [$other->getStatusCode(), $other->getHeaderLine('Access-Control-Allow-Origin')],
+            'an origin not allowed: no CORS header',
+        );
     }
 
     public function testEveryResponseToAnAllowedOriginSaysSoAndOthersNot(): void
     {
         $any = new Handler($this->app(), cors: new Cors('*', exposed: ['ETag']));
         $listed = new Handler($this->app(), cors: new Cors(['https://app.example.com']));
-        $from = static fn (string $origin): ServerRequestInterface => self::request('GET', '/user')->withHeader('Origin', $origin);
+        $from = static fn (string $origin): ServerRequestInterface => self::request('GET', '/user')
+            ->withHeader('Origin', $origin);
 
         $toAny = $any->handle($from('https://anyone.example'));
-        self::assertSame(['*', 'ETag', 'Origin', '{"name":"ada"}'], [$toAny->getHeaderLine('Access-Control-Allow-Origin'), $toAny->getHeaderLine('Access-Control-Expose-Headers'), $toAny->getHeaderLine('Vary'), (string) $toAny->getBody()]);
-        self::assertSame('https://app.example.com', $listed->handle($from('https://app.example.com'))->getHeaderLine('Access-Control-Allow-Origin'));
-        self::assertSame('', $listed->handle($from('https://evil.example'))->getHeaderLine('Access-Control-Allow-Origin'));
-        self::assertSame('', $listed->handle(self::request('GET', '/user'))->getHeaderLine('Vary'), 'no Origin: not a cross-origin request');
-        self::assertSame('https://anyone.example', new Handler($this->app(), cors: new Cors('*', credentials: true))->handle($from('https://anyone.example'))->getHeaderLine('Access-Control-Allow-Origin'), 'with credentials the origin is named, never *');
+        self::assertSame(
+            ['*', 'ETag', 'Origin', '{"name":"ada"}'],
+            [
+                $toAny->getHeaderLine('Access-Control-Allow-Origin'),
+                $toAny->getHeaderLine('Access-Control-Expose-Headers'),
+                $toAny->getHeaderLine('Vary'),
+                (string) $toAny->getBody(),
+            ],
+        );
+        self::assertSame(
+            'https://app.example.com',
+            $listed->handle($from('https://app.example.com'))->getHeaderLine('Access-Control-Allow-Origin'),
+        );
+        self::assertSame(
+            '',
+            $listed->handle($from('https://evil.example'))->getHeaderLine('Access-Control-Allow-Origin'),
+        );
+        self::assertSame(
+            '',
+            $listed->handle(self::request('GET', '/user'))->getHeaderLine('Vary'),
+            'no Origin: not a cross-origin request',
+        );
+        self::assertSame(
+            'https://anyone.example',
+            new Handler($this->app(), cors: new Cors('*', credentials: true))
+                ->handle($from('https://anyone.example'))
+                ->getHeaderLine('Access-Control-Allow-Origin'),
+            'with credentials the origin is named, never *',
+        );
     }
 
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> one user, cached */
@@ -102,7 +168,9 @@ final class EdgeHeadersTest extends TestCase
 
                 return $r;
             })
-            ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => $respond->cached($respond->json(200, ['name' => 'ada'])))
+            ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => $respond->cached(
+                $respond->json(200, ['name' => 'ada']),
+            ))
             ->pipeError(new ServerError());
     }
 

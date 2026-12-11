@@ -26,7 +26,10 @@ if (str_starts_with($path, '/api/')) {
         if ($path === '/api/editor') {
             // the documents give files relative to the project: the address makes them whole
             $base = $root !== '' ? $root : (string) getcwd();
-            echo json_encode(['link' => Turnout\Trace\EditorLink::template((string) getenv('TURNOUT_VIEW_EDITOR'), $base)], JSON_UNESCAPED_SLASHES);
+            echo json_encode(
+                ['link' => Turnout\Trace\EditorLink::template((string) getenv('TURNOUT_VIEW_EDITOR'), $base)],
+                JSON_UNESCAPED_SLASHES,
+            );
 
             return true;
         }
@@ -46,7 +49,10 @@ if (str_starts_with($path, '/api/')) {
         }
         $name = is_string($_GET['name'] ?? null) ? $_GET['name'] : '';
         if ($path === '/api/runs') {
-            echo json_encode($traces === null ? [] : $traces->runs($name), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            echo json_encode(
+                $traces === null ? [] : $traces->runs($name),
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+            );
 
             return true;
         }
@@ -66,7 +72,10 @@ if (str_starts_with($path, '/api/')) {
 
             return true;
         }
-        echo json_encode(PipelineExport::of($pipeline->describe(), $root !== '' ? $root : (string) getcwd()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(
+            PipelineExport::of($pipeline->describe(), $root !== '' ? $root : (string) getcwd()),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
     } catch (Throwable $e) {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);
@@ -87,7 +96,13 @@ if (!is_file($file)) {
 
     return true;
 }
-$types = ['html' => 'text/html', 'js' => 'text/javascript', 'css' => 'text/css', 'svg' => 'image/svg+xml', 'json' => 'application/json'];
+$types = [
+    'html' => 'text/html',
+    'js' => 'text/javascript',
+    'css' => 'text/css',
+    'svg' => 'image/svg+xml',
+    'json' => 'application/json',
+];
 header('Content-Type: ' . ($types[pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
 readfile($file);
 

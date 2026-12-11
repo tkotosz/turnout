@@ -17,7 +17,11 @@ final class MapListTest extends TestCase
 {
     public function testEachRowIsMappedOntoTheConstructor(): void
     {
-        $rows = MapList::of(Row::class)(new Matched(self::json('[{"name": "tea", "quantity": 2}, {"name": "milk"}]'), 'POST /rows', []));
+        $rows = MapList::of(Row::class)(new Matched(
+            self::json('[{"name": "tea", "quantity": 2}, {"name": "milk"}]'),
+            'POST /rows',
+            [],
+        ));
 
         self::assertEquals([new Row('tea', 2), new Row('milk')], $rows);
         self::assertSame([], MapList::of(Row::class)(self::json('[]')));
@@ -43,7 +47,10 @@ final class MapListTest extends TestCase
     {
         $map = MapList::of(Row::class);
 
-        self::assertSame('list<' . Row::class . '>|' . InvalidInput::class . '|' . UnreadableBody::class, $map->outputType());
+        self::assertSame(
+            'list<' . Row::class . '>|' . InvalidInput::class . '|' . UnreadableBody::class,
+            $map->outputType(),
+        );
         self::assertSame('Read a list of Row', (string) $map);
     }
 
@@ -51,6 +58,8 @@ final class MapListTest extends TestCase
     {
         $factory = new Psr17Factory();
 
-        return $factory->createServerRequest('POST', '/rows')->withHeader('Content-Type', 'application/json')->withBody($factory->createStream($body));
+        return $factory->createServerRequest('POST', '/rows')
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody($factory->createStream($body));
     }
 }

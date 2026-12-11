@@ -48,11 +48,17 @@ final readonly class InputClass
     /**
      * @param class-string<T> $class
      * @param list<InputArgument|InputOption> $definition
-     * @param array<string, array{string, bool}> $names the parameter's name → the name typed, and whether it is an option
-     * @param array<string, array{Ask|AskChoice, string}> $questions an argument's name → its question, and the type its answer is read as
+     * @param array<string, array{string, bool}> $names the parameter's name → the name typed, and whether it is
+     *                                                  an option
+     * @param array<string, array{Ask|AskChoice, string}> $questions an argument's name → its question, and the type
+     *                                                               its answer is read as
      */
-    private function __construct(private string $class, private array $definition, private array $names, private array $questions)
-    {
+    private function __construct(
+        private string $class,
+        private array $definition,
+        private array $names,
+        private array $questions,
+    ) {
     }
 
     /**
@@ -76,18 +82,29 @@ final readonly class InputClass
             $option = ($parameter->getAttributes(Option::class)[0] ?? null)?->newInstance();
             $made = match (true) {
                 !$parameter->isPromoted() => null,
-                $argument !== null && $option === null => self::argument($argument, $parameter, $type->getName(), $where),
+                $argument !== null && $option === null => self::argument(
+                    $argument,
+                    $parameter,
+                    $type->getName(),
+                    $where,
+                ),
                 $option !== null && $argument === null => self::option($option, $parameter, $type->getName(), $where),
                 default => null,
             };
             if ($made === null) {
-                throw new \LogicException("$where: a command's input is promoted constructor parameters, each marked #[Argument] or #[Option]");
+                throw new \LogicException(
+                    "$where: a command's input is promoted constructor parameters, "
+                    . "each marked #[Argument] or #[Option]",
+                );
             }
             $definition[] = $made;
             $names[$parameter->getName()] = [$made->getName(), $made instanceof InputOption];
             $question = self::question($parameter, $type, $made, $where);
             if ($question !== null) {
-                $questions[$made->getName()] = [$question, ($type->allowsNull() && $type->getName() !== 'mixed' ? '?' : '') . $type->getName()];
+                $questions[$made->getName()] = [
+                    $question,
+                    ($type->allowsNull() && $type->getName() !== 'mixed' ? '?' : '') . $type->getName(),
+                ];
             }
         }
 
@@ -157,8 +174,12 @@ final readonly class InputClass
      *
      * @throws \LogicException when the question cannot be asked (on an option, or a choice without choices)
      */
-    private static function question(\ReflectionParameter $parameter, \ReflectionNamedType $type, InputArgument|InputOption $made, string $where): Ask|AskChoice|null
-    {
+    private static function question(
+        \ReflectionParameter $parameter,
+        \ReflectionNamedType $type,
+        InputArgument|InputOption $made,
+        string $where,
+    ): Ask|AskChoice|null {
         $ask = ($parameter->getAttributes(Ask::class)[0] ?? null)?->newInstance();
         $choice = ($parameter->getAttributes(AskChoice::class)[0] ?? null)?->newInstance();
         $question = $ask ?? $choice;
@@ -166,10 +187,14 @@ final readonly class InputClass
             return null;
         }
         if ($made instanceof InputOption || ($ask !== null && $choice !== null)) {
-            throw new \LogicException("$where: an #[Argument] may have one question, #[Ask] or #[AskChoice]; an option is not asked for");
+            throw new \LogicException(
+                "$where: an #[Argument] may have one question, #[Ask] or #[AskChoice]; an option is not asked for",
+            );
         }
         if ($ask !== null && $type->getName() === 'array' && $ask->default !== null) {
-            throw new \LogicException("$where: an array argument's question has no default (an empty answer ends the list)");
+            throw new \LogicException(
+                "$where: an array argument's question has no default (an empty answer ends the list)",
+            );
         }
         if ($choice !== null && $choice->choices === [] && !is_subclass_of($type->getName(), \BackedEnum::class)) {
             throw new \LogicException("$where: #[AskChoice] needs its choices, or a backed enum as the type");
@@ -207,9 +232,16 @@ final readonly class InputClass
         $choices = $choice->choices instanceof \Closure ? ($choice->choices)() : $choice->choices;
         $enum = ltrim($type, '?');
         if ($choices === [] && is_subclass_of($enum, \BackedEnum::class)) {
-            $choices = array_column(array_map(static fn (\BackedEnum $case): array => [$case->value, $case->name], $enum::cases()), 1, 0);
+            $choices = array_column(
+                array_map(static fn (\BackedEnum $case): array => [$case->value, $case->name], $enum::cases()),
+                1,
+                0,
+            );
         }
-        $choices = array_filter(is_array($choices) ? $choices : [], static fn (mixed $one): bool => is_scalar($one) || $one instanceof \Stringable);
+        $choices = array_filter(
+            is_array($choices) ? $choices : [],
+            static fn (mixed $one): bool => is_scalar($one) || $one instanceof \Stringable,
+        );
         $question = new ChoiceQuestion($choice->question, $choices, $choice->default);
         $question->setMultiselect($type === 'array');
         $question->setErrorMessage($choice->errorMessage);
@@ -241,13 +273,18 @@ final readonly class InputClass
     }
 
     /** @throws \LogicException when the parameter cannot be an argument */
-    private static function argument(Argument $argument, \ReflectionParameter $parameter, string $type, string $where): InputArgument
-    {
+    private static function argument(
+        Argument $argument,
+        \ReflectionParameter $parameter,
+        string $type,
+        string $where,
+    ): InputArgument {
         if ($type === 'bool') {
             throw new \LogicException("$where: a flag is an #[Option], not an #[Argument]");
         }
         $optional = $parameter->isDefaultValueAvailable();
-        $mode = ($optional ? InputArgument::OPTIONAL : InputArgument::REQUIRED) | ($type === 'array' ? InputArgument::IS_ARRAY : 0);
+        $mode = ($optional ? InputArgument::OPTIONAL : InputArgument::REQUIRED)
+            | ($type === 'array' ? InputArgument::IS_ARRAY : 0);
 
         return new InputArgument(
             $argument->name !== '' ? $argument->name : self::kebab($parameter->getName()),
@@ -259,8 +296,12 @@ final readonly class InputClass
     }
 
     /** @throws \LogicException when the parameter cannot be an option */
-    private static function option(Option $option, \ReflectionParameter $parameter, string $type, string $where): InputOption
-    {
+    private static function option(
+        Option $option,
+        \ReflectionParameter $parameter,
+        string $type,
+        string $where,
+    ): InputOption {
         $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : null;
         if (!$parameter->isDefaultValueAvailable() || ($type === 'bool' && $default !== false)) {
             throw new \LogicException("$where: an option has a default (a flag's is false)");
@@ -270,7 +311,9 @@ final readonly class InputClass
             'array' => InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
             default => InputOption::VALUE_REQUIRED,
         };
-        $shortcut = is_array($option->shortcut) ? array_values(array_filter($option->shortcut, is_string(...))) : $option->shortcut;
+        $shortcut = is_array($option->shortcut)
+            ? array_values(array_filter($option->shortcut, is_string(...)))
+            : $option->shortcut;
 
         return new InputOption(
             $option->name !== '' ? $option->name : self::kebab($parameter->getName()),

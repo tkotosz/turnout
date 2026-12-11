@@ -46,7 +46,10 @@ final readonly class Command
     {
         $attributes = new \ReflectionClass($class)->getAttributes(self::class);
         if ($attributes === []) {
-            throw new \LogicException(sprintf('%s is listed as a console command, but has no #[Command(\'name\', \'description\')]', $class));
+            throw new \LogicException(sprintf(
+                '%s is listed as a console command, but has no #[Command(\'name\', \'description\')]',
+                $class,
+            ));
         }
 
         return $attributes[0]->newInstance();

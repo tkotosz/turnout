@@ -14,7 +14,6 @@ use Turnout\Pipeline\Pipeline;
 /** The project's application: one route, the request no route takes, and what broke. */
 final readonly class Api implements Application
 {
-
     /** @return Pipeline<ServerRequestInterface, ResponseInterface, never> */
     public function pipeline(): Pipeline
     {

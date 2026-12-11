@@ -10,7 +10,10 @@ use Turnout\Kernel;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
-/** `turnout serve`, `turnout export` and `turnout view`, run as an application runs them: in a project's folder, or on a file listing pipelines. */
+/**
+ * `turnout serve`, `turnout export` and `turnout view`, run as an application runs them: in a project's folder, or
+ * on a file listing pipelines.
+ */
 final class CommandTest extends TestCase
 {
     private const string PIPELINES = __DIR__ . '/Fixtures/pipelines.php';
@@ -19,13 +22,21 @@ final class CommandTest extends TestCase
 
     public function testExportPrintsEachPipelinesDocumentByName(): void
     {
-        $output = (string) shell_exec(sprintf('%s %s export --pipelines %s', escapeshellarg(PHP_BINARY), escapeshellarg(self::bin()), escapeshellarg(self::PIPELINES)));
+        $output = (string) shell_exec(sprintf(
+            '%s %s export --pipelines %s',
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(self::bin()),
+            escapeshellarg(self::PIPELINES),
+        ));
         $exported = json_decode($output, true);
 
         self::assertIsArray($exported);
         self::assertSame(['Check'], array_keys($exported));
         self::assertIsArray($exported['Check']);
-        self::assertSame(['turnout.pipeline/1', 'Check'], [$exported['Check']['format'] ?? null, $exported['Check']['name'] ?? null]);
+        self::assertSame(
+            ['turnout.pipeline/1', 'Check'],
+            [$exported['Check']['format'] ?? null, $exported['Check']['name'] ?? null],
+        );
         $document = json_decode($output, false, flags: JSON_THROW_ON_ERROR);
         self::assertInstanceOf(\stdClass::class, $document);
         Documents::assertValidJson(json_encode($document->Check, JSON_THROW_ON_ERROR));
@@ -34,7 +45,11 @@ final class CommandTest extends TestCase
     public function testViewServesTheViewerAndThePipelines(): void
     {
         $port = self::freePort();
-        $server = proc_open([PHP_BINARY, self::bin(), 'view', '--port', (string) $port, '--pipelines', self::PIPELINES], [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $pipes);
+        $server = proc_open(
+            [PHP_BINARY, self::bin(), 'view', '--port', (string) $port, '--pipelines', self::PIPELINES],
+            [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
+            $pipes,
+        );
         self::assertIsResource($server);
         try {
             $names = self::get($port, '/api/pipelines');
@@ -84,7 +99,12 @@ final class CommandTest extends TestCase
 
     public function testExportInAProjectPrintsItsApplicationAndItsCommands(): void
     {
-        $process = proc_open([PHP_BINARY, self::bin(), 'export'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, self::PROJECT);
+        $process = proc_open(
+            [PHP_BINARY, self::bin(), 'export'],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+            self::PROJECT,
+        );
         self::assertIsResource($process);
         $exported = json_decode((string) stream_get_contents($pipes[1]), true);
         proc_close($process);
@@ -96,7 +116,8 @@ final class CommandTest extends TestCase
     public function testViewInAProjectServesItsPipelinesAndTheRunsKept(): void
     {
         $folder = self::folder();
-        Kernel::boot(self::PROJECT, [Traces::class => new Traces($folder, Keep::Every)])->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
+        Kernel::boot(self::PROJECT, [Traces::class => new Traces($folder, Keep::Every)])
+            ->handle(new Psr17Factory()->createServerRequest('GET', '/hello/ada'));
         $port = self::freePort();
         $stop = self::start(['view', '--port', (string) $port], ['TURNOUT_TRACES' => $folder]);
         try {
@@ -134,18 +155,42 @@ final class CommandTest extends TestCase
         self::assertSame('{"link":"zed://file' . realpath(self::PROJECT) . '/{file}:{line}"}', $zed);
         $document = json_decode($pipeline, true);
         self::assertIsArray($document);
-        self::assertStringNotContainsString((string) realpath(self::PROJECT), $pipeline, 'the document: files relative to the project');
+        self::assertStringNotContainsString(
+            (string) realpath(self::PROJECT),
+            $pipeline,
+            'the document: files relative to the project',
+        );
         preg_match_all('/"file":"([^"]+)"/', $pipeline, $files);
-        self::assertContains('SayHello.php', $files[1], 'a class of the project (it made the route): its path in the project');
-        self::assertSame([], array_filter($files[1], static fn (string $file): bool => str_ends_with($file, 'Route.php')), 'a class outside the project and its installed packages: no file, never a name a link would not find');
+        self::assertContains(
+            'SayHello.php',
+            $files[1],
+            'a class of the project (it made the route): its path in the project',
+        );
+        self::assertSame(
+            [],
+            array_filter($files[1], static fn (string $file): bool => str_ends_with($file, 'Route.php')),
+            'a class outside the project and its installed packages: no file, never a name a link would not find',
+        );
     }
 
     public function testViewRefusesAnEditorItDoesNotKnow(): void
     {
-        exec(sprintf('cd %s && %s %s view --editor notepad 2>&1', escapeshellarg(self::PROJECT), escapeshellarg(PHP_BINARY), escapeshellarg(self::bin())), $output, $status);
+        exec(
+            sprintf(
+                'cd %s && %s %s view --editor notepad 2>&1',
+                escapeshellarg(self::PROJECT),
+                escapeshellarg(PHP_BINARY),
+                escapeshellarg(self::bin()),
+            ),
+            $output,
+            $status,
+        );
 
         self::assertSame(2, $status, 'used wrongly');
-        self::assertStringContainsString('--editor is vscode, zed, phpstorm, or an address with {file} and {line}', (string) preg_replace('/\s+/', ' ', implode("\n", $output)));
+        self::assertStringContainsString(
+            '--editor is vscode, zed, phpstorm, or an address with {file} and {line}',
+            (string) preg_replace('/\s+/', ' ', implode("\n", $output)),
+        );
     }
 
     /**
@@ -158,7 +203,13 @@ final class CommandTest extends TestCase
      */
     private static function start(array $arguments, array $environment): \Closure
     {
-        $process = proc_open([PHP_BINARY, self::bin(), ...$arguments], [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']], $pipes, self::PROJECT, $environment + getenv());
+        $process = proc_open(
+            [PHP_BINARY, self::bin(), ...$arguments],
+            [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
+            $pipes,
+            self::PROJECT,
+            $environment + getenv(),
+        );
         self::assertIsResource($process);
 
         return static function () use ($process): void {
@@ -198,7 +249,11 @@ final class CommandTest extends TestCase
     private static function get(int $port, string $path): string
     {
         for ($tries = 0; $tries < 50; $tries++) {
-            $body = @file_get_contents("http://127.0.0.1:$port$path", false, stream_context_create(['http' => ['ignore_errors' => true]]));
+            $body = @file_get_contents(
+                "http://127.0.0.1:$port$path",
+                false,
+                stream_context_create(['http' => ['ignore_errors' => true]]),
+            );
             if ($body !== false) {
                 return $body;
             }

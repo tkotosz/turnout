@@ -27,7 +27,9 @@ final class ProgressBars
         if ($this->bar === null) {
             $this->bar = new ProgressBar($this->output, $progress->total ?? 0);
             if ($progress->label !== null) {
-                $this->bar->setFormat(' %message% ' . ($progress->total === null ? '%current%' : '%current%/%max% [%bar%] %percent:3s%%'));
+                $this->bar->setFormat(
+                    ' %message% ' . ($progress->total === null ? '%current%' : '%current%/%max% [%bar%] %percent:3s%%'),
+                );
                 $this->bar->setMessage($progress->label);
             }
             $this->bar->start();

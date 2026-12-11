@@ -24,7 +24,10 @@ final readonly class NotModified implements MiddlewareInterface
             return $response;
         }
         // a 304 has no body
-        return $response->withStatus(304)->withoutHeader('Content-Type')->withoutHeader('Content-Length')->withBody(new IterableStream([]));
+        return $response->withStatus(304)
+            ->withoutHeader('Content-Type')
+            ->withoutHeader('Content-Length')
+            ->withBody(new IterableStream([]));
     }
 
     /**

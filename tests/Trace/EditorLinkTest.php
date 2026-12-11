@@ -16,17 +16,27 @@ final class EditorLinkTest extends TestCase
             'vscode://file/work/app/{file}:{line}',
             'zed://file/work/app/{file}:{line}',
             'phpstorm://open?file=/work/app/{file}&line={line}',
-        ], [EditorLink::template('vscode', '/work/app/'), EditorLink::template('zed', '/work/app'), EditorLink::template('phpstorm', '/work/app')]);
+        ], [
+            EditorLink::template('vscode', '/work/app/'),
+            EditorLink::template('zed', '/work/app'),
+            EditorLink::template('phpstorm', '/work/app'),
+        ]);
     }
 
     public function testAnAddressGivenIsKeptWithItsPlaces(): void
     {
-        self::assertSame('subl://open?url=file:///work/app/{file}&line={line}', EditorLink::template('subl://open?url=file://{path}&line={line}', '/work/app'));
+        self::assertSame(
+            'subl://open?url=file:///work/app/{file}&line={line}',
+            EditorLink::template('subl://open?url=file://{path}&line={line}', '/work/app'),
+        );
         self::assertSame('editor://{file}#{line}', EditorLink::template('editor://{file}#{line}', '/work/app'));
     }
 
     public function testNoEditorOrAnAddressWithoutItsPlacesGivesNoLinks(): void
     {
-        self::assertSame([null, null], [EditorLink::template('', '/work/app'), EditorLink::template('notepad', '/work/app')]);
+        self::assertSame(
+            [null, null],
+            [EditorLink::template('', '/work/app'), EditorLink::template('notepad', '/work/app')],
+        );
     }
 }

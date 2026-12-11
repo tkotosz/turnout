@@ -16,7 +16,11 @@ final class Emitter
             throw new \RuntimeException("The response cannot be sent: output started at $file:$line");
         }
         $status = $response->getStatusCode();
-        header(sprintf('HTTP/%s %d %s', $response->getProtocolVersion(), $status, $response->getReasonPhrase()), true, $status);
+        header(
+            sprintf('HTTP/%s %d %s', $response->getProtocolVersion(), $status, $response->getReasonPhrase()),
+            true,
+            $status,
+        );
         foreach ($response->getHeaders() as $name => $values) {
             // the first value replaces a header PHP set; every Set-Cookie is a header of its own
             $replace = strtolower((string) $name) !== 'set-cookie';

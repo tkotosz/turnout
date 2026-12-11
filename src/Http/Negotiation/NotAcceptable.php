@@ -16,7 +16,12 @@ final readonly class NotAcceptable
 
     public function __invoke(NoAcceptableType $e): ResponseInterface
     {
-        return $this->respond->problem(406, 'Not Acceptable', 'This can be answered in: ' . implode(', ', $e->available) . '.', extensions: ['available' => $e->available]);
+        return $this->respond->problem(
+            406,
+            'Not Acceptable',
+            'This can be answered in: ' . implode(', ', $e->available) . '.',
+            extensions: ['available' => $e->available],
+        );
     }
 
     /** its title, for people reading the flow */
