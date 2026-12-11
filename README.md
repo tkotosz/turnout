@@ -89,6 +89,7 @@ use Example\Presentation\Http\Hello\HelloEndpoint;
 use Example\Presentation\Http\JoinTeam\JoinTeamEndpoint;
 use Example\Presentation\Http\Orders\AddRowsEndpoint;
 use Example\Presentation\Http\Orders\ShowOrderEndpoint;
+use Example\Presentation\Http\People\ListPeopleEndpoint;
 use Example\Presentation\Http\Session\SignInEndpoint;
 use Example\Presentation\Http\Session\SignOutEndpoint;
 use Example\Presentation\Http\Session\WhoAmIEndpoint;
@@ -120,6 +121,7 @@ final readonly class Api implements Application
                 SignInEndpoint::class,
                 WhoAmIEndpoint::class,
                 SignOutEndpoint::class,
+                ListPeopleEndpoint::class,
             ))
             ->pipeError(Forbidden::class)
             ->pipeError(NoSuchRoute::class)
