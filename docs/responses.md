@@ -2,82 +2,56 @@
 
 `Respond` makes the responses the steps and handlers answer with, with the PSR-7 implementation
 installed (found by `php-http/discovery`), or the PSR-17 factories given
-(`new Respond($responseFactory, $streamFactory)`):
+(`new Respond($responseFactory, $streamFactory)`). A step answering asks for it in its constructor,
+and the container gives it:
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Turnout\Http\Respond;
-
-require 'vendor/autoload.php';
-
-$respond = new Respond();
-
-$responses = [
-    $respond->text(200, 'plain text'),
-    $respond->html(200, '<p>a page</p>'),
-    $respond->json(201, ['name' => 'ada']),
-    $respond->empty(),
-    $respond->redirect('/users/ada'),
-    $respond->problem(404, 'No such user', 'There is no user named bob.'),
-];
-foreach ($responses as $response) {
-    $type = $response->getHeaderLine('Content-Type') ?: $response->getHeaderLine('Location');
-    echo implode(' ', array_filter([(string) $response->getStatusCode(), $type, (string) $response->getBody()])), "\n";
-}
+```{literalinclude} example/src/Presentation/Http/CreateUser/RespondCreated.php
+:language: php
+:caption: src/Presentation/Http/CreateUser/RespondCreated.php
 ```
 
-```text
-200 text/plain; charset=utf-8 plain text
-200 text/html; charset=utf-8 <p>a page</p>
-201 application/json {"name":"ada"}
-204
-303 /users/ada
-404 application/problem+json {"title":"No such user","status":404,"detail":"There is no user named bob."}
-```
+| Made with | Status | Content type | Body |
+|---|---|---|---|
+| `text(200, 'plain text')` | the one given | `text/plain; charset=utf-8` | the text |
+| `html(200, '<p>a page</p>')` | the one given | `text/html; charset=utf-8` | the HTML |
+| `json(201, ['name' => 'ada'])` | the one given | `application/json` | `{"name":"ada"}` |
+| `empty()` | 204 No Content, or the one given | none | none |
+| `redirect('/users/ada')` | 303 See Other, or the one given; `Location: /users/ada` | none | none |
+| `problem(404, 'No such user', 'There is no user named bob.')` | the one given | `application/problem+json` | the problem's members |
 
-- `text()`, `html()`, `json()`: a status and a body, with its content type.
-- `empty()`: no body; 204 No Content unless another status is given.
-- `redirect()`: a `Location`; 303 See Other unless another status is given (the client then
-  asks for that address with a `GET`).
-- `problem()`: problem details, as RFC 9457 has them.
+After a 303 the client asks for the `Location` with a `GET`.
 
 ## Problem details
 
-`problem()` answers with an `application/problem+json` object: the `status`, a `title` people
-read, a `detail` about this occurrence, a `type` (a URI naming the kind of problem; left out for
-the default, `about:blank`, and then the title is the status's own phrase), the `instance` it
-happened to (a URI), and members of the application's own:
+`problem()` answers with an `application/problem+json` object, as RFC 9457 has it: the `status`,
+a `title` people read, a `detail` about this occurrence, and members of the application's own. A
+domain error is answered by a handler of the application's, saying it in the client's terms:
 
-```php
-<?php
-
-declare(strict_types=1);
-
-use Turnout\Http\Respond;
-
-require 'vendor/autoload.php';
-
-$respond = new Respond();
-
-echo $respond->problem(
-    422,
-    'Your request is not valid',
-    'Two fields are wrong.',
-    type: 'https://example.com/problems/invalid',
-    instance: '/users',
-    extensions: ['errors' => ['name' => 'too short', 'email' => 'not an address']],
-)->getBody(), "\n";
+```{literalinclude} example/src/Presentation/Http/Answer/AnswerNoSuchUser.php
+:language: php
+:caption: src/Presentation/Http/Answer/AnswerNoSuchUser.php
 ```
 
-```text
-{"type":"https://example.com/problems/invalid","title":"Your request is not valid","status":422,"detail":"Two fields are wrong.","instance":"/users","errors":{"name":"too short","email":"not an address"}}
+```json
+{"title":"No such user","status":404,"detail":"There is no user named bob."}
 ```
 
-A member of the application's own named like a standard one (`status`) is refused: it would
-change what the standard member says.
+Every problem of a new user at once, by field, is a member of the application's own, `errors`:
+
+```{literalinclude} example/src/Presentation/Http/CreateUser/ReportProblems.php
+:language: php
+:caption: src/Presentation/Http/CreateUser/ReportProblems.php
+```
+
+```json
+{"title":"Not a user","status":422,"errors":{"name":"at least 2 characters","email":"an email address, with an @"}}
+```
+
+Two more members are standard: `type`, a URI naming the kind of problem (left out for the default,
+`about:blank`, and then the title is the status's own phrase), and `instance`, a URI of what it
+happened to: `problem(422, 'Not a user', type: 'https://example.com/problems/invalid-user',
+instance: '/users')`. A member of the application's own named like a standard one (`status`) is
+refused: it would change what the standard member says.
 
 What each domain error says stays the application's: a handler taking it answers it, so every
 answer is a handler on the board.
