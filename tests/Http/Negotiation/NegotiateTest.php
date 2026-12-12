@@ -11,6 +11,7 @@ use Turnout\Http\Negotiation\Negotiate;
 use Turnout\Http\Negotiation\Negotiated;
 use Turnout\Http\Negotiation\NoAcceptableType;
 use Turnout\Http\Negotiation\NotAcceptable;
+use Turnout\Http\Respond;
 
 /**
  * The type answered in is the one the client takes most, by weight and the most specific range; ties go to the
@@ -68,7 +69,7 @@ final class NegotiateTest extends TestCase
         self::assertSame([$request, 'text/csv'], [$negotiated->value, $negotiated->type]);
         self::assertInstanceOf(NoAcceptableType::class, $refused);
         self::assertSame('Negotiate application/json, text/csv', (string) $negotiate);
-        $response = new NotAcceptable()($refused);
+        $response = new NotAcceptable(new Respond())($refused);
         self::assertSame(406, $response->getStatusCode());
         self::assertSame(
             [

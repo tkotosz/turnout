@@ -71,7 +71,7 @@ final class RouteTest extends TestCase
                     ->pipe(Route::delete('/users/{name}'))
                     ->pipe(#[NoThrow] static fn (Matched $m): string => 'one'),
             ))
-            ->pipeError(new NoSuchRoute());
+            ->pipeError(new NoSuchRoute(new Respond()));
 
         $put = $app(self::request('PUT', '/users'));
         self::assertInstanceOf(ResponseInterface::class, $put);

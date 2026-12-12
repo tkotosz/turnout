@@ -100,7 +100,7 @@ final class IfChangedTest extends TestCase
                     ? $respond->problem(404, 'Not Found')
                     : $respond->cached($respond->json(200, ['id' => $id]), version: $version);
             })
-            ->pipeError(new AnswerUnchanged())
+            ->pipeError(new AnswerUnchanged(new Respond()))
             ->pipeError(static fn (NotAccepted $e): ResponseInterface => $respond->problem(404, 'Not Found'))
             ->pipeError(new ServerError());
     }
