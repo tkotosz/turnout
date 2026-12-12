@@ -10,7 +10,7 @@ use Turnout\Http\Respond;
 /** 400: a body that cannot be read (`UnreadableBody`). Answered with a problem saying why. */
 final readonly class BadRequest
 {
-    public function __construct(private Respond $respond = new Respond())
+    public function __construct(private Respond $respond)
     {
     }
 

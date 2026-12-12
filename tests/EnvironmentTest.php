@@ -66,7 +66,7 @@ final class EnvironmentTest extends TestCase
         self::assertSame(
             ['hi', 'var/dev.sqlite', 'red'],
             [
-                $environment->variable('GREETING'),
+                $environment->variable('GREETING', 'a default'),
                 $environment->variable('DATABASE_PATH'),
                 $environment->variable('COLOR'),
             ],
@@ -125,6 +125,22 @@ final class EnvironmentTest extends TestCase
         self::assertCount(2, $lines);
         self::assertStringEndsWith('info: Signed up ada (3 users), {missing} left as it is', $lines[0] ?? '');
         self::assertStringEndsWith('warning: two lines', $lines[1] ?? '');
+    }
+
+    public function testALevelIsReadInAnyCaseAndOneItDoesNotKnowIsInfo(): void
+    {
+        $log = (string) tempnam(sys_get_temp_dir(), 'turnout-log-');
+        new StreamLogger($log, LogLevel::INFO)->log('WARNING', 'loud');
+        new StreamLogger($log, LogLevel::INFO)->log('trace', 'an info');
+        new StreamLogger($log, LogLevel::NOTICE)->log('trace', 'not written');
+        new StreamLogger($log, 'everything')->debug('a level it does not know: everything written');
+        $lines = file($log, FILE_IGNORE_NEW_LINES) ?: [];
+        unlink($log);
+
+        self::assertCount(3, $lines);
+        self::assertStringEndsWith('warning: loud', $lines[0] ?? '');
+        self::assertStringEndsWith('trace: an info', $lines[1] ?? '');
+        self::assertStringEndsWith('debug: a level it does not know: everything written', $lines[2] ?? '');
     }
 
     /** @param array<string, string> $files */

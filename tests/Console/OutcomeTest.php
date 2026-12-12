@@ -40,5 +40,17 @@ final class OutcomeTest extends TestCase
             new Outcome(0, [new Message(Tone::Text, ['ada']), new Message(Tone::Warning, ['the list is cut at 1'])]),
             Outcome::text('ada')->with(Tone::Warning, 'the list is cut at 1'),
         );
+        $three = Outcome::text('a')->with(Tone::Note, 'b')->with(Tone::Warning, 'c');
+        self::assertCount(3, $three->messages, 'each kept');
+    }
+
+    public function testLinesGivenByNameAreALineEach(): void
+    {
+        $named = ['first' => 'one', 'second' => 'two'];
+
+        foreach ([Outcome::text(...$named), Outcome::success(...$named), Outcome::failure(...$named)] as $outcome) {
+            self::assertSame(['one', 'two'], $outcome->messages[0]->lines ?? null);
+        }
+        self::assertSame(['one', 'two'], Outcome::text()->with(Tone::Note, ...$named)->messages[1]->lines ?? null);
     }
 }

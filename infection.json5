@@ -1,0 +1,12 @@
+{
+    // Mutation testing: `infection` changes src/ in small ways and checks that a test fails.
+    // The mutants left change nothing a test can see: casts to string or int of what is one
+    // already; trims of header values PSR-7 trims; read sizes and fallbacks that give the same
+    // result (8191 or 8193 bytes at a time, a default of -1 where 0 and below mean the same);
+    // `finally` blocks for exceptions a run never lets out; a construct's title for a heading of
+    // several pipelines without a name, which nothing makes.
+    "source": {
+        "directories": ["src"]
+    },
+    "minCoveredMsi": 95
+}

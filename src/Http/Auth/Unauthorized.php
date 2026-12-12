@@ -10,7 +10,7 @@ use Turnout\Http\Respond;
 /** 401: a request with no user (`Unauthenticated`). A problem, with `WWW-Authenticate` saying how. */
 final readonly class Unauthorized
 {
-    public function __construct(private Respond $respond = new Respond())
+    public function __construct(private Respond $respond)
     {
     }
 

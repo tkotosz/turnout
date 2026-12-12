@@ -48,6 +48,19 @@ final class ClientIpTest extends TestCase
         self::assertSame('::1', $ip->of(self::request('::1', 'not an address')), 'a hop that is no address: the proxy');
     }
 
+    public function testASingleAddressIsThatAddressOnlyAndAnIPv4AddressIsNoIPv6Ones(): void
+    {
+        $ip = new ClientIp(['10.0.0.1', '::1', '2001:db8::/32']);
+
+        self::assertSame('10.0.0.2', $ip->of(self::request('10.0.0.2', '198.51.100.1')));
+        self::assertSame('::2', $ip->of(self::request('::2', '198.51.100.1')));
+        self::assertSame(
+            '32.1.13.184',
+            $ip->of(self::request('32.1.13.184', '198.51.100.1')),
+            'its four bytes those 2001:db8:: starts with: still not in the IPv6 range',
+        );
+    }
+
     private static function request(string $remote, string $forwarded): ServerRequestInterface
     {
         $request = new Psr17Factory()->createServerRequest('GET', '/', ['REMOTE_ADDR' => $remote]);

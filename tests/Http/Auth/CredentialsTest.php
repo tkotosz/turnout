@@ -20,6 +20,7 @@ final class CredentialsTest extends TestCase
         );
         self::assertSame('t', Credentials::bearer(self::request(['Authorization' => 'bearer t'])));
         self::assertNull(Credentials::bearer(self::request(['Authorization' => 'Basic dTpw'])));
+        self::assertNull(Credentials::bearer(self::request(['Authorization' => 'NotBearer t'])), 'Bearer first');
         self::assertNull(Credentials::bearer(self::request(['Authorization' => 'Bearer '])));
         self::assertNull(Credentials::bearer(self::request(['Authorization' => 'Bearer a b'])));
         self::assertNull(Credentials::bearer(self::request()));
@@ -45,6 +46,10 @@ final class CredentialsTest extends TestCase
         );
         self::assertNull(Credentials::cookie(self::request(['Cookie' => 'theme=dark; session=']), 'session'));
         self::assertNull(Credentials::cookie(self::request(['Cookie' => 'sessions=x']), 'session'));
+        $equals = self::request(['Cookie' => 'session=a=b']);
+        $twice = self::request(['Cookie' => 'session=1; session=2']);
+        self::assertSame('a=b', Credentials::cookie($equals, 'session'), 'an = in it');
+        self::assertSame('1', Credentials::cookie($twice, 'session'), 'the first');
     }
 
     /** @param array<string, string|list<string>> $headers */

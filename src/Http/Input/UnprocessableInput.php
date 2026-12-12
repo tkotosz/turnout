@@ -13,7 +13,7 @@ use Turnout\Http\Respond;
  */
 final readonly class UnprocessableInput
 {
-    public function __construct(private Respond $respond = new Respond())
+    public function __construct(private Respond $respond)
     {
     }
 

@@ -14,7 +14,7 @@ use Turnout\Pipeline\NoneAccepted;
  */
 final readonly class NoSuchRoute
 {
-    public function __construct(private Respond $respond = new Respond())
+    public function __construct(private Respond $respond)
     {
     }
 

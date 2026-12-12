@@ -6,6 +6,7 @@ namespace Turnout\Tests\Http;
 
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -115,6 +116,35 @@ final class EdgeHeadersTest extends TestCase
             [$other->getStatusCode(), $other->getHeaderLine('Access-Control-Allow-Origin')],
             'an origin not allowed: no CORS header',
         );
+    }
+
+    public function testAPreflightIsAnOptionsRequestInAnyCaseWithAnOriginAndAMethodAsked(): void
+    {
+        $made = [];
+        $responses = new class ($made) implements ResponseFactoryInterface {
+            /** @param list<int> $made */
+            public function __construct(private array &$made)
+            {
+            }
+
+            public function createResponse(int $code = 200, string $reasonPhrase = ''): ResponseInterface
+            {
+                $this->made[] = $code;
+
+                return new Psr17Factory()->createResponse($code, $reasonPhrase);
+            }
+        };
+        $cors = new Cors(['https://app.example.com'], responses: $responses);
+        $asked = new Psr17Factory()->createServerRequest('options', '/user')
+            ->withHeader('Origin', 'https://app.example.com')
+            ->withHeader('Access-Control-Request-Method', 'POST');
+
+        $preflight = $cors->preflight($asked);
+
+        self::assertSame('600', $preflight?->getHeaderLine('Access-Control-Max-Age'), 'kept 10 minutes');
+        self::assertSame([204], $made, 'made by the factory given');
+        self::assertNull($cors->preflight($asked->withoutHeader('Origin')), 'no origin: not a preflight');
+        self::assertNull($cors->preflight($asked->withoutHeader('Access-Control-Request-Method')), 'no method asked');
     }
 
     public function testEveryResponseToAnAllowedOriginSaysSoAndOthersNot(): void

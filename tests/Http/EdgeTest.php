@@ -88,7 +88,8 @@ final class EdgeTest extends TestCase
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
-            'The application Unanswered ended with Turnout\Tests\Http\NoSuchPage, not a response',
+            'The application Unanswered ended with Turnout\Tests\Http\NoSuchPage, not a response: '
+            . 'an error no handler answers',
         );
         $handler->handle($factory->createServerRequest('GET', '/'));
     }
@@ -199,9 +200,11 @@ final class EdgeTest extends TestCase
         $factory = new Psr17Factory();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('status');
+        $this->expectExceptionMessage(
+            "A problem's own members are given as its arguments, not as extensions: status, detail",
+        );
 
-        new Respond($factory, $factory)->problem(404, 'Not Found', extensions: ['status' => 200]);
+        new Respond($factory, $factory)->problem(404, 'Not Found', extensions: ['status' => 200, 'detail' => 'x']);
     }
 
     /** @return array{int, string} */

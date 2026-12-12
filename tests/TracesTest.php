@@ -183,6 +183,11 @@ final class TracesTest extends TestCase
     public function testAnIdOutsideTheFolderIsRefused(): void
     {
         self::assertNull(new Traces($this->folder)->trace('Check', '../../etc/passwd'));
+        $traces = new Traces($this->folder, Keep::Every);
+        $traces->run('Check', self::check(), new Word('word'));
+        $id = $traces->runs('Check')[0]['id'] ?? '';
+        self::assertNotNull($traces->trace('Check', $id));
+        self::assertNull($traces->trace('Check', "../check/$id"), 'though it leads to a run kept');
     }
 
     /** The file of a document's first stage. */

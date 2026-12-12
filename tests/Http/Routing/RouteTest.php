@@ -38,6 +38,15 @@ final class RouteTest extends TestCase
         );
     }
 
+    public function testAnIntParameterIsDigitsOnly(): void
+    {
+        $route = Route::get('/orders/{id:int}');
+
+        self::assertInstanceOf(NotAccepted::class, $route(self::request('GET', '/orders/12abc')));
+        $lineAfter = $route(self::request('GET', '/orders/12%0A'));
+        self::assertInstanceOf(NotAccepted::class, $lineAfter, 'not a line after it');
+    }
+
     public function testAnotherMethodOrPathIsNotAccepted(): void
     {
         $route = Route::post('/users');
@@ -71,7 +80,7 @@ final class RouteTest extends TestCase
                     ->pipe(Route::delete('/users/{name}'))
                     ->pipe(#[NoThrow] static fn (Matched $m): string => 'one'),
             ))
-            ->pipeError(new NoSuchRoute());
+            ->pipeError(new NoSuchRoute(new Respond()));
 
         $put = $app(self::request('PUT', '/users'));
         self::assertInstanceOf(ResponseInterface::class, $put);
@@ -82,6 +91,31 @@ final class RouteTest extends TestCase
         $nowhere = $app(self::request('GET', '/nowhere'));
         self::assertInstanceOf(ResponseInterface::class, $nowhere);
         self::assertSame([404, ''], [$nowhere->getStatusCode(), $nowhere->getHeaderLine('Allow')]);
+    }
+
+    public function testTheMethodsAllowedAreEachSaidOnceInOrderHeadOnlyWithGet(): void
+    {
+        $route = static fn (Route $route): Pipeline => Pipeline::for(ServerRequestInterface::class, (string) $route)
+            ->pipe($route)
+            ->pipe(#[NoThrow] static fn (Matched $m): string => 'answered');
+        $app = Pipeline::for(ServerRequestInterface::class, 'App')
+            ->pipe(Pipeline::choose(
+                $route(Route::post('/items')),
+                $route(Route::get('/items')),
+                $route(Route::get('/items')),
+                $route(Route::delete('/items')),
+                $route(Route::post('/orders')),
+                $route(Route::delete('/orders')),
+            ))
+            ->pipeError(new NoSuchRoute(new Respond()));
+
+        $items = $app(self::request('PUT', '/items'));
+        $orders = $app(self::request('PUT', '/orders'));
+
+        self::assertInstanceOf(ResponseInterface::class, $items);
+        self::assertInstanceOf(ResponseInterface::class, $orders);
+        self::assertSame('DELETE, GET, HEAD, POST', $items->getHeaderLine('Allow'));
+        self::assertSame('DELETE, POST', $orders->getHeaderLine('Allow'), 'no GET: no HEAD');
     }
 
     public function testAGetRouteTakesHeadAndAMethodIsCaseInsensitive(): void

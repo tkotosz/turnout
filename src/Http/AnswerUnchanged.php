@@ -14,7 +14,7 @@ use Psr\Http\Message\ResponseInterface;
 final readonly class AnswerUnchanged
 {
     public function __construct(
-        private Respond $respond = new Respond(),
+        private Respond $respond,
         private int $seconds = 0,
         private bool $private = true,
     ) {

@@ -230,6 +230,23 @@ final class MapRequestTest extends TestCase
         return ($type === '' ? $request : $request->withHeader('Content-Type', $type))->withQueryParams($params);
     }
 
+    public function testAListFieldFromTheBodyIsNoListBody(): void
+    {
+        self::assertEquals(
+            new UnreadableBody('the body is JSON, but not an object'),
+            MapRequest::to(Tags::class)(self::json('["a", "b"]')),
+        );
+        self::assertEquals(new Tags(['a', 'b']), MapRequest::to(Tags::class)(self::json('{"tags": ["a", "b"]}')));
+    }
+
+    public function testAClassWithoutAConstructorTakesNothing(): void
+    {
+        self::assertEquals(
+            new Nothing(),
+            MapRequest::to(Nothing::class)(new Psr17Factory()->createServerRequest('GET', '/')),
+        );
+    }
+
     public function testFilesUploadedAreMappedWithTheFormsFields(): void
     {
         $factory = new Psr17Factory();
@@ -267,7 +284,26 @@ final class MapRequestTest extends TestCase
 
         $none = MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_NO_FILE)]));
         self::assertInstanceOf(InvalidInput::class, $none);
-        self::assertArrayHasKey('picture', $none->errors, 'no file chosen: not sent');
+        self::assertStringStartsWith('Cannot be empty', $none->errors['picture'] ?? '', 'no file chosen: not sent');
+        self::assertEquals(
+            new InvalidInput(['picture' => 'the file is too large']),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_FORM_SIZE)])),
+        );
+        self::assertEquals(
+            new InvalidInput(['picture' => 'the file could not be received']),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_CANT_WRITE)])),
+        );
+        self::assertEquals(
+            new InvalidInput([
+                'picture' => 'the file is too large',
+                'more.0' => 'the file came only in part: send it again',
+            ]),
+            MapRequest::to(Avatar::class)($form->withUploadedFiles([
+                'picture' => $failed(UPLOAD_ERR_INI_SIZE),
+                'more' => [$failed(UPLOAD_ERR_PARTIAL)],
+            ])),
+            'every problem',
+        );
         self::assertEquals(
             new InvalidInput(['picture' => 'the file is too large']),
             MapRequest::to(Avatar::class)($form->withUploadedFiles(['picture' => $failed(UPLOAD_ERR_INI_SIZE)])),

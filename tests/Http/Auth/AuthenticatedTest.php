@@ -11,6 +11,7 @@ use Turnout\Http\Auth\Forbidden;
 use Turnout\Http\Auth\NotAllowed;
 use Turnout\Http\Auth\Unauthenticated;
 use Turnout\Http\Auth\Unauthorized;
+use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 
 /** A request with its user keeps what the route read; one without is answered 401, one not allowed 403. */
@@ -34,7 +35,8 @@ final class AuthenticatedTest extends TestCase
 
     public function testUnauthenticatedIsA401WithItsChallenge(): void
     {
-        $response = new Unauthorized()(new Unauthenticated('The token is not valid.', 'Bearer realm="api"'));
+        $unauthorized = new Unauthorized(new Respond());
+        $response = $unauthorized(new Unauthenticated('The token is not valid.', 'Bearer realm="api"'));
 
         self::assertSame(
             [401, 'Bearer realm="api"'],
@@ -44,19 +46,20 @@ final class AuthenticatedTest extends TestCase
             ['title' => 'Unauthorized', 'status' => 401, 'detail' => 'The token is not valid.'],
             json_decode((string) $response->getBody(), true),
         );
-        self::assertFalse(new Unauthorized()(new Unauthenticated('Sign in first.', ''))->hasHeader('WWW-Authenticate'));
-        self::assertSame('Unauthorized', (string) new Unauthorized());
+        $noChallenge = new Unauthorized(new Respond())(new Unauthenticated('Sign in first.', ''));
+        self::assertFalse($noChallenge->hasHeader('WWW-Authenticate'));
+        self::assertSame('Unauthorized', (string) new Unauthorized(new Respond()));
     }
 
     public function testNotAllowedIsA403(): void
     {
-        $response = new Forbidden()(new NotAllowed('This order is not yours.'));
+        $response = new Forbidden(new Respond())(new NotAllowed('This order is not yours.'));
 
         self::assertSame(403, $response->getStatusCode());
         self::assertSame(
             ['title' => 'Forbidden', 'status' => 403, 'detail' => 'This order is not yours.'],
             json_decode((string) $response->getBody(), true),
         );
-        self::assertSame('Forbidden', (string) new Forbidden());
+        self::assertSame('Forbidden', (string) new Forbidden(new Respond()));
     }
 }
