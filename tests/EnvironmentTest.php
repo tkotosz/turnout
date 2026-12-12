@@ -127,6 +127,22 @@ final class EnvironmentTest extends TestCase
         self::assertStringEndsWith('warning: two lines', $lines[1] ?? '');
     }
 
+    public function testALevelIsReadInAnyCaseAndOneItDoesNotKnowIsInfo(): void
+    {
+        $log = (string) tempnam(sys_get_temp_dir(), 'turnout-log-');
+        new StreamLogger($log, LogLevel::INFO)->log('WARNING', 'loud');
+        new StreamLogger($log, LogLevel::INFO)->log('trace', 'an info');
+        new StreamLogger($log, LogLevel::NOTICE)->log('trace', 'not written');
+        new StreamLogger($log, 'everything')->debug('a level it does not know: everything written');
+        $lines = file($log, FILE_IGNORE_NEW_LINES) ?: [];
+        unlink($log);
+
+        self::assertCount(3, $lines);
+        self::assertStringEndsWith('warning: loud', $lines[0] ?? '');
+        self::assertStringEndsWith('trace: an info', $lines[1] ?? '');
+        self::assertStringEndsWith('debug: a level it does not know: everything written', $lines[2] ?? '');
+    }
+
     /** @param array<string, string> $files */
     private function project(array $files): string
     {

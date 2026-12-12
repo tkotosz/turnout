@@ -45,8 +45,9 @@ final class RespondTest extends TestCase
             $saved = new Respond()->file($path, 'text/plain', 'x.txt');
 
             self::assertSame(
-                ['10000', '', 10000],
+                [200, '10000', '', 10000],
                 [
+                    $shown->getStatusCode(),
                     $shown->getHeaderLine('Content-Length'),
                     $shown->getHeaderLine('Content-Disposition'),
                     strlen((string) $shown->getBody()),
@@ -58,6 +59,14 @@ final class RespondTest extends TestCase
         }
         $this->expectException(RuntimeException::class);
         new Respond()->file('/nowhere/at/all', 'text/plain');
+    }
+
+    public function testAFolderIsNoFileToSend(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('No file to send at ' . sys_get_temp_dir());
+
+        new Respond()->file(sys_get_temp_dir(), 'text/plain');
     }
 
     public function testAStreamedBodyIsMadeAsItIsRead(): void
@@ -97,7 +106,14 @@ final class RespondTest extends TestCase
             ['private, no-cache', 'public, max-age=60'],
             [$user->getHeaderLine('Cache-Control'), $other->getHeaderLine('Cache-Control')],
         );
-        self::assertSame('{"name":"ada"}', (string) $user->getBody(), 'the body still all there');
+        self::assertSame('{"name":"ada"}', $user->getBody()->getContents(), 'the body still all there, from its start');
+        $read = $respond->json(200, ['name' => 'ada']);
+        $read->getBody()->getContents();
+        self::assertSame(
+            $user->getHeaderLine('ETag'),
+            $respond->cached($read)->getHeaderLine('ETag'),
+            'a body read already: its hash all the same',
+        );
         self::assertSame(
             '',
             $respond->cached($respond->stream(200, ['a'], 'text/plain'))->getHeaderLine('ETag'),

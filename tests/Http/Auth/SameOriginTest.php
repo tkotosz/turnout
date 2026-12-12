@@ -40,6 +40,18 @@ final class SameOriginTest extends TestCase
         self::assertFalse(SameOrigin::allows(self::request('POST', ['Origin' => 'null'])));
     }
 
+    public function testMethodsHeadersAndHostsAreReadInAnyCase(): void
+    {
+        self::assertTrue(SameOrigin::allows(self::request('get', ['Sec-Fetch-Site' => 'cross-site'])));
+        self::assertTrue(SameOrigin::allows(self::request('POST', ['Sec-Fetch-Site' => 'Same-Origin'])));
+        self::assertTrue(SameOrigin::allows(
+            self::request('POST', ['Origin' => 'https://App.Example', 'Host' => 'app.example']),
+        ));
+        self::assertTrue(SameOrigin::allows(
+            self::request('POST', ['Origin' => 'https://app.example', 'Host' => 'APP.example']),
+        ));
+    }
+
     public function testARequestWithNeitherIsNotABrowsersAndPasses(): void
     {
         self::assertTrue(SameOrigin::allows(self::request('POST')));
