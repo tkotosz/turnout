@@ -60,6 +60,18 @@ final class HelpersTest extends TestCase
         self::assertSame(['GET /users/ada', ['name' => 'ada']], [$matched->route, $matched->params]);
     }
 
+    public function testCookiesAndFilesAreAddedBesideThoseThere(): void
+    {
+        $two = Requests::withCookie(Requests::withCookie(Requests::get('/'), 'a', '1'), 'b', '2');
+        $one = Requests::withUpload(Requests::form('/', []), 'one', '1', '1.txt');
+        $files = Requests::withUpload($one, 'two', '2', '2.txt');
+
+        self::assertSame(['a' => '1', 'b' => '2'], $two->getCookieParams());
+        self::assertSame(['one', 'two'], array_keys($files->getUploadedFiles()));
+        $json = Requests::json('/', ['url' => '/a/b']);
+        self::assertSame('{"url":"/a/b"}', (string) $json->getBody(), 'slashes as they are');
+    }
+
     public function testResponsesAreReadAndAnAnswerThatIsNoneSaysWhatItIs(): void
     {
         $respond = new Respond();

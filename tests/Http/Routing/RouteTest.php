@@ -84,6 +84,31 @@ final class RouteTest extends TestCase
         self::assertSame([404, ''], [$nowhere->getStatusCode(), $nowhere->getHeaderLine('Allow')]);
     }
 
+    public function testTheMethodsAllowedAreEachSaidOnceInOrderHeadOnlyWithGet(): void
+    {
+        $route = static fn (Route $route): Pipeline => Pipeline::for(ServerRequestInterface::class, (string) $route)
+            ->pipe($route)
+            ->pipe(#[NoThrow] static fn (Matched $m): string => 'answered');
+        $app = Pipeline::for(ServerRequestInterface::class, 'App')
+            ->pipe(Pipeline::choose(
+                $route(Route::post('/items')),
+                $route(Route::get('/items')),
+                $route(Route::get('/items')),
+                $route(Route::delete('/items')),
+                $route(Route::post('/orders')),
+                $route(Route::delete('/orders')),
+            ))
+            ->pipeError(new NoSuchRoute(new Respond()));
+
+        $items = $app(self::request('PUT', '/items'));
+        $orders = $app(self::request('PUT', '/orders'));
+
+        self::assertInstanceOf(ResponseInterface::class, $items);
+        self::assertInstanceOf(ResponseInterface::class, $orders);
+        self::assertSame('DELETE, GET, HEAD, POST', $items->getHeaderLine('Allow'));
+        self::assertSame('DELETE, POST', $orders->getHeaderLine('Allow'), 'no GET: no HEAD');
+    }
+
     public function testAGetRouteTakesHeadAndAMethodIsCaseInsensitive(): void
     {
         self::assertInstanceOf(Matched::class, Route::get('/')(self::request('HEAD', '/')));
