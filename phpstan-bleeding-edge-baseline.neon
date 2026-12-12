@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<Psr\Http\Message\ServerRequestInterface,mixed,Turnout\Pipeline\BrokenPipe|Turnout\Pipeline\NotAccepted>::pipe() expects (callable(mixed): (Example\Application\RemoveUsers\Data\Removed|Example\Application\RemoveUsers\Error\NotConfirmed|Turnout\Pipeline\BrokenPipe))|class-string, Turnout\Pipeline\Pipeline<Example\Presentation\Http\RemoveUsers\RemoveRequest, Example\Application\RemoveUsers\Data\Removed, Example\Application\RemoveUsers\Error\NotConfirmed|Turnout\Pipeline\BrokenPipe> given.'
+			identifier: argument.type
+			count: 1
+			path: docs/example/src/Presentation/Http/RemoveUsers/RemoveUsersEndpoint.php
+
+		-
 			rawMessage: 'Parameter #1 $array of function array_sum expects an array of values castable to number, array given.'
 			identifier: argument.type
 			count: 1
@@ -17,6 +23,12 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: tests/Console/ShowStepsTest.php
+
+		-
+			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): Generator<int, Turnout\Pipeline\Progress|Turnout\Tests\Http\Effects\ConfirmDeletion, mixed, Psr\Http\Message\ResponseInterface|Turnout\Tests\Http\Effects\NotConfirmed>)|class-string, static-Closure(Psr\Http\Message\ServerRequestInterface): Generator<int, Turnout\Pipeline\Progress|Turnout\Tests\Http\Effects\ConfirmDeletion, mixed, Psr\Http\Message\ResponseInterface|Turnout\Tests\Http\Effects\NotConfirmed> given.'
+			identifier: argument.type
+			count: 1
+			path: tests/Http/Effects/App.php
 
 		-
 			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{name: non-empty-string, id: int}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{name: non-empty-string, id: int}> given.'
