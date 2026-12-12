@@ -24,7 +24,13 @@ final class ShowStepsTest extends TestCase
 
         self::assertSame(6, $pipeline->run('1,2', new ShowSteps($output)));
 
-        $lines = (string) preg_replace('/  \d+\.\d ms$/m', '', $output->fetch());
+        $shown = $output->fetch();
+        preg_match_all('/  (\d+\.\d) ms$/m', $shown, $times);
+        self::assertCount(4, $times[1]);
+        foreach ($times[1] as $ms) {
+            self::assertLessThan(1000.0, (float) $ms, 'how long the step took, from its start');
+        }
+        $lines = (string) preg_replace('/  \d+\.\d ms$/m', '', $shown);
         self::assertSame(<<<'TEXT'
             ✓ Split
             Double each
