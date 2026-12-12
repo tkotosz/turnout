@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout;
 
+use LogicException;
 use Psr\Container\ContainerInterface;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
@@ -52,7 +53,7 @@ final readonly class Pipelines
      * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline a pipeline, or a class whose `__invoke()` takes
      *     nothing and returns one (typed by tkotosz/turnout-phpstan, as where a pipeline names it)
      * @return Pipeline<TIn, TOut, TErr>
-     * @throws \LogicException when the class makes no pipeline, or the container gives something else than an
+     * @throws LogicException when the class makes no pipeline, or the container gives something else than an
      *     object for a class
      */
     public function resolve(Pipeline|string $pipeline): Pipeline
@@ -63,7 +64,7 @@ final readonly class Pipelines
             }
             $object = $this->container->get($class);
             if (!is_object($object)) {
-                throw new \LogicException("The container gives no object for $class");
+                throw new LogicException("The container gives no object for $class");
             }
 
             return $object;
@@ -80,7 +81,7 @@ final readonly class Pipelines
      * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline a pipeline, or a class that makes one (see resolve())
      * @param TIn $input
      * @return TOut|TErr
-     * @throws \LogicException when the class makes no pipeline, or the container gives something else than an
+     * @throws LogicException when the class makes no pipeline, or the container gives something else than an
      *     object for a class
      */
     public function run(Pipeline|string $pipeline, mixed $input): mixed
@@ -96,7 +97,7 @@ final readonly class Pipelines
      * @template TErr of DomainError
      * @param Pipeline<TIn, TOut, TErr>|class-string $pipeline
      * @return Pipeline<TIn, TOut, TErr>
-     * @throws \LogicException when the class makes no pipeline
+     * @throws LogicException when the class makes no pipeline
      */
     private function made(Pipeline|string $pipeline): Pipeline
     {
@@ -112,7 +113,7 @@ final readonly class Pipelines
         $maker = $this->container->get($pipeline);
         $made = is_callable($maker) ? $maker() : null;
         if (!$made instanceof Pipeline) {
-            throw new \LogicException("$pipeline makes no pipeline: its __invoke() takes nothing and returns one");
+            throw new LogicException("$pipeline makes no pipeline: its __invoke() takes nothing and returns one");
         }
         /** @var Pipeline<TIn, TOut, TErr> $made the class's, as tkotosz/turnout-phpstan types it where it is named */
 

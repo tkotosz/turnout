@@ -4,8 +4,15 @@ declare(strict_types=1);
 
 namespace Turnout\Console;
 
+use BackedEnum;
+use Closure;
 use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\MapperBuilder;
+use LogicException;
+use ReflectionClass;
+use ReflectionNamedType;
+use ReflectionParameter;
+use Stringable;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\Ask;
 use Symfony\Component\Console\Attribute\AskChoice;
@@ -65,18 +72,18 @@ final readonly class InputClass
      * @template C of object
      * @param class-string<C> $class
      * @return self<C>
-     * @throws \LogicException when a parameter is not one a command line can give (named in the message)
+     * @throws LogicException when a parameter is not one a command line can give (named in the message)
      */
     public static function of(string $class): self
     {
         $definition = [];
         $names = [];
         $questions = [];
-        foreach (new \ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
+        foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
             $where = "$class::\${$parameter->getName()}";
             $type = $parameter->getType();
-            if (!$type instanceof \ReflectionNamedType) {
-                throw new \LogicException("$where: an argument or option has one type (or a nullable one)");
+            if (!$type instanceof ReflectionNamedType) {
+                throw new LogicException("$where: an argument or option has one type (or a nullable one)");
             }
             $argument = ($parameter->getAttributes(Argument::class)[0] ?? null)?->newInstance();
             $option = ($parameter->getAttributes(Option::class)[0] ?? null)?->newInstance();
@@ -92,7 +99,7 @@ final readonly class InputClass
                 default => null,
             };
             if ($made === null) {
-                throw new \LogicException(
+                throw new LogicException(
                     "$where: a command's input is promoted constructor parameters, "
                     . "each marked #[Argument] or #[Option]",
                 );
@@ -172,11 +179,11 @@ final readonly class InputClass
     /**
      * The parameter's question, if it has one.
      *
-     * @throws \LogicException when the question cannot be asked (on an option, or a choice without choices)
+     * @throws LogicException when the question cannot be asked (on an option, or a choice without choices)
      */
     private static function question(
-        \ReflectionParameter $parameter,
-        \ReflectionNamedType $type,
+        ReflectionParameter $parameter,
+        ReflectionNamedType $type,
         InputArgument|InputOption $made,
         string $where,
     ): Ask|AskChoice|null {
@@ -187,17 +194,17 @@ final readonly class InputClass
             return null;
         }
         if ($made instanceof InputOption || ($ask !== null && $choice !== null)) {
-            throw new \LogicException(
+            throw new LogicException(
                 "$where: an #[Argument] may have one question, #[Ask] or #[AskChoice]; an option is not asked for",
             );
         }
         if ($ask !== null && $type->getName() === 'array' && $ask->default !== null) {
-            throw new \LogicException(
+            throw new LogicException(
                 "$where: an array argument's question has no default (an empty answer ends the list)",
             );
         }
-        if ($choice !== null && $choice->choices === [] && !is_subclass_of($type->getName(), \BackedEnum::class)) {
-            throw new \LogicException("$where: #[AskChoice] needs its choices, or a backed enum as the type");
+        if ($choice !== null && $choice->choices === [] && !is_subclass_of($type->getName(), BackedEnum::class)) {
+            throw new LogicException("$where: #[AskChoice] needs its choices, or a backed enum as the type");
         }
 
         return $question;
@@ -229,18 +236,18 @@ final readonly class InputClass
      */
     private static function chosen(AskChoice $choice, string $type): ChoiceQuestion
     {
-        $choices = $choice->choices instanceof \Closure ? ($choice->choices)() : $choice->choices;
+        $choices = $choice->choices instanceof Closure ? ($choice->choices)() : $choice->choices;
         $enum = ltrim($type, '?');
-        if ($choices === [] && is_subclass_of($enum, \BackedEnum::class)) {
+        if ($choices === [] && is_subclass_of($enum, BackedEnum::class)) {
             $choices = array_column(
-                array_map(static fn (\BackedEnum $case): array => [$case->value, $case->name], $enum::cases()),
+                array_map(static fn (BackedEnum $case): array => [$case->value, $case->name], $enum::cases()),
                 1,
                 0,
             );
         }
         $choices = array_filter(
             is_array($choices) ? $choices : [],
-            static fn (mixed $one): bool => is_scalar($one) || $one instanceof \Stringable,
+            static fn (mixed $one): bool => is_scalar($one) || $one instanceof Stringable,
         );
         $question = new ChoiceQuestion($choice->question, $choices, $choice->default);
         $question->setMultiselect($type === 'array');
@@ -257,9 +264,9 @@ final readonly class InputClass
     /**
      * Checks an answer as `read()` will: what its type cannot take is asked again, the problem said.
      *
-     * @return \Closure(mixed): mixed
+     * @return Closure(mixed): mixed
      */
-    private static function readAs(string $type): \Closure
+    private static function readAs(string $type): Closure
     {
         return static function (mixed $answer) use ($type): mixed {
             try {
@@ -272,15 +279,15 @@ final readonly class InputClass
         };
     }
 
-    /** @throws \LogicException when the parameter cannot be an argument */
+    /** @throws LogicException when the parameter cannot be an argument */
     private static function argument(
         Argument $argument,
-        \ReflectionParameter $parameter,
+        ReflectionParameter $parameter,
         string $type,
         string $where,
     ): InputArgument {
         if ($type === 'bool') {
-            throw new \LogicException("$where: a flag is an #[Option], not an #[Argument]");
+            throw new LogicException("$where: a flag is an #[Option], not an #[Argument]");
         }
         $optional = $parameter->isDefaultValueAvailable();
         $mode = ($optional ? InputArgument::OPTIONAL : InputArgument::REQUIRED)
@@ -295,16 +302,16 @@ final readonly class InputClass
         );
     }
 
-    /** @throws \LogicException when the parameter cannot be an option */
+    /** @throws LogicException when the parameter cannot be an option */
     private static function option(
         Option $option,
-        \ReflectionParameter $parameter,
+        ReflectionParameter $parameter,
         string $type,
         string $where,
     ): InputOption {
         $default = $parameter->isDefaultValueAvailable() ? $parameter->getDefaultValue() : null;
         if (!$parameter->isDefaultValueAvailable() || ($type === 'bool' && $default !== false)) {
-            throw new \LogicException("$where: an option has a default (a flag's is false)");
+            throw new LogicException("$where: an option has a default (a flag's is false)");
         }
         $mode = match ($type) {
             'bool' => InputOption::VALUE_NONE,
@@ -328,16 +335,16 @@ final readonly class InputClass
     /**
      * What completion suggests: the attribute's values, or a backed enum's.
      *
-     * @param array<mixed>|\Closure $given
-     * @return array<mixed>|\Closure
+     * @param array<mixed>|Closure $given
+     * @return array<mixed>|Closure
      */
-    private static function suggested(array|\Closure $given, string $type): array|\Closure
+    private static function suggested(array|Closure $given, string $type): array|Closure
     {
-        if ($given !== [] || !is_subclass_of($type, \BackedEnum::class)) {
+        if ($given !== [] || !is_subclass_of($type, BackedEnum::class)) {
             return $given;
         }
 
-        return array_map(static fn (\BackedEnum $case): int|string => $case->value, $type::cases());
+        return array_map(static fn (BackedEnum $case): int|string => $case->value, $type::cases());
     }
 
     private static function kebab(string $name): string

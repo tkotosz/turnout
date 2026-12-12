@@ -10,6 +10,7 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
+use RuntimeException;
 use Turnout\Environment;
 use Turnout\Http\Respond;
 use Turnout\Kernel;
@@ -91,7 +92,7 @@ final class EnvironmentTest extends TestCase
         $broken = new Respond(new class implements ResponseFactoryInterface {
             public function createResponse(int $code = 200, string $reasonPhrase = ''): ResponseInterface
             {
-                throw new \RuntimeException('no responses today');
+                throw new RuntimeException('no responses today');
             }
         });
         $kernel = Kernel::boot(

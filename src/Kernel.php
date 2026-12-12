@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout;
 
+use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -19,10 +20,10 @@ use Turnout\Console\PipelineCommand;
 use Turnout\Http\Cors;
 use Turnout\Http\Handler;
 use Turnout\Http\Server;
+use Turnout\Log\LogFailures;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Log\LogFailures;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -58,16 +59,16 @@ final class Kernel implements RequestHandlerInterface
     {
         $file = rtrim($root, '/') . '/config/services.php';
         if (!is_file($file)) {
-            throw new \LogicException("No project in $root: there is no config/services.php");
+            throw new LogicException("No project in $root: there is no config/services.php");
         }
         $defined = (static fn (string $file): mixed => require $file)($file);
         if (!is_array($defined)) {
-            throw new \LogicException("$file returns its definitions, an array: [Application::class => Api::class, …]");
+            throw new LogicException("$file returns its definitions, an array: [Application::class => Api::class, …]");
         }
         $definitions = [];
         foreach ($defined as $id => $definition) {
             if (!is_string($id) || (!is_string($definition) && !is_object($definition))) {
-                throw new \LogicException(sprintf(
+                throw new LogicException(sprintf(
                     '%s: the definition of %s is %s; a definition is a class name, a closure or an object',
                     $file,
                     var_export($id, true),
@@ -120,7 +121,7 @@ final class Kernel implements RequestHandlerInterface
     public function app(): Pipeline
     {
         if (!$this->container->has(Application::class)) {
-            throw new \LogicException(
+            throw new LogicException(
                 'No application: config/services.php names its class, Application::class => Api::class',
             );
         }
@@ -134,7 +135,7 @@ final class Kernel implements RequestHandlerInterface
      * resolved by the container then. Listing them reads only their `#[Command]`.
      *
      * @return list<SymfonyCommand>
-     * @throws \LogicException when a class listed has no `#[Command]`
+     * @throws LogicException when a class listed has no `#[Command]`
      */
     public function commands(): array
     {
@@ -161,7 +162,7 @@ final class Kernel implements RequestHandlerInterface
      * name one) and each console command's. What `turnout export` prints and `turnout view` shows.
      *
      * @return array<string, Pipeline<mixed, mixed, DomainError>>
-     * @throws \LogicException when two have the same name
+     * @throws LogicException when two have the same name
      */
     public function pipelines(): array
     {
@@ -174,7 +175,7 @@ final class Kernel implements RequestHandlerInterface
             $pipeline = $this->commandPipeline($class);
             $name = $pipeline->describe()->name;
             if (isset($pipelines[$name])) {
-                throw new \LogicException(
+                throw new LogicException(
                     "Two pipelines are named $name: the viewer and the runs kept tell them apart by name",
                 );
             }
@@ -228,7 +229,7 @@ final class Kernel implements RequestHandlerInterface
         $made = $this->container->get($class);
         $pipeline = is_callable($made) ? $made() : null;
         if (!$pipeline instanceof Pipeline) {
-            throw new \LogicException(
+            throw new LogicException(
                 "$class is a console command: its __invoke() makes the command's pipeline, "
                 . "Pipeline<TInput, Outcome, never>",
             );
@@ -247,7 +248,7 @@ final class Kernel implements RequestHandlerInterface
     {
         $input = ltrim($pipeline->describe()->inputType, '\\');
         if (!class_exists($input)) {
-            throw new \LogicException(
+            throw new LogicException(
                 "$class: a command's pipeline takes a class (its arguments and options), not $input; NoInput for none",
             );
         }

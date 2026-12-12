@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Routing;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Turnout\Http\Routing\Pattern;
@@ -68,7 +69,7 @@ final class PatternTest extends TestCase
     #[DataProvider('wrong')]
     public function testAPatternThatIsNotOneIsRefusedSayingWhy(string $pattern, string $why): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage($why);
 
         Pattern::of($pattern);

@@ -7,6 +7,7 @@ namespace Turnout\Tests\Http\Input;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UploadedFileInterface;
 use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Input\Fields;
 use Turnout\Http\Input\InvalidInput;
@@ -257,7 +258,7 @@ final class MapRequestTest extends TestCase
         $form = $factory->createServerRequest('POST', '/avatar')
             ->withHeader('Content-Type', 'multipart/form-data; boundary=x')
             ->withParsedBody(['name' => 'ada']);
-        $failed = static fn (int $error): \Psr\Http\Message\UploadedFileInterface => $factory->createUploadedFile(
+        $failed = static fn (int $error): UploadedFileInterface => $factory->createUploadedFile(
             $factory->createStream(''),
             0,
             $error,

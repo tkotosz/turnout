@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Auth;
 
+use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Turnout\Http\Auth\Session;
@@ -43,7 +44,7 @@ final class SessionCookieTest extends TestCase
 
     public function testANameACookieCannotHaveIsRefused(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         SessionCookie::named('my session');
     }

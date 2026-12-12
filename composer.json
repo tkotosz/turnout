@@ -41,6 +41,7 @@
         "opis/json-schema": "^2.6",
         "phpstan/phpstan": "^2.4",
         "phpunit/phpunit": "^13.5",
+        "slevomat/coding-standard": "^8.32",
         "squizlabs/php_codesniffer": "^4.0",
         "tkotosz/turnout-phpstan": "dev-main",
         "tkotosz/turnout-schemas": "dev-main"
@@ -71,7 +72,8 @@
     "config": {
         "sort-packages": true,
         "allow-plugins": {
-            "php-http/discovery": false
+            "php-http/discovery": false,
+            "dealerdirect/phpcodesniffer-composer-installer": false
         }
     },
     "bin": [

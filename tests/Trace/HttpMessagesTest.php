@@ -7,6 +7,9 @@ namespace Turnout\Tests\Trace;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Stream;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use stdClass;
+use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
 use Turnout\Trace\HttpMessages;
 
@@ -53,7 +56,7 @@ final class HttpMessagesTest extends TestCase
             ['status' => 201, 'headers' => ['Location' => '/users/ada'], 'body' => 'created'],
             new HttpMessages()->describe($response),
         );
-        self::assertNull(new HttpMessages()->describe(new \stdClass()), 'not a message: not one it knows');
+        self::assertNull(new HttpMessages()->describe(new stdClass()), 'not a message: not one it knows');
     }
 
     public function testABodyReadOnceOnlyIsNotRead(): void
@@ -78,8 +81,8 @@ final class HttpMessagesTest extends TestCase
             ->withHeader('Cookie', 'session=abc')
             ->withCookieParams(['session' => 'abc'])
             ->withParsedBody(['email' => 'ada@example.com', 'password' => 'p4ss']);
-        $pipeline = \Turnout\Pipeline\Pipeline::for(\Psr\Http\Message\ServerRequestInterface::class, 'Login')
-            ->pipe(static fn (\Psr\Http\Message\ServerRequestInterface $r): string => 'ok');
+        $pipeline = Pipeline::for(ServerRequestInterface::class, 'Login')
+            ->pipe(static fn (ServerRequestInterface $r): string => 'ok');
         $recorder = new Recorder($pipeline, true, [new HttpMessages()]);
         $trace = $recorder->trace($request, $pipeline->run($request, $recorder));
 

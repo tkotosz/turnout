@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Console\Tools;
 
+use Closure;
+use RuntimeException;
 use Turnout\Kernel;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
@@ -17,14 +19,14 @@ final readonly class ProjectPipelines
 {
     /**
      * @return array<string, Pipeline<mixed, mixed, DomainError>>
-     * @throws \RuntimeException when the file returns something else
+     * @throws RuntimeException when the file returns something else
      */
     public static function fromFile(string $file): array
     {
         $listed = (static fn (string $file): mixed => require $file)($file);
-        $listed = $listed instanceof \Closure ? $listed() : $listed;
+        $listed = $listed instanceof Closure ? $listed() : $listed;
         if (!is_array($listed)) {
-            throw new \RuntimeException("$file returns the pipelines, an array: ['name' => \$pipeline, …]");
+            throw new RuntimeException("$file returns the pipelines, an array: ['name' => \$pipeline, …]");
         }
         $pipelines = [];
         foreach ($listed as $name => $pipeline) {

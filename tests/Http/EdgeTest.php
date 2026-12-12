@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http;
 
+use InvalidArgumentException;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use RuntimeException;
+use Throwable;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Http\Handler;
 use Turnout\Http\Middleware;
 use Turnout\Http\Respond;
 use Turnout\Http\ServerError;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\NotAccepted;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 
@@ -59,7 +63,7 @@ final class EdgeTest extends TestCase
             {
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
             }
         };
@@ -82,7 +86,7 @@ final class EdgeTest extends TestCase
         // @phpstan-ignore argument.type (an error left unanswered, on purpose: PHPStan refuses it, the handler too)
         $handler = new Handler($app);
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             'The application Unanswered ended with Turnout\Tests\Http\NoSuchPage, not a response',
         );
@@ -127,7 +131,7 @@ final class EdgeTest extends TestCase
         $factory = new Psr17Factory();
         $respond = new Respond($factory, $factory);
         $app = Pipeline::for(ServerRequestInterface::class, 'Fragile')
-            ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => throw new \RuntimeException(
+            ->pipe(static fn (ServerRequestInterface $r): ResponseInterface => throw new RuntimeException(
                 'the database is down',
             ))
             ->pipeError(new ServerError($respond->text(500, 'something broke')));
@@ -194,7 +198,7 @@ final class EdgeTest extends TestCase
     {
         $factory = new Psr17Factory();
 
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('status');
 
         new Respond($factory, $factory)->problem(404, 'Not Found', extensions: ['status' => 200]);

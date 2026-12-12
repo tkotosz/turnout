@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Testing;
 
 use Http\Discovery\Psr17Factory;
+use JsonException;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Routing\Matched;
 
@@ -41,7 +42,7 @@ final class Requests
             ->withParsedBody($fields);
     }
 
-    /** @throws \JsonException when the data has no JSON form */
+    /** @throws JsonException when the data has no JSON form */
     public static function json(string $path, mixed $data, string $method = 'POST'): ServerRequestInterface
     {
         return self::to($method, $path)

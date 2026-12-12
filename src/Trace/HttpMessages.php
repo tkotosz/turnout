@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Trace;
 
+use JsonException;
 use Psr\Http\Message\MessageInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -83,7 +84,7 @@ final readonly class HttpMessages implements Describer
         if (str_contains(strtolower($message->getHeaderLine('Content-Type')), 'json')) {
             try {
                 return json_decode($text, true, 64, JSON_THROW_ON_ERROR);
-            } catch (\JsonException) {
+            } catch (JsonException) {
                 // not JSON after all: kept as text
             }
         }

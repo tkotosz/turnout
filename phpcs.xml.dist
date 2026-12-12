@@ -14,7 +14,32 @@
     <arg name="colors"/>
     <arg value="sp"/>
 
+    <!-- Slevomat's sniffs, found where Composer installed them (no plugin installs them) -->
+    <config name="installed_paths" value="vendor/slevomat/coding-standard"/>
+
     <rule ref="PSR12"/>
+
+    <!-- A class is imported with `use`, root-namespace ones too (`use RuntimeException;`, not
+         `\RuntimeException`), in PHPDoc as well; phpcbf adds the use lines. PHP's functions and
+         constants are left as written. -->
+    <rule ref="SlevomatCodingStandard.Namespaces.ReferenceUsedNamesOnly">
+        <properties>
+            <property name="searchAnnotations" value="true"/>
+            <property name="allowFullyQualifiedGlobalFunctions" value="true"/>
+            <property name="allowFullyQualifiedGlobalConstants" value="true"/>
+            <property name="allowFallbackGlobalFunctions" value="true"/>
+            <property name="allowFallbackGlobalConstants" value="true"/>
+        </properties>
+    </rule>
+
+    <!-- the use lines in PSR-12's groups (classes, functions, constants), each sorted, so the ones
+         phpcbf adds above land where they belong -->
+    <rule ref="SlevomatCodingStandard.Namespaces.AlphabeticallySortedUses">
+        <properties>
+            <property name="psr12Compatible" value="true"/>
+            <property name="caseSensitive" value="false"/>
+        </properties>
+    </rule>
 
     <!-- PHP's stream wrapper protocol names these methods (stream_open, stream_read, ...): not camel caps -->
     <rule ref="PSR1.Methods.CamelCapsMethodName.NotCamelCaps">

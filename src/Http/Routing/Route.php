@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Routing;
 
+use InvalidArgumentException;
 use Psr\Http\Message\ServerRequestInterface;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Description\TypedOutput;
 use Turnout\Pipeline\NotAccepted;
-use Tkotosz\NoThrow\NoThrow;
 
 /**
  * A route: the first step of a pipeline answering one method and path. It takes the request when
@@ -34,7 +35,7 @@ final readonly class Route implements TypedOutput
 
     /**
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a pattern that is not one
+     * @throws InvalidArgumentException a pattern that is not one
      */
     public static function get(string $pattern): self
     {
@@ -43,7 +44,7 @@ final readonly class Route implements TypedOutput
 
     /**
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a pattern that is not one
+     * @throws InvalidArgumentException a pattern that is not one
      */
     public static function post(string $pattern): self
     {
@@ -52,7 +53,7 @@ final readonly class Route implements TypedOutput
 
     /**
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a pattern that is not one
+     * @throws InvalidArgumentException a pattern that is not one
      */
     public static function put(string $pattern): self
     {
@@ -61,7 +62,7 @@ final readonly class Route implements TypedOutput
 
     /**
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a pattern that is not one
+     * @throws InvalidArgumentException a pattern that is not one
      */
     public static function patch(string $pattern): self
     {
@@ -70,7 +71,7 @@ final readonly class Route implements TypedOutput
 
     /**
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a pattern that is not one
+     * @throws InvalidArgumentException a pattern that is not one
      */
     public static function delete(string $pattern): self
     {
@@ -81,12 +82,12 @@ final readonly class Route implements TypedOutput
      * A route of any method (`OPTIONS`, or one of an application's own).
      *
      * @return self<array<string, string|int>> PHPStan: the parameters the pattern names, typed
-     * @throws \InvalidArgumentException a method or a pattern that is not one
+     * @throws InvalidArgumentException a method or a pattern that is not one
      */
     public static function of(string $method, string $pattern): self
     {
         if (preg_match('/^[A-Za-z0-9!#$%&\'*+.^_`|~-]+$/D', $method) !== 1) {
-            throw new \InvalidArgumentException("A method is a token (GET, POST, …): \"$method\"");
+            throw new InvalidArgumentException("A method is a token (GET, POST, …): \"$method\"");
         }
 
         return new self(strtoupper($method), Pattern::of($pattern));

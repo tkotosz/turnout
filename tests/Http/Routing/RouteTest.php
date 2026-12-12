@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Routing;
 
+use InvalidArgumentException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Http\Handler;
-use Turnout\Http\Respond;
 use Turnout\Http\NoSuchRoute;
+use Turnout\Http\Respond;
 use Turnout\Http\Routing\Matched;
 use Turnout\Http\Routing\OtherMethod;
 use Turnout\Http\Routing\Route;
@@ -18,7 +20,6 @@ use Turnout\Http\ServerError;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\NoneAccepted;
 use Turnout\Pipeline\NotAccepted;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 
 /** A route takes the requests of its method and path, with their parameters typed; it hands on the others. */
@@ -133,7 +134,7 @@ final class RouteTest extends TestCase
 
     public function testAMethodThatIsNotOneIsRefused(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
 
         Route::of('NOT ONE', '/');
     }

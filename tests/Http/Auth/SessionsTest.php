@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Auth;
 
+use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Turnout\Http\Auth\FileSessions;
@@ -32,7 +33,7 @@ final class SessionsTest extends TestCase
         self::$folder = '';
     }
 
-    /** @return iterable<string, array{\Closure(): Sessions}> */
+    /** @return iterable<string, array{Closure(): Sessions}> */
     public static function kinds(): iterable
     {
         $clock = static fn (): int => self::$now;
@@ -44,9 +45,9 @@ final class SessionsTest extends TestCase
         }];
     }
 
-    /** @param \Closure(): Sessions $make */
+    /** @param Closure(): Sessions $make */
     #[DataProvider('kinds')]
-    public function testASessionStartsIsFoundAndEnds(\Closure $make): void
+    public function testASessionStartsIsFoundAndEnds(Closure $make): void
     {
         $sessions = $make();
 
@@ -62,9 +63,9 @@ final class SessionsTest extends TestCase
         self::assertNull($sessions->find('no-such-id'));
     }
 
-    /** @param \Closure(): Sessions $make */
+    /** @param Closure(): Sessions $make */
     #[DataProvider('kinds')]
-    public function testASessionEndsWhenItsLifetimeIsOver(\Closure $make): void
+    public function testASessionEndsWhenItsLifetimeIsOver(Closure $make): void
     {
         $sessions = $make();
         $session = $sessions->start('user-7');

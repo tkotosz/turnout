@@ -13,6 +13,7 @@ declare(strict_types=1);
 use Turnout\Console\Tools\ProjectPipelines;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Trace\EditorLink;
 use Turnout\Trace\Traces;
 
 require (string) getenv('TURNOUT_VIEW_AUTOLOAD');
@@ -27,7 +28,7 @@ if (str_starts_with($path, '/api/')) {
             // the documents give files relative to the project: the address makes them whole
             $base = $root !== '' ? $root : (string) getcwd();
             echo json_encode(
-                ['link' => Turnout\Trace\EditorLink::template((string) getenv('TURNOUT_VIEW_EDITOR'), $base)],
+                ['link' => EditorLink::template((string) getenv('TURNOUT_VIEW_EDITOR'), $base)],
                 JSON_UNESCAPED_SLASHES,
             );
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Fixtures\Project;
 
+use RuntimeException;
 use Turnout\Console\Outcome;
 
 /** The greeting, as many times as asked, in the words the salutation has. */
@@ -19,7 +20,7 @@ final readonly class Greetings
             return new TooFew($input->times);
         }
         if ($input->name === 'nobody') {
-            throw new \RuntimeException('nobody is there');
+            throw new RuntimeException('nobody is there');
         }
         $line = "{$this->salutation->word}, {$input->name}!";
 

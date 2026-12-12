@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Turnout\Http;
 
 use Http\Discovery\Psr17Factory;
+use InvalidArgumentException;
+use JsonException;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 
 /**
  * Responses for the steps and handlers that answer: `$respond->text(404, 'no such page')`,
@@ -39,7 +42,7 @@ final readonly class Respond
         return $this->with($status, 'text/html; charset=utf-8', $html);
     }
 
-    /** @throws \JsonException when the data has no JSON form */
+    /** @throws JsonException when the data has no JSON form */
     public function json(int $status, mixed $data): ResponseInterface
     {
         return $this->with(
@@ -56,8 +59,8 @@ final readonly class Respond
      * happened to (a URI), and members of the application's own (`['errors' => […]]`).
      *
      * @param array<string, mixed> $extensions members of the application's own, after the standard ones
-     * @throws \InvalidArgumentException an extension member named like a standard one
-     * @throws \JsonException when an extension member has no JSON form
+     * @throws InvalidArgumentException an extension member named like a standard one
+     * @throws JsonException when an extension member has no JSON form
      */
     public function problem(
         int $status,
@@ -73,7 +76,7 @@ final readonly class Respond
         );
         $clashing = array_intersect(array_keys($extensions), ['type', 'title', 'status', 'detail', 'instance']);
         if ($clashing !== []) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'A problem\'s own members are given as its arguments, not as extensions: ' . implode(', ', $clashing),
             );
         }
@@ -116,12 +119,12 @@ final readonly class Respond
      * A file, read as it is sent (never whole into memory): shown in the browser, or, with a
      * name, downloaded under it.
      *
-     * @throws \RuntimeException when the file cannot be read
+     * @throws RuntimeException when the file cannot be read
      */
     public function file(string $path, string $type, ?string $filename = null): ResponseInterface
     {
         if (!is_file($path) || !is_readable($path)) {
-            throw new \RuntimeException("No file to send at $path");
+            throw new RuntimeException("No file to send at $path");
         }
         $response = $this->responses->createResponse(200)
             ->withHeader('Content-Type', $type)

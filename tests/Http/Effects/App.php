@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http\Effects;
 
+use Generator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Turnout\Http\Respond;
@@ -26,8 +27,8 @@ final readonly class App
     {
         $respond = $this->respond;
         $delete = Pipeline::for(ServerRequestInterface::class, 'Delete')->pipe(
-            /** @return \Generator<int, ConfirmDeletion|Progress, mixed, ResponseInterface|NotConfirmed> */
-            #[Effects] static function (ServerRequestInterface $r) use ($respond): \Generator {
+            /** @return Generator<int, ConfirmDeletion|Progress, mixed, ResponseInterface|NotConfirmed> */
+            #[Effects] static function (ServerRequestInterface $r) use ($respond): Generator {
                 $names = ['ada', 'alan'];
                 $sure = yield from Ask::for(new ConfirmDeletion($names));
                 if ($sure !== true) {

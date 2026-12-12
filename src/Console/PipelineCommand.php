@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Console;
 
+use Generator;
+use LogicException;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -54,7 +56,7 @@ final class PipelineCommand extends SymfonyCommand
      *                                             gives an Outcome, and no error
      * @param InputClass<object> $input its input class
      * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
-     * @throws \LogicException when the input class has a `--steps` option of its own, or a `--yes`
+     * @throws LogicException when the input class has a `--steps` option of its own, or a `--yes`
      *                         one on a command answering questions
      */
     public function __construct(
@@ -69,7 +71,7 @@ final class PipelineCommand extends SymfonyCommand
         $this->setDescription($command->description);
         $this->setDefinition($input->definition());
         if ($this->getDefinition()->hasOption(self::STEPS)) {
-            throw new \LogicException(
+            throw new LogicException(
                 "{$command->name}: --steps is an option every command has (its steps written as they run); "
                 . "name the input's option otherwise",
             );
@@ -82,7 +84,7 @@ final class PipelineCommand extends SymfonyCommand
         );
         if ($questions !== null) {
             if ($this->getDefinition()->hasOption(self::YES)) {
-                throw new \LogicException(
+                throw new LogicException(
                     "{$command->name}: --yes is the option of a command answering questions "
                     . "(yes to every yes/no question); name the input's option otherwise",
                 );
@@ -128,11 +130,11 @@ final class PipelineCommand extends SymfonyCommand
             $this->running = null;
         }
         if (!$outcome instanceof Outcome) {
-            throw new \LogicException(sprintf(
+            throw new LogicException(sprintf(
                 '%s: the pipeline gave %s, not an Outcome: %s',
                 $name,
                 get_debug_type($outcome),
-                $outcome instanceof \Generator
+                $outcome instanceof Generator
                     ? 'its last step gave a generator that never ran; '
                         . 'if it yields effects (progress, questions), mark its __invoke() #[Effects]'
                     : 'answer every error (pipeError)',

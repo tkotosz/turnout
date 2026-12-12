@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Turnout\Http;
 
 use Psr\Http\Message\ResponseInterface;
-use Turnout\Pipeline\BrokenPipe;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\BrokenPipe;
 
 /**
  * The last handler of an application: something broke (an exception became a BrokenPipe), and the

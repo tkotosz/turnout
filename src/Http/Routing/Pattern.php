@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Routing;
 
+use InvalidArgumentException;
 use Tkotosz\NoThrow\NoThrow;
 
 /**
@@ -25,11 +26,11 @@ final readonly class Pattern
     {
     }
 
-    /** @throws \InvalidArgumentException a pattern that is not one, saying why */
+    /** @throws InvalidArgumentException a pattern that is not one, saying why */
     public static function of(string $pattern): self
     {
         if (!str_starts_with($pattern, '/')) {
-            throw new \InvalidArgumentException("A route's pattern starts with /: \"$pattern\"");
+            throw new InvalidArgumentException("A route's pattern starts with /: \"$pattern\"");
         }
         $segments = [];
         $names = [];
@@ -39,22 +40,22 @@ final readonly class Pattern
                 continue;
             }
             if (preg_match('/^\{([^:{}]*)(?::([^{}]*))?\}$/D', $segment, $parameter) !== 1) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "A parameter is a whole segment, {name} or {name:type}: \"$segment\" in \"$pattern\"",
                 );
             }
             $name = $parameter[1];
             $type = $parameter[2] ?? 'string';
             if (preg_match(self::NAME, $name) !== 1) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "A parameter's name is letters, digits and _, not starting with a digit: \"$name\" in \"$pattern\"",
                 );
             }
             if (isset($names[$name])) {
-                throw new \InvalidArgumentException("The parameter $name is named twice in \"$pattern\"");
+                throw new InvalidArgumentException("The parameter $name is named twice in \"$pattern\"");
             }
             if (!in_array($type, self::TYPES, true)) {
-                throw new \InvalidArgumentException(
+                throw new InvalidArgumentException(
                     "A parameter is a string or an int, not \"$type\": {{$name}:$type} in \"$pattern\"",
                 );
             }

@@ -10,6 +10,8 @@ use CuyZ\Valinor\Mapper\MappingError;
 use CuyZ\Valinor\MapperBuilder;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
+use ReflectionClass;
+use ReflectionNamedType;
 use Turnout\Http\Auth\Authenticated;
 use Turnout\Http\Routing\Matched;
 use Turnout\Mapping\Problems;
@@ -65,12 +67,12 @@ final readonly class MapRequest implements TypedOutput
      */
     private static function shapeFor(string $class): BodyShape
     {
-        foreach (new \ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
+        foreach (new ReflectionClass($class)->getConstructor()?->getParameters() ?? [] as $parameter) {
             $type = $parameter->getType();
             foreach ($parameter->getAttributes(FromBody::class) as $attribute) {
                 if (
                     $attribute->newInstance()->asRoot
-                    && $type instanceof \ReflectionNamedType
+                    && $type instanceof ReflectionNamedType
                     && $type->getName() === 'array'
                 ) {
                     return BodyShape::ObjectOrList;

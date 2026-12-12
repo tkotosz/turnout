@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Auth;
 
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tkotosz\NoThrow\NoThrow;
@@ -29,12 +30,12 @@ final readonly class SessionCookie
     /**
      * @param non-empty-string $name
      * @param bool $secure false only for plain HTTP on another host than localhost
-     * @throws \InvalidArgumentException a name a cookie cannot have
+     * @throws InvalidArgumentException a name a cookie cannot have
      */
     public static function named(string $name, bool $secure = true): self
     {
         if (preg_match('/^[A-Za-z0-9!#$%&\'*+\-.^_`|~]+$/', $name) !== 1) {
-            throw new \InvalidArgumentException("A cookie cannot be named \"$name\"");
+            throw new InvalidArgumentException("A cookie cannot be named \"$name\"");
         }
 
         return new self($name, $secure);

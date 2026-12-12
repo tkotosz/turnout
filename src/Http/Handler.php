@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Turnout\Http;
 
+use Generator;
+use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -62,12 +64,12 @@ final readonly class Handler implements RequestHandlerInterface
             : $this->traced($this->traces, $request);
         // @phpstan-ignore instanceof.alwaysTrue (the type says a response; checked for code PHPStan did not see)
         if (!$response instanceof ResponseInterface) {
-            throw new \LogicException(sprintf(
+            throw new LogicException(sprintf(
                 'The application %s ended with %s, not a response: %s',
                 $this->app->describe()->name,
                 get_debug_type($response),
                 // @phpstan-ignore instanceof.alwaysFalse (as above: for code PHPStan did not see)
-                $response instanceof \Generator
+                $response instanceof Generator
                     ? 'its last step gave a generator that never ran; '
                         . 'if it yields effects (questions), mark its __invoke() #[Effects]'
                     : 'an error no handler answers',

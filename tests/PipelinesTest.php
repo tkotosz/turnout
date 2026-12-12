@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Turnout\Tests;
 
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Tkotosz\Container\Container;
-use Turnout\Pipelines;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Tests\Fixtures\Project\SayHello;
+use Turnout\Pipelines;
 use Turnout\Tests\Fixtures\Project\Salutation;
+use Turnout\Tests\Fixtures\Project\SayHello;
 
 /** A pipeline's classes made by the container, as the kernel does it: `Pipelines`, asked for like any service. */
 final class PipelinesTest extends TestCase
@@ -69,7 +70,7 @@ final class PipelinesTest extends TestCase
 
     public function testAClassMakingNoPipelineIsAnError(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessageIsOrContains(Salutation::class . ' makes no pipeline');
         // PHPStan reports it too, with tkotosz/turnout-phpstan; this is what happens when it runs anyway
         new Container()->get(Pipelines::class)->resolve(Salutation::class); // @phpstan-ignore turnout.className
@@ -89,7 +90,7 @@ final class PipelinesTest extends TestCase
             }
         };
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessageIsOrContains('The container gives no object for ' . SayHello::class);
         new Pipelines($container)->resolve(Pipeline::for(ServerRequestInterface::class)->pipe(SayHello::class));
     }

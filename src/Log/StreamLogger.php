@@ -6,6 +6,8 @@ namespace Turnout\Log;
 
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
+use Stringable;
+use Throwable;
 
 /**
  * A PSR-3 logger as small as can be: one line per message, to a stream (the error output by
@@ -37,7 +39,7 @@ final class StreamLogger extends AbstractLogger
     }
 
     /** @param array<array-key, mixed> $context */
-    public function log($level, string|\Stringable $message, array $context = []): void
+    public function log($level, string|Stringable $message, array $context = []): void
     {
         $level = is_string($level) ? strtolower($level) : LogLevel::INFO;
         if ((self::LEVELS[$level] ?? 1) < (self::LEVELS[$this->level] ?? 0)) {
@@ -46,10 +48,10 @@ final class StreamLogger extends AbstractLogger
         $text = preg_replace_callback('/\{([A-Za-z0-9_.]+)\}/', static function (array $match) use ($context): string {
             $value = $context[$match[1]] ?? null;
 
-            return is_scalar($value) || $value instanceof \Stringable ? (string) $value : $match[0];
+            return is_scalar($value) || $value instanceof Stringable ? (string) $value : $match[0];
         }, (string) $message) ?? (string) $message;
         $exception = $context['exception'] ?? null;
-        if ($exception instanceof \Throwable) {
+        if ($exception instanceof Throwable) {
             $text .= sprintf(
                 ' [%s: %s at %s:%d]',
                 $exception::class,

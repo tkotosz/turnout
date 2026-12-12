@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Turnout\Http\Routing;
 
 use Psr\Http\Message\ServerRequestInterface;
-use Turnout\Pipeline\Description\StepDescription;
+use Throwable;
 use Tkotosz\NoThrow\NoThrow;
+use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Observer;
 
 /**
@@ -33,7 +34,7 @@ final class RouteLabel implements Observer
     }
 
     #[NoThrow]
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
     }
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Console;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Turnout\Console\Command;
@@ -151,7 +153,7 @@ final class ConsoleTest extends TestCase
     {
         $kernel = Kernel::boot(
             self::PROJECT,
-            [Salutation::class => static fn (): Salutation => throw new \RuntimeException('not now')],
+            [Salutation::class => static fn (): Salutation => throw new RuntimeException('not now')],
         );
         $application = new Application();
         $application->addCommands($kernel->commands());
@@ -166,7 +168,7 @@ final class ConsoleTest extends TestCase
 
     public function testAClassListedWithoutTheAttributeIsRefused(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             "Greetings is listed as a console command, but has no #[Command('name', 'description')]",
         );
@@ -176,7 +178,7 @@ final class ConsoleTest extends TestCase
 
     public function testACommandTakingANameTakenIsRefused(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage('The console command list: the name is taken');
 
         Console::application(self::MISTAKES, self::autoload());
@@ -245,7 +247,7 @@ final class ConsoleTest extends TestCase
 
     public function testAnInputWithItsOwnStepsOptionIsRefused(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage('own: --steps is an option every command has');
 
         new PipelineCommand(new Command('own', ''), Pipeline::for(OwnSteps::class), InputClass::of(OwnSteps::class));

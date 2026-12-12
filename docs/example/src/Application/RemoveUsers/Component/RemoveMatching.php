@@ -10,6 +10,7 @@ use Example\Application\RemoveUsers\Data\Removed;
 use Example\Application\RemoveUsers\Error\NotConfirmed;
 use Example\Domain\User;
 use Example\Domain\Users;
+use Generator;
 use Turnout\Pipeline\Ask;
 use Turnout\Pipeline\Effects;
 use Turnout\Pipeline\Progress;
@@ -24,9 +25,9 @@ final readonly class RemoveMatching
     {
     }
 
-    /** @return \Generator<int, ConfirmRemoval|Progress, mixed, Removed|NotConfirmed> */
+    /** @return Generator<int, ConfirmRemoval|Progress, mixed, Removed|NotConfirmed> */
     #[Effects]
-    public function __invoke(Prefix $prefix): \Generator
+    public function __invoke(Prefix $prefix): Generator
     {
         $matching = array_filter(
             $this->users->all(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Testing;
 
+use LogicException;
 use Tkotosz\Types\Type;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
@@ -52,12 +53,12 @@ final class StandIn
     /**
      * The command it was run on.
      *
-     * @throws \LogicException when it never ran: the way in didn't reach the use case
+     * @throws LogicException when it never ran: the way in didn't reach the use case
      */
     public function received(): mixed
     {
         if (!$this->ran) {
-            throw new \LogicException('The stand-in never ran: the way in didn\'t reach the use case');
+            throw new LogicException('The stand-in never ran: the way in didn\'t reach the use case');
         }
 
         return $this->received;

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Trace;
 
+use Closure;
+use Throwable;
+use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Trace\Recorder;
@@ -66,9 +68,9 @@ final readonly class Traces
      * @template TErr of DomainError
      * @param Pipeline<TIn, TOut, TErr> $pipeline
      * @param TIn $input
-     * @param string|(\Closure(): ?string)|null $label
+     * @param string|(Closure(): ?string)|null $label
      * @param Observer|null $observer told about the run too, beside the recorder
-     * @param (\Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
+     * @param (Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
      *                                               run is not kept, whatever `Keep` says (a
      *                                               request a middleware hands on)
      * @param Answers|null $answers answer the effects the steps yield (progress, questions)
@@ -78,9 +80,9 @@ final readonly class Traces
         string $name,
         Pipeline $pipeline,
         mixed $input,
-        string|\Closure|null $label = null,
+        string|Closure|null $label = null,
         ?Observer $observer = null,
-        ?\Closure $keepIf = null,
+        ?Closure $keepIf = null,
         ?Answers $answers = null,
     ): mixed {
         $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
@@ -90,11 +92,11 @@ final readonly class Traces
                 $observer === null ? $recorder : new Observers($recorder, $observer),
                 $answers,
             );
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             $this->keep(
                 $name,
                 $pipeline,
-                $recorder->thrown($input, $exception, $label instanceof \Closure ? $label() : $label),
+                $recorder->thrown($input, $exception, $label instanceof Closure ? $label() : $label),
             );
             throw $exception;
         }
@@ -102,7 +104,7 @@ final readonly class Traces
             $this->keep(
                 $name,
                 $pipeline,
-                $recorder->trace($input, $result, $label instanceof \Closure ? $label() : $label),
+                $recorder->trace($input, $result, $label instanceof Closure ? $label() : $label),
             );
         }
 

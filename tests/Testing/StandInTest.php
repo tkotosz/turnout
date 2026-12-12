@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Testing;
 
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -63,7 +64,7 @@ final class StandInTest extends TestCase
     public function testAStandInThatNeverRanHasNothingToTell(): void
     {
         $this->expectExceptionObject(
-            new \LogicException('The stand-in never ran: the way in didn\'t reach the use case'),
+            new LogicException('The stand-in never ran: the way in didn\'t reach the use case'),
         );
         StandIn::giving('stood in')->received();
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Http;
 
+use Closure;
 use Turnout\Http\Routing\Matched;
 
 /**
@@ -22,15 +23,15 @@ use Turnout\Http\Routing\Matched;
  */
 final readonly class IfChanged
 {
-    /** @param \Closure(Matched<array<string, string|int>>): ?string $version */
-    private function __construct(private \Closure $version)
+    /** @param Closure(Matched<array<string, string|int>>): ?string $version */
+    private function __construct(private Closure $version)
     {
     }
 
     /** @param callable(Matched<array<string, string|int>>): ?string $version the current version of what a request asks for */
     public static function by(callable $version): self
     {
-        return new self(\Closure::fromCallable($version));
+        return new self(Closure::fromCallable($version));
     }
 
     /**

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Console\Effects;
 
+use Generator;
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Symfony\Component\Console\Application;
-use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Tester\CommandTester;
 use Turnout\Console\Command;
 use Turnout\Console\InputClass;
 use Turnout\Console\Outcome;
@@ -19,6 +22,7 @@ use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
+use TypeError;
 
 final class EffectsTest extends TestCase
 {
@@ -112,7 +116,7 @@ final class EffectsTest extends TestCase
     {
         self::assertEquals(
             Outcome::failure('Something broke in Delete: terminal gone'),
-            new SomethingBroke()(new BrokenPipe(new \RuntimeException('terminal gone'), Delete::class)),
+            new SomethingBroke()(new BrokenPipe(new RuntimeException('terminal gone'), Delete::class)),
         );
         self::assertEquals(
             Outcome::failure(
@@ -120,7 +124,7 @@ final class EffectsTest extends TestCase
                 'It was given a generator: mark it #[Effects].',
             ),
             new SomethingBroke()(new BrokenPipe(
-                new \TypeError('Argument #1 must be of type Deleted, Generator given'),
+                new TypeError('Argument #1 must be of type Deleted, Generator given'),
                 'Next',
                 null,
                 'it was given a generator: mark it #[Effects]',
@@ -132,8 +136,8 @@ final class EffectsTest extends TestCase
     {
         // @phpstan-ignore turnout.effects (the mistake checked here: PHPStan reports it)
         $pipeline = Pipeline::for(DeleteInput::class)->pipe(
-            /** @return \Generator<int, Progress, mixed, Outcome> */
-            static function (DeleteInput $i): \Generator {
+            /** @return Generator<int, Progress, mixed, Outcome> */
+            static function (DeleteInput $i): Generator {
                 yield new Progress(1);
 
                 return Outcome::success('never');
@@ -145,7 +149,7 @@ final class EffectsTest extends TestCase
             InputClass::of(DeleteInput::class),
         );
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             'forgot: the pipeline gave Generator, not an Outcome: its last step gave a generator that never ran; '
             . 'if it yields effects (progress, questions), mark its __invoke() #[Effects]',

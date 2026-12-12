@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Tests\Trace;
 
 use Psr\Http\Message\StreamInterface;
+use RuntimeException;
 
 /** A body that can be read once only (a request's input stream). */
 final readonly class NotSeekable implements StreamInterface
@@ -50,12 +51,12 @@ final readonly class NotSeekable implements StreamInterface
 
     public function seek(int $offset, int $whence = \SEEK_SET): void
     {
-        throw new \RuntimeException('not seekable');
+        throw new RuntimeException('not seekable');
     }
 
     public function rewind(): void
     {
-        throw new \RuntimeException('not seekable');
+        throw new RuntimeException('not seekable');
     }
 
     public function isWritable(): bool
@@ -65,7 +66,7 @@ final readonly class NotSeekable implements StreamInterface
 
     public function write(string $string): int
     {
-        throw new \RuntimeException('not writable');
+        throw new RuntimeException('not writable');
     }
 
     public function isReadable(): bool

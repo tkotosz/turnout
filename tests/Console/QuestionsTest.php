@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Console;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -87,7 +88,7 @@ final class QuestionsTest extends TestCase
     #[DataProvider('mistakes')]
     public function testAQuestionThatCannotBeAskedIsRefusedNamingIt(string $class, string $message): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage($message);
 
         InputClass::of($class);

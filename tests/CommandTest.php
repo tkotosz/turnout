@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Tests;
 
+use Closure;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Turnout\Kernel;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
@@ -38,7 +40,7 @@ final class CommandTest extends TestCase
             [$exported['Check']['format'] ?? null, $exported['Check']['name'] ?? null],
         );
         $document = json_decode($output, false, flags: JSON_THROW_ON_ERROR);
-        self::assertInstanceOf(\stdClass::class, $document);
+        self::assertInstanceOf(stdClass::class, $document);
         Documents::assertValidJson(json_encode($document->Check, JSON_THROW_ON_ERROR));
     }
 
@@ -199,9 +201,9 @@ final class CommandTest extends TestCase
      *
      * @param list<string> $arguments
      * @param array<string, string> $environment
-     * @return \Closure(): void
+     * @return Closure(): void
      */
-    private static function start(array $arguments, array $environment): \Closure
+    private static function start(array $arguments, array $environment): Closure
     {
         $process = proc_open(
             [PHP_BINARY, self::bin(), ...$arguments],

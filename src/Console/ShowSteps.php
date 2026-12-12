@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Console;
 
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
@@ -52,7 +53,7 @@ final class ShowSteps implements Observer
         }
     }
 
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
         $ms = $this->done();
         $this->write(sprintf(

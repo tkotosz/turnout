@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Testing;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\UploadedFileInterface;
 use Turnout\Http\Respond;
+use Turnout\Pipeline\NotAccepted;
 use Turnout\Testing\Requests;
 use Turnout\Testing\Responses;
 
@@ -47,7 +50,7 @@ final class HelpersTest extends TestCase
         );
         $file = $upload->getUploadedFiles()['picture'] ?? null;
         self::assertSame(['name' => 'ada'], $upload->getParsedBody());
-        self::assertInstanceOf(\Psr\Http\Message\UploadedFileInterface::class, $file);
+        self::assertInstanceOf(UploadedFileInterface::class, $file);
         self::assertSame(
             ['ada.png', 'image/png', 'png!'],
             [$file->getClientFilename(), $file->getClientMediaType(), (string) $file->getStream()],
@@ -78,8 +81,8 @@ final class HelpersTest extends TestCase
         self::assertNull(Responses::cookie($respond->empty(), 'session'));
 
         $this->expectExceptionObject(
-            new \LogicException('Not a response: Turnout\Pipeline\NotAccepted (an error left unanswered?)'),
+            new LogicException('Not a response: Turnout\Pipeline\NotAccepted (an error left unanswered?)'),
         );
-        Responses::status(new \Turnout\Pipeline\NotAccepted());
+        Responses::status(new NotAccepted());
     }
 }

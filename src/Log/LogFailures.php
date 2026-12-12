@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Log;
 
 use Psr\Log\LoggerInterface;
+use Throwable;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Observer;
 
@@ -27,7 +28,7 @@ final readonly class LogFailures implements Observer
     {
     }
 
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
         $this->logger->error('Something broke in {step}: {message}', [
             'step' => $step->name ?? $step->label,

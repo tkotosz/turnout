@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Trace;
 
+use Throwable;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Observer;
@@ -38,7 +39,7 @@ final readonly class Observers implements ObservesEffects
         }
     }
 
-    public function failed(StepDescription $step, \Throwable $exception): void
+    public function failed(StepDescription $step, Throwable $exception): void
     {
         foreach ($this->observers as $observer) {
             $observer->failed($step, $exception);

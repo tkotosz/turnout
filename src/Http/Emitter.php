@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace Turnout\Http;
 
 use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
 
 /** Sends a response from a front controller: its status, its headers, its body in chunks. */
 final class Emitter
 {
-    /** @throws \RuntimeException when output has already started (headers can no longer be sent) */
+    /** @throws RuntimeException when output has already started (headers can no longer be sent) */
     public static function emit(ResponseInterface $response, int $chunk = 8192): void
     {
         if (headers_sent($file, $line)) {
-            throw new \RuntimeException("The response cannot be sent: output started at $file:$line");
+            throw new RuntimeException("The response cannot be sent: output started at $file:$line");
         }
         $status = $response->getStatusCode();
         header(

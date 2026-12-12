@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout\Http\Input;
 
+use JsonException;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -65,7 +66,7 @@ final readonly class Fields
         }
         try {
             $data = json_decode($text, true, 64, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
+        } catch (JsonException $e) {
             return new UnreadableBody('the body is not JSON: ' . $e->getMessage());
         }
         return match (true) {

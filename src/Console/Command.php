@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Console;
 
+use Attribute;
+use LogicException;
+use ReflectionClass;
+
 /**
  * A console command: the class it marks makes the command's pipeline, `__invoke()` giving a
  * `Pipeline<TInput, Outcome, never>`. Its input is a class whose constructor's parameters are the
@@ -25,7 +29,7 @@ namespace Turnout\Console;
  * Not Symfony's `#[AsCommand]`: on a class, that one means Symfony calls `__invoke()` with the
  * arguments; this class makes a pipeline instead.
  */
-#[\Attribute(\Attribute::TARGET_CLASS)]
+#[Attribute(Attribute::TARGET_CLASS)]
 final readonly class Command
 {
     /**
@@ -40,13 +44,13 @@ final readonly class Command
      * The attribute on a class.
      *
      * @param class-string $class
-     * @throws \LogicException when the class has none
+     * @throws LogicException when the class has none
      */
     public static function of(string $class): self
     {
-        $attributes = new \ReflectionClass($class)->getAttributes(self::class);
+        $attributes = new ReflectionClass($class)->getAttributes(self::class);
         if ($attributes === []) {
-            throw new \LogicException(sprintf(
+            throw new LogicException(sprintf(
                 '%s is listed as a console command, but has no #[Command(\'name\', \'description\')]',
                 $class,
             ));

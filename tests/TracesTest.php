@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Tests;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Export\PipelineExport;
-use Tkotosz\NoThrow\NoThrow;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
@@ -83,7 +85,7 @@ final class TracesTest extends TestCase
 
     public function testAnExceptionLeavingTheRunIsKeptThenThrownOn(): void
     {
-        $exception = new \LogicException('the claim was wrong');
+        $exception = new LogicException('the claim was wrong');
         $pipeline = Pipeline::for(Word::class, 'Wrong claim')
             // @phpstan-ignore noThrow.arrowFunction (a wrong claim, on purpose)
             ->pipe(#[NoThrow] static fn (Word $w): string => throw $exception)
@@ -93,7 +95,7 @@ final class TracesTest extends TestCase
         try {
             $traces->run('Wrong claim', $pipeline, new Word('x'));
             self::fail('thrown on');
-        } catch (\LogicException $thrown) {
+        } catch (LogicException $thrown) {
             self::assertSame($exception, $thrown);
         }
         self::assertSame(
@@ -198,7 +200,7 @@ final class TracesTest extends TestCase
     {
         return Pipeline::for(Word::class, 'Check')
             ->pipe(static fn (Word $w): string|Long => match (true) {
-                $w->value === '' => throw new \RuntimeException('empty'),
+                $w->value === '' => throw new RuntimeException('empty'),
                 strlen($w->value) > 10 => new Long(),
                 default => $w->value,
             })

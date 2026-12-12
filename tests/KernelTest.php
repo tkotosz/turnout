@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Turnout\Tests;
 
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Tkotosz\Container\CannotBuild;
 use Turnout\Kernel;
 use Turnout\Tests\Fixtures\Project\Salutation;
@@ -39,7 +41,7 @@ final class KernelTest extends TestCase
         // a step the container cannot build fails when the application is built, before any request
         $kernel = Kernel::boot(
             self::PROJECT,
-            [Salutation::class => static fn (): Salutation => throw new \RuntimeException('no words today')],
+            [Salutation::class => static fn (): Salutation => throw new RuntimeException('no words today')],
         );
         $this->expectException(CannotBuild::class);
         $this->expectExceptionMessage('Greet');
@@ -81,7 +83,7 @@ final class KernelTest extends TestCase
 
     public function testAFolderWithNoServicesIsNotAProject(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage('there is no config/services.php');
 
         Kernel::boot(__DIR__);
@@ -89,7 +91,7 @@ final class KernelTest extends TestCase
 
     public function testAnApplicationTheServicesDoNotNameIsAnError(): void
     {
-        $this->expectException(\LogicException::class);
+        $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             'No application: config/services.php names its class, Application::class => Api::class',
         );

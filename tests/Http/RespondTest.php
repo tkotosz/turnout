@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Http;
 
+use Generator;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Turnout\Http\Respond;
 
 /** Responses to save, files sent as they are read, bodies written as they come, responses clients may keep. */
@@ -54,14 +56,14 @@ final class RespondTest extends TestCase
         } finally {
             unlink($path);
         }
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(RuntimeException::class);
         new Respond()->file('/nowhere/at/all', 'text/plain');
     }
 
     public function testAStreamedBodyIsMadeAsItIsRead(): void
     {
         $made = [];
-        $rows = (static function () use (&$made): \Generator {
+        $rows = (static function () use (&$made): Generator {
             foreach (['name', 'ada', 'alan'] as $row) {
                 $made[] = $row;
                 yield "$row\n";

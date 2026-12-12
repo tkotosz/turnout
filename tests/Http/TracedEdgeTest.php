@@ -9,6 +9,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use RuntimeException;
+use Throwable;
 use Turnout\Http\Handler;
 use Turnout\Http\Middleware;
 use Turnout\Http\Respond;
@@ -93,7 +95,7 @@ final class TracedEdgeTest extends TestCase
                 $this->gave++;
             }
 
-            public function failed(StepDescription $step, \Throwable $exception): void
+            public function failed(StepDescription $step, Throwable $exception): void
             {
             }
         };
@@ -163,7 +165,7 @@ final class TracedEdgeTest extends TestCase
                     ->pipe(Route::get('/users/{name}/orders/{id:int}'))
                     ->pipe(
                         static fn (Matched $m): ResponseInterface => $m->params['id'] === 0
-                            ? throw new \RuntimeException('no order 0')
+                            ? throw new RuntimeException('no order 0')
                             : $respond->text(200, "order {$m->params['id']}"),
                     ),
             ))
