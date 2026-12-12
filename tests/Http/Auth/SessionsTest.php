@@ -121,6 +121,13 @@ final class SessionsTest extends TestCase
         }
     }
 
+    public function testInMemoryASessionLastsTwoWeeksToo(): void
+    {
+        $session = new InMemorySessions(now: static fn (): int => self::$now)->start('a');
+
+        self::assertSame(self::$now + 14 * 24 * 3600, $session->expires);
+    }
+
     public function testAFolderMadeForSessionsIsTheUsersOnlyAndASessionLastsTwoWeeks(): void
     {
         self::$folder = sys_get_temp_dir() . '/turnout-sessions-' . getmypid() . '-' . bin2hex(random_bytes(4));

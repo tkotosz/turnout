@@ -119,6 +119,11 @@ final class EffectsTest extends TestCase
             new SomethingBroke()(new BrokenPipe(new RuntimeException('terminal gone'), Delete::class)),
         );
         self::assertEquals(
+            Outcome::failure('Something broke in Remove users: terminal gone'),
+            new SomethingBroke()(new BrokenPipe(new RuntimeException('terminal gone'), Delete::class, 'Remove users')),
+            'by its name, when it has one',
+        );
+        self::assertEquals(
             Outcome::failure(
                 'Something broke in Next: Argument #1 must be of type Deleted, Generator given',
                 'It was given a generator: mark it #[Effects].',

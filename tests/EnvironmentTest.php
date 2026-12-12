@@ -66,7 +66,7 @@ final class EnvironmentTest extends TestCase
         self::assertSame(
             ['hi', 'var/dev.sqlite', 'red'],
             [
-                $environment->variable('GREETING'),
+                $environment->variable('GREETING', 'a default'),
                 $environment->variable('DATABASE_PATH'),
                 $environment->variable('COLOR'),
             ],

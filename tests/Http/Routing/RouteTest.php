@@ -38,6 +38,15 @@ final class RouteTest extends TestCase
         );
     }
 
+    public function testAnIntParameterIsDigitsOnly(): void
+    {
+        $route = Route::get('/orders/{id:int}');
+
+        self::assertInstanceOf(NotAccepted::class, $route(self::request('GET', '/orders/12abc')));
+        $lineAfter = $route(self::request('GET', '/orders/12%0A'));
+        self::assertInstanceOf(NotAccepted::class, $lineAfter, 'not a line after it');
+    }
+
     public function testAnotherMethodOrPathIsNotAccepted(): void
     {
         $route = Route::post('/users');

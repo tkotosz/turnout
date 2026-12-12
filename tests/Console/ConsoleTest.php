@@ -179,7 +179,10 @@ final class ConsoleTest extends TestCase
     public function testACommandTakingANameTakenIsRefused(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('The console command list: the name is taken');
+        $this->expectExceptionMessage(
+            "The console command list: the name is taken (the framework's tools and Symfony's own take serve, "
+            . 'view, export, help, list, completion); give it a group, app:list',
+        );
 
         Console::application(self::MISTAKES, self::autoload());
     }

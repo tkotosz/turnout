@@ -61,6 +61,15 @@ final class StandInTest extends TestCase
         self::assertSame('by hand', (string) $answer->getBody());
     }
 
+    public function testStandInsGivenAgainAreAddedToThoseGivenBefore(): void
+    {
+        $pipelines = self::pipelines()
+            ->with([SayHello::class => StandIn::giving('stood in')])
+            ->with([Refused::class => StandIn::giving('another')]);
+
+        self::assertSame('stood in', $pipelines->run(self::outer(), self::request('/hello/ada')));
+    }
+
     public function testAStandInThatNeverRanHasNothingToTell(): void
     {
         $this->expectExceptionObject(

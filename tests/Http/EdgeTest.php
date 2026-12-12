@@ -88,7 +88,8 @@ final class EdgeTest extends TestCase
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
-            'The application Unanswered ended with Turnout\Tests\Http\NoSuchPage, not a response',
+            'The application Unanswered ended with Turnout\Tests\Http\NoSuchPage, not a response: '
+            . 'an error no handler answers',
         );
         $handler->handle($factory->createServerRequest('GET', '/'));
     }

@@ -27,6 +27,18 @@ final class MapListTest extends TestCase
         self::assertSame([], MapList::of(Row::class)(self::json('[]')));
     }
 
+    public function testAFormsTextIsReadAsTheTypesAskButJsonIsTakenAsItIs(): void
+    {
+        $factory = new Psr17Factory();
+        $form = $factory->createServerRequest('POST', '/rows')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withBody($factory->createStream('0%5Bname%5D=tea&0%5Bquantity%5D=2'));
+
+        self::assertEquals([new Row('tea', 2)], MapList::of(Row::class)($form));
+        $json = self::json('[{"name": "tea", "quantity": "2"}]');
+        self::assertInstanceOf(InvalidInput::class, MapList::of(Row::class)($json));
+    }
+
     public function testProblemsAreByRowAndField(): void
     {
         $invalid = MapList::of(Row::class)(self::json('[{"name": "tea"}, {"name": "", "quantity": -1}, "milk"]'));

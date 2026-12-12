@@ -1,0 +1,67 @@
+{
+    "format": "turnout.trace/1",
+    "id": "20261212-121313-929047-8c1e",
+    "pipeline": "Hello API",
+    "version": "dd1f9474f9e2",
+    "label": "GET /hello/{name}",
+    "at": "2026-12-12T12:13:13+00:00",
+    "ms": 0.392,
+    "outcome": "value",
+    "failed": false,
+    "input": {
+        "type": "ServerRequest"
+    },
+    "result": {
+        "type": "Response"
+    },
+    "events": [
+        {
+            "stage": "0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.194
+        },
+        {
+            "stage": "0.0.0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.228
+        },
+        {
+            "stage": "0.0.0",
+            "event": "out",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.266
+        },
+        {
+            "stage": "0.0.1",
+            "event": "in",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.292
+        },
+        {
+            "stage": "0.0.1",
+            "event": "out",
+            "value": {
+                "type": "Response"
+            },
+            "ms": 0.348
+        },
+        {
+            "stage": "0",
+            "event": "out",
+            "value": {
+                "type": "Response"
+            },
+            "ms": 0.364
+        }
+    ]
+}
