@@ -117,6 +117,46 @@ jobs:
       - name: Run PHP_CodeSniffer
         run: vendor/bin/phpcs
 
+  mutation:
+    name: Mutation testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # the repositories beside it, as for the tests: composer.json's path repositories
+    defaults:
+      run:
+        working-directory: turnout
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: turnout
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-pipeline
+          path: pipeline
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-phpstan
+          path: phpstan-extension
+
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/turnout-schemas
+          path: schemas
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2, infection
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Run Infection (the share of covered mutants caught set in infection.json5)
+        run: infection --threads=max --no-progress --show-mutations
+
   docs:
     name: Documentation
     runs-on: ubuntu-24.04
