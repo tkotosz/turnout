@@ -12,6 +12,7 @@ use Turnout\Console\InputClass;
 use Turnout\Console\Outcome;
 use Turnout\Console\PipelineCommand;
 use Turnout\Console\Tone;
+use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Effects;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
@@ -73,6 +74,7 @@ final class PipelineCommandTest extends TestCase
         self::assertStringContainsString("\x1b[1G\x1b[2K", $tester->getErrorOutput(), 'the line cleared');
     }
 
+    /** @param Pipeline<DeleteInput, mixed, DomainError> $pipeline */
     private static function command(Pipeline $pipeline): PipelineCommand
     {
         return new PipelineCommand(

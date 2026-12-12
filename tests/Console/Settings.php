@@ -17,6 +17,8 @@ final readonly class Settings
         public string $code,
         #[Argument] #[AskChoice(
             'Room?',
+            // choices that are not text, on purpose: left out (PHPStan reports them)
+            // @phpstan-ignore argument.type
             choices: ['a' => 'Attic', 'b' => ['not text'], 'c' => new Label('Cellar')],
             errorMessage: 'No room %s',
             prompt: '>> ',
