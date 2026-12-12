@@ -248,7 +248,10 @@ final class ConsoleTest extends TestCase
     public function testAnInputWithItsOwnStepsOptionIsRefused(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('own: --steps is an option every command has');
+        $this->expectExceptionMessage(
+            'own: --steps is an option every command has (its steps written as they run); '
+            . "name the input's option otherwise",
+        );
 
         new PipelineCommand(new Command('own', ''), Pipeline::for(OwnSteps::class), InputClass::of(OwnSteps::class));
     }

@@ -73,6 +73,60 @@ final class HttpMessagesTest extends TestCase
         );
     }
 
+    public function testAClientRequestIsItsMethodUriHeadersAndBodyWhatIsEmptyLeftOut(): void
+    {
+        $http = new Psr17Factory();
+
+        self::assertSame(
+            ['method' => 'PUT', 'uri' => 'https://example.com/a?b=1', 'headers' => ['Host' => 'example.com']],
+            new HttpMessages()->describe($http->createRequest('PUT', 'https://example.com/a?b=1')),
+        );
+        self::assertSame(
+            ['method' => 'GET', 'uri' => '/x', 'body' => 'hi'],
+            new HttpMessages()->describe($http->createRequest('GET', '/x')->withBody($http->createStream('hi'))),
+        );
+        self::assertSame(['status' => 204], new HttpMessages()->describe($http->createResponse(204)));
+        self::assertSame(
+            ['uri' => 'https://example.com/a'],
+            new HttpMessages()->describe($http->createUri('https://example.com/a')),
+        );
+    }
+
+    public function testALongBodyIsCutAfterItsStart(): void
+    {
+        $http = new Psr17Factory();
+        $describe = static fn (string $body): mixed => new HttpMessages()->describe(
+            $http->createResponse()->withBody($http->createStream($body)),
+        )['body'] ?? null;
+
+        self::assertSame(str_repeat('a', 8192), $describe(str_repeat('a', 8192)), 'up to 8 KiB whole');
+        self::assertSame('b' . str_repeat('a', 8191) . '…', $describe('b' . str_repeat('a', 8192)), 'its start');
+    }
+
+    public function testJsonIsReadAsDataWhateverTheCaseOfItsTypeAndDeepEnough(): void
+    {
+        $http = new Psr17Factory();
+        $describe = static fn (string $body): mixed => new HttpMessages()->describe(
+            $http->createResponse()
+                ->withHeader('Content-Type', 'Application/JSON')
+                ->withBody($http->createStream($body)),
+        )['body'] ?? null;
+        $nested = static fn (int $levels): string => str_repeat('[', $levels) . '1' . str_repeat(']', $levels);
+
+        self::assertSame(['a' => 1], $describe('{"a":1}'));
+        self::assertIsArray($describe($nested(63)), '64 levels deep: data');
+        self::assertSame($nested(64), $describe($nested(64)), 'deeper: kept as text');
+    }
+
+    public function testAnEmptyBodyReadOnceOnlyIsLeftOut(): void
+    {
+        $empty = fopen('php://temp', 'r+');
+        self::assertIsResource($empty);
+        $response = new Psr17Factory()->createResponse()->withBody(new NotSeekable(Stream::create($empty)));
+
+        self::assertSame(['status' => 200], new HttpMessages()->describe($response));
+    }
+
     public function testInARunSecretsInThemAreMasked(): void
     {
         $http = new Psr17Factory();

@@ -1,0 +1,67 @@
+{
+    "format": "turnout.trace/1",
+    "id": "20261212-115545-222085-fd07",
+    "pipeline": "Shop",
+    "version": "8ed6201dd0fc",
+    "label": "GET /users/{name}/orders/{id:int}",
+    "at": "2026-12-12T11:55:45+00:00",
+    "ms": 0.302,
+    "outcome": "value",
+    "failed": false,
+    "input": {
+        "type": "ServerRequest"
+    },
+    "result": {
+        "type": "Response"
+    },
+    "events": [
+        {
+            "stage": "0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.046
+        },
+        {
+            "stage": "0.0.0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.081
+        },
+        {
+            "stage": "0.0.0",
+            "event": "out",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.176
+        },
+        {
+            "stage": "0.0.1",
+            "event": "in",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.205
+        },
+        {
+            "stage": "0.0.1",
+            "event": "out",
+            "value": {
+                "type": "Response"
+            },
+            "ms": 0.255
+        },
+        {
+            "stage": "0",
+            "event": "out",
+            "value": {
+                "type": "Response"
+            },
+            "ms": 0.271
+        }
+    ]
+}

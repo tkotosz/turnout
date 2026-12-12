@@ -1,0 +1,121 @@
+{
+    "format": "turnout.trace/1",
+    "id": "20261212-115545-155186-51b6",
+    "pipeline": "Delete users",
+    "version": "fb291aa0b4e4",
+    "label": "users:delete",
+    "at": "2026-12-12T11:55:45+00:00",
+    "ms": 0.606,
+    "outcome": "value",
+    "failed": false,
+    "input": {
+        "type": "DeleteInput",
+        "text": "DeleteInput(names: \"ada\")",
+        "full": {
+            "@": "DeleteInput",
+            "names": "ada"
+        }
+    },
+    "result": {
+        "type": "Outcome",
+        "text": "Outcome(code: 0, messages: list(1))",
+        "full": {
+            "@": "Outcome",
+            "code": 0,
+            "messages": [
+                {
+                    "@": "Message",
+                    "tone": {
+                        "@": "Tone",
+                        "name": "Success",
+                        "value": "success"
+                    },
+                    "lines": [
+                        "Deleted ada"
+                    ]
+                }
+            ]
+        }
+    },
+    "events": [
+        {
+            "stage": "0",
+            "event": "in",
+            "value": {
+                "type": "DeleteInput",
+                "text": "DeleteInput(names: \"ada\")",
+                "full": {
+                    "@": "DeleteInput",
+                    "names": "ada"
+                }
+            },
+            "ms": 0.069
+        },
+        {
+            "stage": "0",
+            "event": "asked",
+            "value": {
+                "type": "ConfirmDeletion",
+                "text": "ConfirmDeletion(names: list(1))",
+                "full": {
+                    "@": "ConfirmDeletion",
+                    "names": [
+                        "ada"
+                    ]
+                }
+            },
+            "answer": {
+                "type": "bool",
+                "text": "true",
+                "full": true
+            },
+            "ms": 0.335
+        },
+        {
+            "stage": "0",
+            "event": "progress",
+            "value": {
+                "type": "Progress",
+                "text": "Progress(done: 1, total: 1, label: \"Deleting\")",
+                "full": {
+                    "@": "Progress",
+                    "done": 1,
+                    "total": 1,
+                    "label": "Deleting"
+                }
+            },
+            "progress": {
+                "done": 1,
+                "total": 1,
+                "label": "Deleting"
+            },
+            "ms": 0.468
+        },
+        {
+            "stage": "0",
+            "event": "out",
+            "value": {
+                "type": "Outcome",
+                "text": "Outcome(code: 0, messages: list(1))",
+                "full": {
+                    "@": "Outcome",
+                    "code": 0,
+                    "messages": [
+                        {
+                            "@": "Message",
+                            "tone": {
+                                "@": "Tone",
+                                "name": "Success",
+                                "value": "success"
+                            },
+                            "lines": [
+                                "Deleted ada"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "ms": 0.582
+        }
+    ]
+}

@@ -7,6 +7,9 @@ namespace Turnout\Tests\Console;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Completion\CompletionInput;
+use Symfony\Component\Console\Completion\CompletionSuggestions;
+use Symfony\Component\Console\Completion\Suggestion;
 use Symfony\Component\Console\Exception\InvalidArgumentException;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -45,7 +48,28 @@ final class InputClassTest extends TestCase
         ))[0];
 
         self::assertInstanceOf(InputOption::class, $size);
-        self::assertTrue($size->hasCompletion());
+        $suggestions = new CompletionSuggestions();
+        $size->complete(new CompletionInput(), $suggestions);
+        self::assertSame(
+            ['s', 'l'],
+            array_map(static fn (Suggestion $one): string => $one->getValue(), $suggestions->getValueSuggestions()),
+        );
+    }
+
+    public function testAClassWithoutAConstructorTakesNothing(): void
+    {
+        self::assertSame([], InputClass::of(NoArguments::class)->definition());
+    }
+
+    public function testAProblemIsToldByTheArgumentsNameOneInAListByItsPlace(): void
+    {
+        $input = InputClass::of(Counts::class);
+        $typed = new StringInput('x 1 many');
+        $typed->bind(new InputDefinition($input->definition()));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessageMatches('/^first-count: .*\ncounts\.1: /s');
+        $input->read($typed);
     }
 
     public function testTheObjectIsBuiltFromWhatWasTypedReadAsTheTypesAsk(): void
@@ -103,6 +127,7 @@ final class InputClassTest extends TestCase
             'OptionWithoutDefault::$size: an option has a default (a flag\'s is false)',
         ];
         yield 'a union' => [Union::class, 'Union::$id: an argument or option has one type (or a nullable one)'];
+        yield 'not promoted' => [NotPromoted::class, 'NotPromoted::$name: a command\'s input is promoted constructor'];
     }
 
     /** @param class-string $class */

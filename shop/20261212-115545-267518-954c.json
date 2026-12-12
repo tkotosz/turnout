@@ -1,0 +1,87 @@
+{
+    "format": "turnout.trace/1",
+    "id": "20261212-115545-267518-954c",
+    "pipeline": "Shop",
+    "version": "8ed6201dd0fc",
+    "label": "GET /users/{name}/orders/{id:int}",
+    "at": "2026-12-12T11:55:45+00:00",
+    "ms": 0.259,
+    "outcome": "value",
+    "failed": true,
+    "input": {
+        "type": "ServerRequest"
+    },
+    "result": {
+        "type": "Response"
+    },
+    "events": [
+        {
+            "stage": "0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.039
+        },
+        {
+            "stage": "0.0.0",
+            "event": "in",
+            "value": {
+                "type": "ServerRequest"
+            },
+            "ms": 0.072
+        },
+        {
+            "stage": "0.0.0",
+            "event": "out",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.111
+        },
+        {
+            "stage": "0.0.1",
+            "event": "in",
+            "value": {
+                "type": "Matched"
+            },
+            "ms": 0.137
+        },
+        {
+            "stage": "0.0.1",
+            "event": "failed",
+            "value": {
+                "type": "RuntimeException"
+            },
+            "ms": 0.167
+        },
+        {
+            "stage": "0",
+            "event": "out",
+            "value": {
+                "type": "BrokenPipe: RuntimeException",
+                "error": true,
+                "broken": true
+            },
+            "ms": 0.188
+        },
+        {
+            "stage": "2",
+            "event": "in",
+            "value": {
+                "type": "BrokenPipe: RuntimeException",
+                "error": true,
+                "broken": true
+            },
+            "ms": 0.216
+        },
+        {
+            "stage": "2",
+            "event": "out",
+            "value": {
+                "type": "Response"
+            },
+            "ms": 0.234
+        }
+    ]
+}

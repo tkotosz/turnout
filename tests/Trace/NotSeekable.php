@@ -7,7 +7,7 @@ namespace Turnout\Tests\Trace;
 use Psr\Http\Message\StreamInterface;
 use RuntimeException;
 
-/** A body that can be read once only (a request's input stream). */
+/** A body that can be read once only (a request's input stream), its size known as the stream's. */
 final readonly class NotSeekable implements StreamInterface
 {
     public function __construct(private StreamInterface $stream)
@@ -31,7 +31,7 @@ final readonly class NotSeekable implements StreamInterface
 
     public function getSize(): ?int
     {
-        return null;
+        return $this->stream->getSize();
     }
 
     public function tell(): int

@@ -78,6 +78,7 @@ final class QuestionsTest extends TestCase
             ChoiceWithoutChoices::class,
             'ChoiceWithoutChoices::$one: #[AskChoice] needs its choices',
         ];
+        yield 'two questions' => [BothQuestions::class, 'BothQuestions::$which: an #[Argument] may have one question'];
         yield 'a list with a default answer' => [
             ListWithDefault::class,
             "ListWithDefault::\$words: an array argument's question has no default",
