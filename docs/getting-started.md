@@ -106,7 +106,8 @@ keeps the user:
 :caption: src/Application/CreateUser/Component/CheckName.php
 ```
 
-`validateAll` runs every check, and gives the fields when all passed, or `Invalid` with every
+`validateAll` runs every check. When all passed, it makes a `User` of what they gave, each value to
+the constructor's parameter of its name (`into: User::class`); otherwise it gives `Invalid` with every
 problem by field. The endpoint answers each outcome:
 
 ```{literalinclude} example/src/Presentation/Http/CreateUser/CreateUserEndpoint.php

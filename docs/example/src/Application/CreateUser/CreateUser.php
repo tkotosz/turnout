@@ -15,7 +15,7 @@ use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Invalid;
 use Turnout\Pipeline\Pipeline;
 
-/** A new user: every field checked at once (validateAll), then kept. */
+/** A new user: every field checked at once (validateAll), the user made of what they gave, then kept. */
 final readonly class CreateUser
 {
     /** @return Pipeline<NewUser, User, Invalid<Problem>|NameTaken|BrokenPipe> */
@@ -25,7 +25,7 @@ final readonly class CreateUser
             ->pipe(Pipeline::validateAll([
                 'name' => Pipeline::for(NewUser::class)->pipe(CheckName::class),
                 'email' => Pipeline::for(NewUser::class)->pipe(CheckEmail::class),
-            ]))
+            ], into: User::class))
             ->pipe(SaveUser::class);
     }
 }
