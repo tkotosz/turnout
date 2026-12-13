@@ -45,7 +45,7 @@ parameters:
 		-
 			rawMessage: 'Parameter #1 $step of method Turnout\Pipeline\Pipeline<mixed,mixed,never>::pipe() expects (callable(mixed): (Turnout\Http\Routing\Matched<array{}>|Turnout\Pipeline\NotAccepted))|class-string, Turnout\Http\Routing\Route<array{}> given.'
 			identifier: argument.type
-			count: 3
+			count: 4
 			path: tests/Http/Routing/RouteTest.php
 
 		-

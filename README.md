@@ -1,6 +1,11 @@
 # Turnout
 
-A web framework on Turnout's typed two-track pipelines (`tkotosz/turnout-pipeline`), in the making. An
+[![License](https://poser.pugx.org/tkotosz/turnout/license)](https://packagist.org/packages/tkotosz/turnout)
+[![Latest Stable Version](https://poser.pugx.org/tkotosz/turnout/version)](https://packagist.org/packages/tkotosz/turnout)
+[![CI](https://github.com/tkotosz/turnout/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/turnout/actions/workflows/ci.yml)
+[![Documentation](https://readthedocs.org/projects/turnout/badge/?version=latest)](https://turnout.readthedocs.io/)
+
+A web framework on Turnout's typed two-track pipelines (`tkotosz/turnout-pipeline`). An
 application is one pipeline from a PSR-7 request to a response: routes are steps, every domain
 error on the way is answered by a handler, and PHPStan checks that none is left unanswered. It runs
 on any server speaking PSR-15, with the PSR-7/17 implementation the application chooses.
@@ -246,7 +251,7 @@ The viewer is a package of its own ([tkotosz/turnout-viewer](https://github.com/
 ## Developing it
 
 ```sh
-composer install              # the library and the packages it builds on, from beside this folder until published
+composer install
 vendor/bin/phpunit            # the edge, routes, the kernel and container, traces, the console, every code block of the docs
 vendor/bin/phpstan analyse    # level max
 vendor/bin/phpcs              # code style (PSR-12, classes imported with use); vendor/bin/phpcbf fixes it

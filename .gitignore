@@ -4,3 +4,4 @@ var/
 
 # Documentation build output
 /docs/_build
+/composer.lock
