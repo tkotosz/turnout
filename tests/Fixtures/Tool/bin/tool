@@ -1,0 +1,19 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Turnout\Console\Console;
+use Turnout\Kernel;
+
+// The tool's binary: its own folder booted, wherever it runs from (a phar too). Box replaces
+// @version@ with the version when it builds the phar.
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../../vendor/autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+exit(Console::standalone(Kernel::boot(dirname(__DIR__)), 'Tool', '@version@')->run());

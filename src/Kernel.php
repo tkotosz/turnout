@@ -15,6 +15,7 @@ use Tkotosz\Container\Container;
 use Turnout\Console\AnswersQuestions;
 use Turnout\Console\Command;
 use Turnout\Console\Commands;
+use Turnout\Console\Guard;
 use Turnout\Console\InputClass;
 use Turnout\Console\PipelineCommand;
 use Turnout\Http\Cors;
@@ -31,10 +32,11 @@ use Turnout\Trace\Traces;
  * A project booted: its container, made from `config/services.php` under the project's folder,
  * and the application and console commands it names, built from it. A front controller serves the
  * request PHP received (`Kernel::boot(dirname(__DIR__))->serve()`); tests and long-running
- * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout` runs its
- * commands. What the services define, it uses: `Traces` keeps the runs, an `Observer` is told
- * about them, `Cors` says which cross-origin requests are allowed, a `LoggerInterface` logs what
- * breaks. Its `Environment` (`APP_ENV`, the `.env` files) is in the container for the definitions.
+ * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout`, or the
+ * application's own binary, runs its commands. What the services define, it uses: `Traces` keeps
+ * the runs, an `Observer` is told about them, `Cors` says which cross-origin requests are allowed,
+ * a `LoggerInterface` logs what breaks, a `Guard` decides which commands may run. Its
+ * `Environment` (`APP_ENV`, the `.env` files) is in the container for the definitions.
  */
 final class Kernel implements RequestHandlerInterface
 {
@@ -148,7 +150,7 @@ final class Kernel implements RequestHandlerInterface
             $commands[] = new LazyCommand(
                 $command->name,
                 [],
-                $command->description,
+                $command->described(),
                 false,
                 fn (): SymfonyCommand => $this->command($class, $command),
             );
@@ -215,6 +217,7 @@ final class Kernel implements RequestHandlerInterface
             $this->traces(),
             $this->observer(),
             $made instanceof AnswersQuestions ? $made : null,
+            $this->container->has(Guard::class) ? $this->container->get(Guard::class) : null,
         );
     }
 

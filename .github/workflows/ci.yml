@@ -54,6 +54,27 @@ jobs:
       - name: Run PHPStan (level max)
         run: vendor/bin/phpstan analyse --no-progress
 
+  # a command-line application built into a phar with Box and run from it (tests/Console/PharTest.php)
+  phar:
+    name: Phar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          ini-values: phar.readonly=0
+          tools: composer:v2, box:4.7.1
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress
+
+      - name: Build and run the phar
+        run: vendor/bin/phpunit --group phar --fail-on-skipped
+
   style:
     name: Code style
     runs-on: ubuntu-24.04

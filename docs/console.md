@@ -16,6 +16,9 @@ vendor/bin/turnout help users:create          # one command's arguments and opti
 vendor/bin/turnout users:create ada ada@example.com
 ```
 
+An application whose only face is a command line has a binary of its own instead, with its name
+and version, shipped as a phar if it likes: see [Command-line applications](command-line-apps.md).
+
 ## A command
 
 A command is three parts:
@@ -77,7 +80,7 @@ $ vendor/bin/turnout users:create ada
 
   Not enough arguments (missing: "email").
 
-users:create [--steps] [--] <name> <email>
+users:create [--steps] [--format FORMAT] [--] <name> <email>
 ```
 
 The problems go to the error output. A required argument missing is Symfony's own usage error,
@@ -92,6 +95,49 @@ only when it runs: `list` reads only the `#[Command]` attributes. A command's na
 `#[Command]` is Turnout's attribute, not Symfony's `#[AsCommand]`. On a class, `#[AsCommand]` means
 "Symfony calls this class's `__invoke()` with the arguments", while a Turnout command's class makes
 a pipeline.
+
+## Tags and a guard
+
+A command can say what kind of command it is, in the application's terms: `tags` on `#[Command]`,
+strings or cases of a backed enum of its own. `list` and `help` show them after the description:
+
+```{code-block} php
+#[Command('db:query', 'Runs one read-only statement', tags: [Kind::Read])]
+final readonly class QueryCommand
+```
+
+```text
+$ vendor/bin/turnout list
+  db:query      Runs one read-only statement [read]
+  db:purge      Purges a cache [write]
+```
+
+A rule every command follows goes in one **guard**: a class implementing `Guard`, named in the
+services (`Guard::class => AllowedKinds::class`). Before any command's pipeline runs, on the input
+already read, it is asked `refuse($command, $input)`: null runs the command; an `Outcome` is written
+instead, and its code is the exit code. The pipeline never runs, and no run is kept. Here an agent
+may run only the kinds `ALLOW` names:
+
+```{code-block} php
+final readonly class AllowedKinds implements Guard
+{
+    public function refuse(Command $command, object $input): ?Outcome
+    {
+        $allowed = explode(',', getenv('ALLOW') ?: 'read,tunnel,write');
+        foreach (Kind::cases() as $kind) {
+            if ($command->has($kind) && !in_array($kind->value, $allowed, true)) {
+                return Outcome::failure("$command->name is a $kind->value command, and ALLOW leaves it out")
+                    ->exitingWith(Exit::REFUSED);
+            }
+        }
+
+        return null;
+    }
+}
+```
+
+`$command` is the `#[Command]`: its `name`, `description` and `tags`, and `has($tag)`. An
+application with several rules composes them in its guard.
 
 ## The input
 
@@ -268,10 +314,54 @@ Write the summary with `Tone::Note`, on the error output, so `> file` keeps only
 | `Outcome::failure(...$lines)` | an `[ERROR]` block, on the error output | 1 |
 | `Outcome::invalid($problems)` | an `[ERROR]` block of `field: problem` lines, on the error output | 2 |
 
+| `Outcome::table($table)` | the data: a table, or CSV or JSON (see below) | 0 |
+
 `->with(Tone::Warning, 'the list is cut at 100')` adds a message after the others: `Tone::Note`
 (a `[NOTE]` block) and `Tone::Warning` go to the error output. A run stopped by Ctrl+C exits with
 130 (`Outcome::INTERRUPTED`). The lines are
 written as they are: a `<` in a name is not taken for markup.
+
+### Exit codes of its own
+
+`->exitingWith($code)` gives an outcome another exit code, so a script or an agent tells one failure
+from another without reading the message: `Outcome::failure('Not logged in')->exitingWith(3)`. The
+code is between 0 and 125; 126 and up are the shell's (130 is Ctrl+C), and are refused. The
+application names its codes, as constants of a class of its own, and says what each means in its
+documentation.
+
+### Data, for a person or a program
+
+A command giving data gives a `Table`: column names, and rows of scalars or null.
+`Table::of($rows)` takes rows keyed by column (the first row's keys are the columns, or give them:
+`Table::of([], ['name', 'email'])` for an empty one):
+
+```{code-block} php
+return Outcome::table(Table::of(array_map(
+    static fn (User $user): array => ['name' => (string) $user->name, 'admin' => $user->isAdmin()],
+    $users,
+)))->with(Tone::Note, count($users) . ' users');
+```
+
+Every command has a `--format` option, and the outcome is written as it says:
+
+| `--format` | On the output | On the error output |
+|---|---|---|
+| `text` (the default) | the table drawn as a table, text lines, `[OK]` blocks | notes, warnings, errors |
+| `csv` | the table as CSV, a header row first (a value with a comma or a quote quoted); text lines, one per row, when there is no table | every message |
+| `json` | the table as a JSON array of objects, column → value, the types kept (`1080`, `true`, `null`); text lines as a JSON array of strings when there is no table | every message |
+
+```text
+$ vendor/bin/turnout users:list --format json 2>/dev/null
+[
+    {"name": "ada", "admin": true},
+    {"name": "grace", "admin": false}
+]
+```
+
+With `csv` and `json` the output holds only the data, so a program reads it whole, and tells how the
+command ended by its exit code; a command giving no data (`[OK] Created ada`) leaves it empty. A
+`--format` not known is a usage error (exit code 2). An input class cannot have an option named
+`format`, nor one named `steps`.
 
 `SomethingBroke` is a command's last handler, the counterpart of `ServerError`. It answers a
 `BrokenPipe` (an exception a step threw) with a failure that says where and what:
@@ -320,8 +410,13 @@ the command the input became, and the outcome of each result and error:
 :caption: tests/Ports/Cli/CreateUserCommandTest.php
 ```
 
-End to end, a test boots the project and runs the command line with Symfony's `ApplicationTester`,
-on the commands the kernel gives. The services given to `boot()` go over the project's, as for
+End to end, a test boots the project and runs the command line, on the commands the kernel gives.
+`CommandLines::run($console, ['users:list', '--format', 'json'])` runs it as the shell gives it to a
+binary, and gives back the exit code, the output and the error output apart (`CommandLineResult`):
+nothing is asked unless answers are given (`CommandLines::run($console, ['users:remove', 'a'],
+['yes'])`). `CommandLines::process(['php', 'bin/tool', 'list'])` runs a real process, a binary or a
+phar (see [Command-line applications](command-line-apps.md#testing-the-binary)). Symfony's
+`ApplicationTester` works too. The services given to `boot()` go over the project's, as for
 requests:
 
 ```{literalinclude} example/tests/EndToEnd/CreateUserCommandTest.php

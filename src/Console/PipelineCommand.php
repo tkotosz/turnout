@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Console;
 
 use Generator;
+use JsonException;
 use LogicException;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Input\InputInterface;
@@ -26,9 +27,10 @@ use Turnout\Trace\Traces;
 
 /**
  * A command's pipeline as a Symfony command: what was typed read into the input object
- * (`InputClass`, the arguments not typed asked for first), the pipeline run on it (kept by
- * `Traces` when given, labeled with the command's name; its steps written as they run with
- * `--steps`), the `Outcome` written, its code the exit code.
+ * (`InputClass`, the arguments not typed asked for first), the application's `Guard` asked, when
+ * there is one, the pipeline run on it (kept by `Traces` when given, labeled with the command's
+ * name; its steps written as they run with `--steps`), the `Outcome` written as `--format` says,
+ * its code the exit code.
  *
  * Ctrl+C, for a command whose steps yield reports (and PHP with the pcntl extension): the first
  * asks the run to stop (every report from then on is answered Stop, `StopOnInterrupt`, and every
@@ -45,6 +47,9 @@ final class PipelineCommand extends SymfonyCommand
     /** The option of a command answering questions: yes to every yes/no question. */
     public const string YES = 'yes';
 
+    /** The option every command has: how it writes what it gives (`Format`). */
+    public const string FORMAT = 'format';
+
     /** Ctrl+C during the run going on (null between runs). */
     private ?Interrupt $running = null;
 
@@ -56,23 +61,31 @@ final class PipelineCommand extends SymfonyCommand
      *                                             gives an Outcome, and no error
      * @param InputClass<object> $input its input class
      * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
-     * @throws LogicException when the input class has a `--steps` option of its own, or a `--yes`
-     *                         one on a command answering questions
+     * @param Guard|null $guard the application's, asked before the pipeline runs
+     * @throws LogicException when the input class has a `--steps` or `--format` option of its own,
+     *                         or a `--yes` one on a command answering questions
      */
     public function __construct(
-        Command $command,
+        private readonly Command $command,
         private readonly Pipeline $pipeline,
         private readonly InputClass $input,
         private readonly ?Traces $traces = null,
         private readonly ?Observer $observer = null,
         private readonly ?AnswersQuestions $questions = null,
+        private readonly ?Guard $guard = null,
     ) {
         parent::__construct($command->name);
-        $this->setDescription($command->description);
+        $this->setDescription($command->described());
         $this->setDefinition($input->definition());
         if ($this->getDefinition()->hasOption(self::STEPS)) {
             throw new LogicException(
                 "{$command->name}: --steps is an option every command has (its steps written as they run); "
+                . "name the input's option otherwise",
+            );
+        }
+        if ($this->getDefinition()->hasOption(self::FORMAT)) {
+            throw new LogicException(
+                "{$command->name}: --format is an option every command has (text, csv or json); "
                 . "name the input's option otherwise",
             );
         }
@@ -81,6 +94,14 @@ final class PipelineCommand extends SymfonyCommand
             null,
             InputOption::VALUE_NONE,
             'Show the pipeline\'s steps as they run (on the error output)',
+        );
+        $this->addOption(
+            self::FORMAT,
+            null,
+            InputOption::VALUE_REQUIRED,
+            'How to write what it gives: text, csv or json (csv and json: only the data on the output)',
+            Format::Text->value,
+            array_map(static fn (Format $format): string => $format->value, Format::cases()),
         );
         if ($questions !== null) {
             if ($this->getDefinition()->hasOption(self::YES)) {
@@ -106,7 +127,21 @@ final class PipelineCommand extends SymfonyCommand
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+        $chosen = $input->getOption(self::FORMAT);
+        $format = is_string($chosen) ? Format::tryFrom($chosen) : null;
+        if ($format === null) {
+            $invalid = Outcome::invalid([self::FORMAT => 'text, csv or json']);
+            self::write($invalid, $io, Format::Text);
+
+            return $invalid->code;
+        }
         $value = $this->input->read($input);
+        $refused = $this->guard?->refuse($this->command, $value);
+        if ($refused !== null) {
+            self::write($refused, $io, $format);
+
+            return $refused->code;
+        }
         $name = (string) $this->getName();
         $observer = $input->getOption(self::STEPS) === true ? self::showing($io, $this->observer) : $this->observer;
         $bars = new ProgressBars($io->getErrorStyle());
@@ -140,7 +175,7 @@ final class PipelineCommand extends SymfonyCommand
                     : 'answer every error (pipeError)',
             ));
         }
-        self::write($outcome, $io);
+        self::write($outcome, $io, $format);
 
         return $interrupt->pressed() ? Outcome::INTERRUPTED : $outcome->code;
     }
@@ -214,9 +249,34 @@ final class PipelineCommand extends SymfonyCommand
         return $observer === null ? $steps : new Observers($observer, $steps);
     }
 
-    private static function write(Outcome $outcome, SymfonyStyle $io): void
+    /**
+     * The outcome written: with `text`, its table drawn and its messages as they are; with `csv`
+     * and `json`, only the data on the output (the table, else the text lines) and every message
+     * on the error output.
+     *
+     * @throws JsonException when a value cannot be written as JSON (a float that is not a number)
+     */
+    private static function write(Outcome $outcome, SymfonyStyle $io, Format $format): void
     {
+        $data = $format === Format::Text ? null : ($outcome->table ?? self::lines($outcome));
+        if ($format === Format::Text && $outcome->table !== null) {
+            $io->table($outcome->table->columns, array_map(
+                static fn (array $row): array => array_map(self::cell(...), $row),
+                $outcome->table->rows,
+            ));
+        }
+        if ($data instanceof Table) {
+            $written = $format === Format::Csv ? self::csv($data) : self::json($data->keyed());
+            $io->write($written, false, OutputInterface::OUTPUT_RAW);
+        } elseif ($data !== null) {
+            $written = $format === Format::Csv ? self::csvLines($data) : self::json($data);
+            $io->write($written, false, OutputInterface::OUTPUT_RAW);
+        }
         foreach ($outcome->messages as $message) {
+            if ($format !== Format::Text) {
+                self::writeAside($message, $outcome->table === null, $io);
+                continue;
+            }
             match ($message->tone) {
                 Tone::Text => $io->writeln($message->lines, OutputInterface::OUTPUT_RAW),
                 // one block, its lines together (given as a list, Symfony parts them with empty lines)
@@ -226,5 +286,93 @@ final class PipelineCommand extends SymfonyCommand
                 Tone::Error => $io->getErrorStyle()->error(implode("\n", $message->lines)),
             };
         }
+    }
+
+    /**
+     * A message with `csv` or `json`: on the error output, so the output holds only the data.
+     * Text lines are the data when there is no table, so they are written already.
+     */
+    private static function writeAside(Message $message, bool $linesAreData, SymfonyStyle $io): void
+    {
+        $errors = $io->getErrorStyle();
+        match ($message->tone) {
+            Tone::Text => $linesAreData ? null : $errors->writeln($message->lines, OutputInterface::OUTPUT_RAW),
+            Tone::Success => $errors->success(implode("\n", $message->lines)),
+            Tone::Note => $errors->note(implode("\n", $message->lines)),
+            Tone::Warning => $errors->warning(implode("\n", $message->lines)),
+            Tone::Error => $errors->error(implode("\n", $message->lines)),
+        };
+    }
+
+    /**
+     * The outcome's text lines, the data of an outcome without a table; null when it has none.
+     *
+     * @return list<string>|null
+     */
+    private static function lines(Outcome $outcome): ?array
+    {
+        $lines = [];
+        foreach ($outcome->messages as $message) {
+            if ($message->tone === Tone::Text) {
+                $lines = [...$lines, ...$message->lines];
+            }
+        }
+
+        return $lines === [] ? null : $lines;
+    }
+
+    /** A value as a table or CSV shows it: true and false as words, null as nothing. */
+    private static function cell(string|int|float|bool|null $value): string
+    {
+        return match (true) {
+            $value === true => 'true',
+            $value === false => 'false',
+            default => (string) $value,
+        };
+    }
+
+    private static function csv(Table $table): string
+    {
+        return self::csvRows([$table->columns, ...array_map(
+            static fn (array $row): array => array_map(self::cell(...), $row),
+            $table->rows,
+        )]);
+    }
+
+    /** @param list<string> $lines */
+    private static function csvLines(array $lines): string
+    {
+        return self::csvRows(array_map(static fn (string $line): array => [$line], $lines));
+    }
+
+    /**
+     * Rows as CSV: commas, double quotes around a value that needs them, a line each.
+     *
+     * @param list<list<string>> $rows
+     */
+    private static function csvRows(array $rows): string
+    {
+        $stream = fopen('php://memory', 'r+');
+        if ($stream === false) {
+            throw new LogicException('No memory stream to write CSV into');
+        }
+        foreach ($rows as $row) {
+            fputcsv($stream, $row, ',', '"', '');
+        }
+        rewind($stream);
+        $csv = (string) stream_get_contents($stream);
+        fclose($stream);
+
+        return $csv;
+    }
+
+    /** @throws JsonException */
+    private static function json(mixed $data): string
+    {
+        return json_encode(
+            $data,
+            JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+                | JSON_PRESERVE_ZERO_FRACTION,
+        ) . "\n";
     }
 }

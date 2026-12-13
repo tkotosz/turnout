@@ -1,6 +1,6 @@
 {
     "name": "tkotosz/turnout",
-    "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, console commands as pipelines (Symfony Console), a kernel and a container for projects, and its tools: serve, export, and view (with tkotosz/turnout-viewer)",
+    "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, console commands as pipelines (Symfony Console) and command-line applications of their own, a kernel and a container for projects, and its tools: serve, export, and view (with tkotosz/turnout-viewer)",
     "type": "library",
     "license": "MIT",
     "require": {

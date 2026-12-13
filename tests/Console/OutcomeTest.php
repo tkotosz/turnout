@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Console;
 
+use LogicException;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Turnout\Console\Message;
 use Turnout\Console\Outcome;
+use Turnout\Console\Table;
 use Turnout\Console\Tone;
 
 final class OutcomeTest extends TestCase
@@ -52,5 +55,38 @@ final class OutcomeTest extends TestCase
             self::assertSame(['one', 'two'], $outcome->messages[0]->lines ?? null);
         }
         self::assertSame(['one', 'two'], Outcome::text()->with(Tone::Note, ...$named)->messages[1]->lines ?? null);
+    }
+
+    public function testATableIsDataWithExitCodeZeroKeptByWith(): void
+    {
+        $table = new Table(['name'], [['ada']]);
+
+        self::assertEquals(new Outcome(0, [], $table), Outcome::table($table));
+        self::assertSame($table, Outcome::table($table)->with(Tone::Note, '1 user')->table);
+        self::assertSame($table, Outcome::table($table)->exitingWith(3)->table);
+    }
+
+    public function testExitingWithGivesAnotherCodeKeepingTheMessages(): void
+    {
+        self::assertEquals(
+            new Outcome(3, [new Message(Tone::Error, ['Not logged in'])]),
+            Outcome::failure('Not logged in')->exitingWith(3),
+        );
+        self::assertSame(0, Outcome::failure('x')->exitingWith(0)->code);
+        self::assertSame(125, Outcome::failure('x')->exitingWith(125)->code);
+    }
+
+    #[TestWith([-1])]
+    #[TestWith([126])]
+    #[TestWith([130])]
+    #[TestWith([255])]
+    public function testAnExitCodeTheShellOwnsIsRefused(int $code): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            "An exit code is between 0 and 125 (126 and up are the shell's, 130 is Ctrl+C), not $code",
+        );
+
+        Outcome::failure('x')->exitingWith($code);
     }
 }
