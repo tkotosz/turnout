@@ -52,10 +52,6 @@ jobs:
           repository: ${{ github.repository_owner }}/turnout-phpstan
           path: phpstan-extension
 
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-viewer
-          path: viewer
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -99,10 +95,6 @@ jobs:
           repository: ${{ github.repository_owner }}/turnout-phpstan
           path: phpstan-extension
 
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-viewer
-          path: viewer
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -140,10 +132,6 @@ jobs:
           repository: ${{ github.repository_owner }}/turnout-phpstan
           path: phpstan-extension
 
-      - uses: actions/checkout@v7
-        with:
-          repository: ${{ github.repository_owner }}/turnout-viewer
-          path: viewer
 
       - uses: shivammathur/setup-php@v2
         with:

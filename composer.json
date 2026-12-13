@@ -11,10 +11,6 @@
         {
             "type": "path",
             "url": "../phpstan-extension"
-        },
-        {
-            "type": "path",
-            "url": "../viewer"
         }
     ],
     "require": {
@@ -45,7 +41,7 @@
         "squizlabs/php_codesniffer": "^4.0",
         "tkotosz/turnout-phpstan": "dev-main",
         "tkotosz/turnout-schemas": "^0.2",
-        "tkotosz/turnout-viewer": "dev-main"
+        "tkotosz/turnout-viewer": "^0.1"
     },
     "suggest": {
         "nyholm/psr7": "A PSR-7/17 implementation, found by php-http/discovery (or guzzlehttp/psr7, laminas/laminas-diactoros)",

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "98b9b06aac2f971f01f73bd55608a3c1",
+    "content-hash": "dac6e6a397bbc2a00ed7c8e69d0c1b1e",
     "packages": [
         {
             "name": "cuyz/valinor",
@@ -4457,11 +4457,17 @@
         },
         {
             "name": "tkotosz/turnout-viewer",
-            "version": "dev-main",
+            "version": "0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/tkotosz/turnout-viewer.git",
+                "reference": "9f253b3aa7fb277f1c8d6a06015926314bfe94c9"
+            },
             "dist": {
-                "type": "path",
-                "url": "../viewer",
-                "reference": "87faa8f49b4237051be4e55b960cd1b7074be728"
+                "type": "zip",
+                "url": "https://api.github.com/repos/tkotosz/turnout-viewer/zipball/9f253b3aa7fb277f1c8d6a06015926314bfe94c9",
+                "reference": "9f253b3aa7fb277f1c8d6a06015926314bfe94c9",
+                "shasum": ""
             },
             "require": {
                 "opis/json-schema": "^2.6",
@@ -4488,33 +4494,31 @@
                     "Turnout\\Viewer\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Turnout\\Viewer\\Tests\\": "tests/"
-                }
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
             "description": "A read-only viewer for Turnout's typed two-track pipelines: each drawn as a railway, its recorded runs replayed on it",
             "keywords": [
+                "Viewer",
                 "pipeline",
                 "railway-oriented-programming",
                 "tracing",
-                "turnout",
-                "viewer"
+                "turnout"
             ],
-            "transport-options": {
-                "relative": true
-            }
+            "support": {
+                "issues": "https://github.com/tkotosz/turnout-viewer/issues",
+                "source": "https://github.com/tkotosz/turnout-viewer/tree/0.1.0"
+            },
+            "time": "2026-12-13T15:12:47+00:00",
+            "published-time": "2026-12-13T15:37:18+00:00"
         }
     ],
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
         "tkotosz/turnout-phpstan": 20,
-        "tkotosz/turnout-pipeline": 20,
-        "tkotosz/turnout-viewer": 20
+        "tkotosz/turnout-pipeline": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
