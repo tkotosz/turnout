@@ -357,8 +357,8 @@ application, in five kinds of tests, is in [Testing an application](testing.md).
 console commands (see [Console commands](console.md)). `vendor/bin/turnout list` lists them, and
 `vendor/bin/turnout help <command>` explains one. The tools:
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
-- **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: the viewer. It
-  draws the application and the console commands, lists the runs its `Traces` kept, and replays
+- **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: the viewer
+  (`tkotosz/turnout-viewer`, a development dependency). It draws the application and the console commands, lists the runs its `Traces` kept, and replays
   each one. With an editor (or `TURNOUT_EDITOR`), a step's file opens in it
   ([The viewer](viewer.md)).
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application

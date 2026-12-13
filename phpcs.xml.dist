@@ -9,7 +9,7 @@
     <file>tests</file>
     <file>docs/example</file>
     <file>bin/turnout</file>
-    <file>bin/viewer-server.php</file>
+    <file>bin/view-router.php</file>
 
     <arg name="colors"/>
     <arg value="sp"/>

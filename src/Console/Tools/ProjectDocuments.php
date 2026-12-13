@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Turnout\Console\Tools;
+
+use RuntimeException;
+use Turnout\Kernel;
+use Turnout\Pipeline\Export\PipelineExport;
+use Turnout\Viewer\Document;
+use Turnout\Viewer\Documents;
+use Turnout\Viewer\Folders;
+
+/**
+ * What `turnout view` shows (tkotosz/turnout-viewer), read on every request the viewer makes: the
+ * pipelines exported on the spot, a project's (its application and console commands) or those a
+ * file returns, and the documents in the folder of runs kept (the runs, and the version of each
+ * pipeline they ran on). A pipeline exported here is its newest version.
+ */
+final readonly class ProjectDocuments implements Documents
+{
+    /**
+     * @param string $root the project's folder: the documents give files relative to it
+     * @param ?string $file a file returning the pipelines (`['name' => $pipeline, …]`), or null for
+     *     the project's own
+     * @param ?string $traces a folder of runs kept, read instead of the project's
+     */
+    public function __construct(
+        private string $root,
+        private ?string $file = null,
+        private ?string $traces = null,
+    ) {
+    }
+
+    /** @throws RuntimeException when the project can't be booted, or the file gives no pipelines */
+    public function documents(): iterable
+    {
+        if ($this->file === null) {
+            $kernel = Kernel::boot($this->root);
+            $pipelines = $kernel->pipelines();
+            $traces = $this->traces ?? $kernel->traces()?->folder();
+        } else {
+            $pipelines = ProjectPipelines::fromFile($this->file);
+            $traces = $this->traces;
+        }
+        foreach ($pipelines as $name => $pipeline) {
+            $export = PipelineExport::of($pipeline->describe(), $this->root);
+            // read as the viewer reads a file: its objects as objects
+            $data = json_decode(json_encode($export, JSON_THROW_ON_ERROR), false, flags: JSON_THROW_ON_ERROR);
+            // newer than any file
+            yield new Document("$name (exported)", PHP_INT_MAX, $data);
+        }
+        if ($traces !== null) {
+            yield from new Folders([$traces])->documents();
+        }
+    }
+}

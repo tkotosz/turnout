@@ -6,7 +6,13 @@ shows: nothing is edited there, the pipelines are the code.
 
 ## Starting it
 
-In the project's folder:
+The viewer is a package of its own, installed for development (the skeleton has it):
+
+```sh
+composer require --dev tkotosz/turnout-viewer
+```
+
+Then, in the project's folder:
 
 ```sh
 vendor/bin/turnout view

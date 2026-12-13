@@ -111,6 +111,12 @@ final readonly class Traces
         return $result;
     }
 
+    /** The folder the runs are kept in: for the viewer to read. */
+    public function folder(): string
+    {
+        return $this->folder;
+    }
+
     /**
      * The runs kept of a pipeline, newest first.
      *
@@ -164,7 +170,7 @@ final readonly class Traces
             return;
         }
         $folder = $this->folderOf($name);
-        if (!self::folder($folder)) {
+        if (!self::folderMade($folder)) {
             return;
         }
         file_put_contents("$folder/{$trace['id']}.json", self::json($trace));
@@ -182,13 +188,14 @@ final readonly class Traces
     {
         $folder = rtrim($this->folder, '/') . '/' . self::DOCUMENTS;
         $file = $folder . '/' . basename($this->folderOf($name)) . "-$version.json";
-        if (is_file($file) || !self::folder($folder)) {
+        if (is_file($file) || !self::folderMade($folder)) {
             return;
         }
         file_put_contents($file, self::json(PipelineExport::of($pipeline->describe(), $this->root)));
     }
 
-    private static function folder(string $folder): bool
+    /** Whether the folder is there, made when it was not. */
+    private static function folderMade(string $folder): bool
     {
         return is_dir($folder) || mkdir($folder, 0o777, true) || is_dir($folder);
     }
