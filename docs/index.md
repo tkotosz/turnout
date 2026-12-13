@@ -18,6 +18,10 @@ A new application starts from the skeleton, a project ready to serve (see [A pro
 composer create-project tkotosz/turnout-skeleton my-api
 ```
 
+A larger application to read and run: [the demo](https://github.com/tkotosz/turnout-demo), a users API
+with eight use cases, four of them console commands too (`composer create-project
+tkotosz/turnout-demo`).
+
 An endpoint is a class giving its pipeline: its route, then the steps it runs, named by class and
 built by the container:
 
