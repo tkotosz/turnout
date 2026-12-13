@@ -301,6 +301,10 @@ public function answers(Terminal $terminal): array
   or one stuck.
 - **A command whose steps yield no report** ends at once on the first Ctrl+C, as any program.
   So does every command when PHP has no `pcntl` extension (on Windows).
+- **SIGTERM is taken the same way**: what `docker stop`, Kubernetes and systemd send to stop a
+  program. A long-running command (a worker whose step yields a report between rounds) ends its
+  round, writes its outcome and exits with 143 (`Outcome::TERMINATED`, 128 + SIGTERM); a second
+  SIGTERM ends it at once. `Stopping… (asked to stop)` is written on the error output.
 
 Write the summary with `Tone::Note`, on the error output, so `> file` keeps only the lines:
 `Outcome::text()->with(Tone::Note, "Stopped after $followed->lines lines")`.
@@ -318,7 +322,7 @@ Write the summary with `Tone::Note`, on the error output, so `> file` keeps only
 
 `->with(Tone::Warning, 'the list is cut at 100')` adds a message after the others: `Tone::Note`
 (a `[NOTE]` block) and `Tone::Warning` go to the error output. A run stopped by Ctrl+C exits with
-130 (`Outcome::INTERRUPTED`). The lines are
+130 (`Outcome::INTERRUPTED`), one stopped by SIGTERM with 143 (`Outcome::TERMINATED`). The lines are
 written as they are: a `<` in a name is not taken for markup.
 
 ### Exit codes of its own

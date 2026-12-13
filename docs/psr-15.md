@@ -70,6 +70,46 @@ foreach (['/orders/7', '/about'] as $path) {
 /about: the existing application
 ```
 
+## Middleware around the application
+
+A project lists the PSR-15 middleware every request goes through before its application: a class
+implementing `Middlewares`, named in `config/services.php` (`Middlewares::class => Stack::class`),
+gives their classes in order, and the container makes each one. The first listed sees the request
+first and the response last. For what the whole application needs and its pipeline should not
+carry: a correlation id read from a header and kept for the logs, a tracing span, a request
+counter. A middleware may answer itself, without passing the request on.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Psr\Http\Server\MiddlewareInterface;
+use Turnout\Http\Middlewares;
+
+require 'vendor/autoload.php';
+
+/** The middleware of a project, in order: the first sees each request first. */
+final readonly class Stack implements Middlewares
+{
+    /** @return list<class-string<MiddlewareInterface>> */
+    public function middlewares(): array
+    {
+        return [];
+    }
+}
+
+echo count(new Stack()->middlewares()), " middleware\n";
+```
+
+```text
+0 middleware
+```
+
+`Kernel::handle()` and `Kernel::serve()` answer through them; without `Middlewares` defined the
+application answers alone. `Turnout\Http\Stack` is the same on its own: a list of middleware in
+front of any request handler, `new Stack([$correlation, $tracing], $handler)`.
+
 ## A front controller
 
 In a project, the front controller is `Kernel::boot(dirname(__DIR__))->serve()`: the kernel

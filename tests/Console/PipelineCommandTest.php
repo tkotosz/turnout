@@ -35,8 +35,12 @@ final class PipelineCommandTest extends TestCase
         $asksOnly = Pipeline::for(DeleteInput::class)->pipe(AskOnly::class);
         $nothing = Pipeline::for(DeleteInput::class)->pipe(static fn (DeleteInput $i): Outcome => Outcome::text('x'));
 
-        self::assertSame([\SIGINT], self::command($reports)->getSubscribedSignals());
-        self::assertSame([\SIGINT], self::command($heldReports)->getSubscribedSignals(), 'in a pipeline it holds');
+        self::assertSame([\SIGINT, \SIGTERM], self::command($reports)->getSubscribedSignals());
+        self::assertSame(
+            [\SIGINT, \SIGTERM],
+            self::command($heldReports)->getSubscribedSignals(),
+            'in a pipeline it holds',
+        );
         self::assertSame([], self::command($asksOnly)->getSubscribedSignals(), 'a question cannot be stopped');
         self::assertSame([], self::command($nothing)->getSubscribedSignals());
     }

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Turnout;
 
+use Http\Discovery\Psr17Factory;
 use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
@@ -19,8 +21,10 @@ use Turnout\Console\Guard;
 use Turnout\Console\InputClass;
 use Turnout\Console\PipelineCommand;
 use Turnout\Http\Cors;
+use Turnout\Http\Emitter;
 use Turnout\Http\Handler;
-use Turnout\Http\Server;
+use Turnout\Http\Middlewares;
+use Turnout\Http\Stack;
 use Turnout\Log\LogFailures;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
@@ -35,7 +39,8 @@ use Turnout\Trace\Traces;
  * workers hand it requests (it is a PSR-15 request handler); `vendor/bin/turnout`, or the
  * application's own binary, runs its commands. What the services define, it uses: `Traces` keeps
  * the runs, an `Observer` is told about them, `Cors` says which cross-origin requests are allowed,
- * a `LoggerInterface` logs what breaks, a `Guard` decides which commands may run. Its
+ * a `LoggerInterface` logs what breaks, a `Guard` decides which commands may run, `Middlewares`
+ * lists the PSR-15 middleware every request goes through first. Its
  * `Environment` (`APP_ENV`, the `.env` files) is in the container for the definitions.
  */
 final class Kernel implements RequestHandlerInterface
@@ -43,7 +48,7 @@ final class Kernel implements RequestHandlerInterface
     /** @var Pipeline<ServerRequestInterface, ResponseInterface, never>|null built the first time it is asked for */
     private ?Pipeline $app = null;
 
-    private ?Handler $handler = null;
+    private ?RequestHandlerInterface $handler = null;
 
     private function __construct(private readonly Container $container)
     {
@@ -89,22 +94,47 @@ final class Kernel implements RequestHandlerInterface
         )));
     }
 
-    /** Answers the request PHP received, or the one given, and sends the response (see `Server`). */
+    /**
+     * Answers the request PHP received (read from its globals with the PSR-7 implementation
+     * installed, found by php-http/discovery), or the one given, and sends the response
+     * (`Emitter`), as `Server::serve()` does, through the middleware the services list.
+     */
     public function serve(?ServerRequestInterface $request = null): void
     {
-        Server::serve($this->app(), $this->traces(), $this->observer(), $request, $this->cors());
+        $request ??= new Psr17Factory()->createServerRequestFromGlobals();
+
+        Emitter::emit($this->handle($request));
     }
 
+    /** The request answered: through the middleware the services list (`Middlewares`), then the application. */
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $this->handler ??= new Handler(
+        $this->handler ??= new Stack($this->middlewares(), new Handler(
             $this->app(),
             $this->observer(),
             $this->traces(),
             $this->cors(),
-        );
+        ));
 
         return $this->handler->handle($request);
+    }
+
+    /**
+     * The middleware the services list (`Middlewares::class => …`; none without it), each made by
+     * the container.
+     *
+     * @return list<MiddlewareInterface>
+     */
+    private function middlewares(): array
+    {
+        if (!$this->container->has(Middlewares::class)) {
+            return [];
+        }
+
+        return array_map(
+            fn (string $class): MiddlewareInterface => $this->container->get($class),
+            $this->container->get(Middlewares::class)->middlewares(),
+        );
     }
 
     /** The cross-origin requests allowed, when the services define them (`Cors::class => …`). */

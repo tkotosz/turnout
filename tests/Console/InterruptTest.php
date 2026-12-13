@@ -48,6 +48,24 @@ final class InterruptTest extends TestCase
         self::assertStringContainsString('Stopping…', $err);
     }
 
+    public function testSigtermStopsAStepThatCanStopAsCtrlCDoesExitCode143(): void
+    {
+        [$code, $out, $err] = self::interrupt('follow', 'line 3', 1, \SIGTERM);
+
+        self::assertSame(143, $code);
+        self::assertMatchesRegularExpression('/^(line \d+\n)+$/', $out);
+        self::assertStringContainsString('Stopping… (asked to stop)', $err);
+        self::assertStringContainsString('[NOTE] Stopped after', $err, 'its round ended, the outcome written');
+    }
+
+    public function testTheSecondSigtermEndsAStepThatCannotStop(): void
+    {
+        [$code, , $err] = self::interrupt('stubborn', null, 2, \SIGTERM);
+
+        self::assertSame(143, $code);
+        self::assertStringContainsString('Stopping…', $err);
+    }
+
     public function testACommandYieldingNoReportEndsOnTheFirstCtrlC(): void
     {
         [$code, $out, $err] = self::interrupt('plain', 'started', 1);
@@ -104,12 +122,12 @@ final class InterruptTest extends TestCase
     }
 
     /**
-     * Runs the fixture's command, waits for its output to show $after (or a moment), sends SIGINT
-     * $times times.
+     * Runs the fixture's command, waits for its output to show $after (or a moment), sends the
+     * signal (SIGINT unless told) $times times.
      *
      * @return array{int, string, string} the exit code, the output, the error output
      */
-    private static function interrupt(string $command, ?string $after, int $times): array
+    private static function interrupt(string $command, ?string $after, int $times, int $signal = \SIGINT): array
     {
         $process = proc_open(
             [PHP_BINARY, dirname(__DIR__) . '/Fixtures/follow.php', $command],
@@ -128,7 +146,7 @@ final class InterruptTest extends TestCase
             $err .= (string) stream_get_contents($pipes[2]);
         }
         for ($i = 0; $i < $times; ++$i) {
-            proc_terminate($process, \SIGINT);
+            proc_terminate($process, $signal);
             usleep(100_000);
         }
         $until = microtime(true) + 5;
