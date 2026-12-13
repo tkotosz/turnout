@@ -11,3 +11,4 @@
 /.readthedocs.yaml export-ignore
 /phpstan-bleeding-edge.neon export-ignore
 /phpstan-bleeding-edge-baseline.neon export-ignore
+/infection.json5   export-ignore
