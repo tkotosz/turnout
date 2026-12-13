@@ -57,6 +57,7 @@ In an existing project:
 composer require tkotosz/turnout
 composer require nyholm/psr7
 composer require --dev tkotosz/turnout-phpstan
+composer require --dev tkotosz/turnout-viewer
 ```
 
 The framework uses only the PSR-7/17 interfaces: the application installs an implementation

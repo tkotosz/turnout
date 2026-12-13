@@ -189,6 +189,7 @@ In an existing project:
 composer require tkotosz/turnout
 composer require nyholm/psr7                        # a PSR-7/17 implementation: this one, or any other
 composer require --dev tkotosz/turnout-phpstan   # Turnout's PHPStan support: errors left, routes' parameters
+composer require --dev tkotosz/turnout-viewer    # the viewer, for `vendor/bin/turnout view`
 ```
 
 The framework uses only the PSR-7/17 interfaces, and finds the implementation installed
@@ -229,10 +230,9 @@ commands beside these tools:
 
 - **`vendor/bin/turnout serve [--port 8000]`**: serves the project with PHP's built-in server.
 - **`vendor/bin/turnout view [--port 8070] [--editor vscode|zed|phpstorm]`**: serves the viewer
-  (its build is in `dist/viewer`) on the application and the console commands, exported fresh on
-  every request, and on the
-  runs its `Traces` keep, to replay. With an editor (or `TURNOUT_EDITOR`), a step's file is a
-  link opening it there; with none, no links.
+  (`tkotosz/turnout-viewer`, a development dependency) on the application and the console
+  commands, exported fresh on every request, and on the runs its `Traces` keep, to replay. With an
+  editor (or `TURNOUT_EDITOR`), a step's file is a link opening it there; with none, no links.
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
 
@@ -240,7 +240,8 @@ Outside a project, `view` and `export` take the pipelines a file returns (`--pip
 pipelines.php`, `return ['Users' => $pipeline, …];`), and `view` the runs kept in a folder
 (`--traces var/traces`).
 
-The viewer is also a project of its own, started on folders of documents wherever they come from.
+The viewer is a package of its own ([tkotosz/turnout-viewer](https://github.com/tkotosz/turnout-viewer)):
+`vendor/bin/turnout-viewer <folder> …` starts it on folders of documents, wherever they come from.
 
 ## Developing it
 
@@ -259,9 +260,6 @@ copies them again.
 
 The docs build with Sphinx (`docs/requirements.txt`), strictly: `sphinx-build -W --keep-going docs
 docs/_build/html`.
-
-`dist/viewer` is the viewer's build, copied in from the viewer repository (`npm run ship` there)
-and committed: an application needs no Node.
 
 ## License
 

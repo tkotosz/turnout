@@ -8,10 +8,13 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Turnout\Viewer\EditorLink;
+use Turnout\Viewer\Server;
 
 /**
- * `turnout view`: the viewer, served by PHP's built-in server (`bin/viewer-server.php`) on the
- * project's pipelines, exported fresh on every request, and the runs its `Traces` keep.
+ * `turnout view`: the viewer (tkotosz/turnout-viewer, installed for development), served by PHP's
+ * built-in server (`bin/view-router.php`) on the project's pipelines, exported fresh on every
+ * request, and the runs its `Traces` keep.
  */
 #[AsCommand(
     'view',
@@ -35,12 +38,17 @@ final readonly class View
         string $editor = '',
         #[Option('A file returning the pipelines: [\'name\' => $pipeline, …]')] string $pipelines = '',
     ): int {
+        if (!class_exists(Server::class)) {
+            $io->getErrorStyle()->error(
+                'The viewer is a package of its own, for development: composer require --dev tkotosz/turnout-viewer',
+            );
+
+            return Command::FAILURE;
+        }
         $editor = $editor !== '' ? $editor : (string) getenv('TURNOUT_EDITOR');
-        if (
-            $editor !== ''
-            && !in_array($editor, ['vscode', 'zed', 'phpstorm'], true)
-            && !(str_contains($editor, '{file}') && str_contains($editor, '{line}'))
-        ) {
+        // the documents give files relative to the project: the address makes them whole
+        $link = EditorLink::template($editor, $this->folder);
+        if ($editor !== '' && $link === null) {
             $io->getErrorStyle()->error(
                 "--editor is vscode, zed, phpstorm, or an address with {file} and {line}: \"$editor\"",
             );
@@ -58,13 +66,15 @@ final readonly class View
             return Command::FAILURE;
         }
         $io->writeln("The viewer, on http://127.0.0.1:$port (Ctrl+C to stop)");
-        putenv("TURNOUT_VIEW_EDITOR=$editor");
+        putenv('TURNOUT_VIEW_EDITOR=' . ($link ?? ''));
         putenv("TURNOUT_VIEW_AUTOLOAD=$this->autoload");
         putenv('TURNOUT_VIEW_ROOT=' . ($project ? $this->folder : ''));
         putenv('TURNOUT_VIEW_FILE=' . ($file ?? ''));
         putenv('TURNOUT_VIEW_TRACES=' . ($traces === '' ? '' : (realpath($traces) ?: $traces)));
 
         // stopped with this command, never left running on its own
-        return Foreground::run([PHP_BINARY, '-S', "127.0.0.1:$port", dirname(__DIR__, 3) . '/bin/viewer-server.php']);
+        $router = dirname(__DIR__, 3) . '/bin/view-router.php';
+
+        return Foreground::run([PHP_BINARY, '-q', '-S', "127.0.0.1:$port", $router]);
     }
 }

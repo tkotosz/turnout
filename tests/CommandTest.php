@@ -130,9 +130,10 @@ final class CommandTest extends TestCase
         }
         self::remove($folder);
 
-        self::assertSame('["Hello API","Greet command"]', $names);
+        self::assertSame('["Greet command","Hello API"]', $names, 'in alphabetical order');
         self::assertIsArray($runs);
         self::assertSame(['GET /hello/{name}'], array_column($runs, 'label'));
+        self::assertSame([true], array_column($runs, 'versionKept'), 'replayable on the pipeline exported');
     }
 
     public function testViewLinksFilesToTheEditorOnlyWhenOneIsGiven(): void
