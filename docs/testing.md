@@ -252,5 +252,6 @@ $answer = Kernel::boot(dirname(__DIR__, 2), [Traces::class => null])
 self::assertSame(201, Responses::status($answer));
 ```
 
-A command line is run with Symfony's `ApplicationTester` on the commands the kernel gives
-(`$console->addCommands($kernel->commands())`; see [Console commands](console.md#testing-it)).
+A command line is run with `CommandLines::run()` on a console with the commands the kernel gives,
+the output and the error output apart (see [Console commands](console.md#testing-it)), or as a real
+process with `CommandLines::process()`, the binary or the phar of a command-line application.

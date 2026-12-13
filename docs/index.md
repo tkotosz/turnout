@@ -74,7 +74,8 @@ end with, and reads a route's pattern into the types of its parameters. With
 itself.
 
 Console commands are pipelines too, run by `vendor/bin/turnout` on Symfony Console (see
-[Console commands](console.md)).
+[Console commands](console.md)), or by an application's own binary, shipped as a phar (see
+[Command-line applications](command-line-apps.md)).
 
 The framework hands the application the request as PSR-7 has it. What the application reads from
 it (a body into a typed value, a header), and how, is its own: a step like any other.
@@ -94,5 +95,6 @@ psr-15
 tracing
 viewer
 console
+command-line-apps
 testing
 ```

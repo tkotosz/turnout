@@ -107,7 +107,7 @@ final class ConsoleTest extends TestCase
         self::assertSame(2, $code);
         self::assertStringContainsString('--times: The value given is not a valid integer.', $tester->getDisplay());
         self::assertStringContainsString(
-            'hello:greet [--times TIMES] [-l|--loud] [--steps] [--] [<name>]',
+            'hello:greet [--times TIMES] [-l|--loud] [--steps] [--format FORMAT] [--] [<name>]',
             $tester->getDisplay(),
             'the usage line',
         );
@@ -180,8 +180,8 @@ final class ConsoleTest extends TestCase
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
-            "The console command list: the name is taken (the framework's tools and Symfony's own take serve, "
-            . 'view, export, help, list, completion); give it a group, app:list',
+            "The console command list: the name is taken (Symfony's own take help, list, completion; "
+            . "the turnout tool's serve, view, export); give it a group, app:list",
         );
 
         Console::application(self::MISTAKES, self::autoload());

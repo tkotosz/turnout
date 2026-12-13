@@ -12,9 +12,10 @@ use Turnout\Console\Tools\View;
 use Turnout\Kernel;
 
 /**
- * The `turnout` command (`vendor/bin/turnout`): Symfony's console with the framework's tools
- * (`serve`, `view`, `export`) and, run in a project's folder (one with `config/services.php`),
- * the application's commands (see `Commands`).
+ * The consoles: the `turnout` command (`vendor/bin/turnout`), Symfony's console with the
+ * framework's tools (`serve`, `view`, `export`) and, run in a project's folder (one with
+ * `config/services.php`), the application's commands (see `Commands`); and a standalone
+ * application's own binary, with only its commands (`standalone()`).
  */
 final readonly class Console
 {
@@ -30,18 +31,42 @@ final readonly class Console
         $application->addCommand(new View($folder, $autoload));
         $application->addCommand(new Export($folder));
         if (is_file("$folder/config/services.php")) {
-            foreach (Kernel::boot($folder)->commands() as $command) {
-                $name = (string) $command->getName();
-                if ($application->has($name)) {
-                    throw new LogicException(
-                        "The console command $name: the name is taken (the framework's tools and Symfony's own "
-                        . "take serve, view, export, help, list, completion); give it a group, app:$name",
-                    );
-                }
-                $application->addCommand($command);
-            }
+            self::add(Kernel::boot($folder), $application);
         }
 
         return $application;
+    }
+
+    /**
+     * A command-line application of its own: its binary, with its name and version (`--version`),
+     * its commands and Symfony's own (`help`, `list`, `completion`), none of the framework's tools.
+     * The binary boots its own folder, wherever it is run from (a phar too):
+     *
+     *     $kernel = Kernel::boot(dirname(__DIR__));
+     *     exit(Console::standalone($kernel, 'Ackroyd', '1.2.0')->run());
+     *
+     * @throws LogicException when an application's command takes the name of another
+     */
+    public static function standalone(Kernel $kernel, string $name, string $version): Application
+    {
+        $application = new Application($name, $version);
+        self::add($kernel, $application);
+
+        return $application;
+    }
+
+    /** @throws LogicException when a command takes the name of another */
+    private static function add(Kernel $kernel, Application $application): void
+    {
+        foreach ($kernel->commands() as $command) {
+            $name = (string) $command->getName();
+            if ($application->has($name)) {
+                throw new LogicException(
+                    "The console command $name: the name is taken (Symfony's own take help, list, completion; "
+                    . "the turnout tool's serve, view, export); give it a group, app:$name",
+                );
+            }
+            $application->addCommand($command);
+        }
     }
 }

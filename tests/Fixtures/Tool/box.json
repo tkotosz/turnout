@@ -1,0 +1,12 @@
+{
+    "main": "bin/tool",
+    "output": "tool.phar",
+    "force-autodiscovery": true,
+    "directories": [
+        "config"
+    ],
+    "replacements": {
+        "version": "1.2.3"
+    },
+    "check-requirements": false
+}
