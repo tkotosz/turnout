@@ -66,7 +66,10 @@ final class JoinTeamEndpointTest extends TestCase
         $answer = self::send($request, StandIn::giving(new Member(7, 'ada@example.com')));
 
         self::assertSame(400, Responses::status($answer));
-        self::assertSame('the body is not JSON: Syntax error', Responses::problem($answer)['detail']);
+        // PHP's own words for what is wrong (8.6 adds where: "near location 1:11")
+        $detail = Responses::problem($answer)['detail'];
+        self::assertIsString($detail);
+        self::assertStringStartsWith('the body is not JSON: Syntax error', $detail);
     }
 
     private static function send(ServerRequestInterface $request, StandIn $joinTeam): mixed

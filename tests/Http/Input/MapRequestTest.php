@@ -170,13 +170,14 @@ final class MapRequestTest extends TestCase
             $reasons[] = $unreadable->reason;
         }
 
+        // PHP's own words for what is wrong (8.6 adds where: "near location 1:11")
+        self::assertStringStartsWith('the body is not JSON: Syntax error', $reasons[0]);
         self::assertSame([
-            'the body is not JSON: Syntax error',
             'the body is JSON, but not an object',
             'the body is JSON, but not an object',
             'a body of type application/xml: send JSON (application/json) or a form',
             'a body with no Content-Type: send JSON (application/json) or a form',
-        ], $reasons);
+        ], array_slice($reasons, 1));
     }
 
     public function testABodyTooLongIsUnreadable(): void
