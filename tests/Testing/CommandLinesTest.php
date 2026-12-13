@@ -24,6 +24,7 @@ final class CommandLinesTest extends TestCase
 
         self::assertSame([0, "ada\n"], [$ran->code, $ran->output]);
         self::assertStringContainsString('[NOTE] greeted', $ran->errors);
+        self::assertStringNotContainsString("\e[", $ran->errors, 'no colors');
     }
 
     public function testNothingIsAskedWithoutAnswers(): void
@@ -41,6 +42,19 @@ final class CommandLinesTest extends TestCase
         self::assertSame(0, $ran->code);
         self::assertStringContainsString('Who?', $ran->output);
         self::assertStringEndsWith("grace\n", $ran->output);
+    }
+
+    public function testAnswersAreALineEach(): void
+    {
+        $ran = CommandLines::run(self::twoQuestions(), ['pair'], ['ada', 'grace']);
+
+        self::assertStringEndsWith("ada & grace\n", $ran->output);
+    }
+
+    public function testAQuietRunLeavesTheNextOneAsItIs(): void
+    {
+        self::assertSame('', CommandLines::run(self::console(), ['greet', 'ada', '-q'])->output);
+        self::assertSame("ada\n", CommandLines::run(self::console(), ['greet', 'ada'])->output);
     }
 
     public function testOptionsAreReadAsTheShellGivesThem(): void
@@ -65,6 +79,18 @@ final class CommandLinesTest extends TestCase
         self::assertEquals(new CommandLineResult(3, realpath($folder) . '|hello', 'aside'), $ran);
     }
 
+    public function testAProcessInheritsTheTestsVariables(): void
+    {
+        putenv('TURNOUT_INHERITED=yes');
+        try {
+            $ran = CommandLines::process(['php', '-r', 'echo getenv("TURNOUT_INHERITED");']);
+        } finally {
+            putenv('TURNOUT_INHERITED');
+        }
+
+        self::assertSame('yes', $ran->output);
+    }
+
     public function testAProcessWritingMuchOnBothOutputsDoesNotHang(): void
     {
         $ran = CommandLines::process([
@@ -75,6 +101,20 @@ final class CommandLinesTest extends TestCase
         ]);
 
         self::assertSame([0, 202000, 202000], [$ran->code, strlen($ran->output), strlen($ran->errors)]);
+    }
+
+    private static function twoQuestions(): Application
+    {
+        $console = new Application();
+        $console->addCommand(new PipelineCommand(
+            new Command('pair', 'Pairs'),
+            Pipeline::for(AskedPair::class)->pipe(
+                static fn (AskedPair $pair): Outcome => Outcome::text("$pair->first & $pair->second"),
+            ),
+            InputClass::of(AskedPair::class),
+        ));
+
+        return $console;
     }
 
     private static function console(): Application

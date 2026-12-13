@@ -18,6 +18,22 @@ final class TableTest extends TestCase
         self::assertSame([['name' => 'ada', 'age' => 36], ['name' => 'grace', 'age' => 85]], $table->keyed());
     }
 
+    public function testColumnsNamedByNumbersStayNames(): void
+    {
+        $table = Table::of([['2026' => 'ada', 'name' => 'x']]);
+
+        self::assertSame(['2026', 'name'], $table->columns, 'PHP keys an array by number: still names');
+        self::assertSame([['2026' => 'ada', 'name' => 'x']], $table->keyed());
+    }
+
+    public function testARowWithANumberColumnTheOthersLackIsRefused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Row 2 has 7, not a column (name)');
+
+        Table::of([['name' => 'ada'], ['name' => 'grace', '7' => 'x']]);
+    }
+
     public function testColumnsGivenChooseTheOrderAndNameAnEmptyTablesColumns(): void
     {
         self::assertEquals(

@@ -29,5 +29,10 @@ final class CommandTagsTest extends TestCase
         );
         self::assertSame('One statement', new Command('a:b', 'One statement')->described());
         self::assertSame('[write]', new Command('a:b', tags: [Kind::Write])->described());
+        self::assertSame(
+            'Urgent [3]',
+            new Command('a:b', 'Urgent', [Priority::High])->described(),
+            'an int-backed case',
+        );
     }
 }

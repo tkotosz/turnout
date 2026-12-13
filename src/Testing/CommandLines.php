@@ -43,7 +43,7 @@ final class CommandLines
     {
         $input = new ArgvInput(['console', ...$arguments]);
         $input->setInteractive($answers !== []);
-        $input->setStream(self::memory(implode(PHP_EOL, $answers) . PHP_EOL));
+        $input->setStream(self::memory(...$answers));
         $errors = new StreamOutput(self::memory(), decorated: false);
         $output = new class (self::memory(), $errors) extends StreamOutput implements ConsoleOutputInterface {
             /** @var array<ConsoleSectionOutput> */
@@ -77,18 +77,9 @@ final class CommandLines
             }
         };
         $console->setAutoExit(false);
-        // the verbosity a run before left in the environment (Symfony keeps it there) is not this one's
-        $verbosity = getenv('SHELL_VERBOSITY');
-        putenv('SHELL_VERBOSITY');
-        unset($_ENV['SHELL_VERBOSITY'], $_SERVER['SHELL_VERBOSITY']);
-        try {
-            $code = $console->run($input, $output);
-        } finally {
-            putenv($verbosity === false ? 'SHELL_VERBOSITY' : "SHELL_VERBOSITY=$verbosity");
-            unset($_ENV['SHELL_VERBOSITY'], $_SERVER['SHELL_VERBOSITY']);
-        }
+        $code = $console->run($input, $output);
 
-        return new CommandLineResult($code, self::written($output), self::written($errors));
+        return new CommandLineResult($code, self::read($output->getStream()), self::read($errors->getStream()));
     }
 
     /**
@@ -102,10 +93,13 @@ final class CommandLines
      */
     public static function process(array $command, ?string $folder = null, array $environment = []): CommandLineResult
     {
+        // the outputs go to files, so a process writing much on both never waits for a reader
+        $output = self::file();
+        $errors = self::file();
         $pipes = [];
         $process = proc_open(
             $command,
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            [0 => ['pipe', 'r'], 1 => $output, 2 => $errors],
             $pipes,
             $folder,
             [...getenv(), ...$environment],
@@ -114,50 +108,57 @@ final class CommandLines
             throw new LogicException('Cannot start ' . implode(' ', $command));
         }
         fclose($pipes[0]);
-        // both read at once, so a process filling one pipe never waits on the other
-        stream_set_blocking($pipes[1], false);
-        stream_set_blocking($pipes[2], false);
-        $output = '';
-        $errors = '';
-        while (!feof($pipes[1]) || !feof($pipes[2])) {
-            $read = array_values(array_filter([$pipes[1], $pipes[2]], static fn ($pipe): bool => !feof($pipe)));
-            $write = null;
-            $except = null;
-            if (stream_select($read, $write, $except, 1) === false) {
-                break;
-            }
-            $output .= (string) stream_get_contents($pipes[1]);
-            $errors .= (string) stream_get_contents($pipes[2]);
-        }
-        fclose($pipes[1]);
-        fclose($pipes[2]);
+        $code = proc_close($process);
 
-        return new CommandLineResult(proc_close($process), $output, $errors);
+        return new CommandLineResult($code, self::read($output), self::read($errors));
     }
 
     /**
-     * A stream in memory, holding the text given.
+     * A stream in memory, holding the lines given, each ended.
      *
      * @return resource
      * @throws LogicException when it cannot be opened
      */
-    private static function memory(string $text = '')
+    private static function memory(string ...$lines)
     {
         $stream = fopen('php://memory', 'r+');
         if ($stream === false) {
             throw new LogicException('Cannot open a memory stream');
         }
-        fwrite($stream, $text);
+        foreach ($lines as $line) {
+            fwrite($stream, $line . PHP_EOL);
+        }
         rewind($stream);
 
         return $stream;
     }
 
-    private static function written(StreamOutput $output): string
+    /**
+     * A temporary file, removed when closed.
+     *
+     * @return resource
+     * @throws LogicException when it cannot be made
+     */
+    private static function file()
     {
-        $stream = $output->getStream();
-        rewind($stream);
+        $file = tmpfile();
+        if ($file === false) {
+            throw new LogicException('Cannot make a temporary file for an output');
+        }
 
-        return (string) stream_get_contents($stream);
+        return $file;
+    }
+
+    /**
+     * Everything written to a stream, from its start.
+     *
+     * @param resource $stream
+     */
+    private static function read($stream): string
+    {
+        rewind($stream);
+        $text = stream_get_contents($stream);
+
+        return $text === false ? '' : $text;
     }
 }

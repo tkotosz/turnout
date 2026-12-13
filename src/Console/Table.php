@@ -41,9 +41,10 @@ final readonly class Table
 
     /**
      * A table of rows keyed by column: the columns are the first row's keys, or those given (for
-     * an empty table, or to choose their order).
+     * an empty table, or to choose their order). A column named by a number (`'2026'`, which PHP
+     * keeps as an integer key) is still a name.
      *
-     * @param list<array<string, scalar|null>> $rows
+     * @param list<array<array-key, scalar|null>> $rows
      * @param list<string> $columns
      * @throws LogicException when a row lacks a column, or has one the others do not
      */
@@ -75,9 +76,10 @@ final readonly class Table
     }
 
     /**
-     * The rows keyed by column, as JSON writes them.
+     * The rows keyed by column, as JSON writes them (a column named by a number is an integer key,
+     * as PHP keeps it, and a name in JSON).
      *
-     * @return list<array<string, scalar|null>>
+     * @return list<array<array-key, scalar|null>>
      */
     #[NoThrow]
     public function keyed(): array

@@ -333,37 +333,39 @@ final class PipelineCommand extends SymfonyCommand
 
     private static function csv(Table $table): string
     {
-        return self::csvRows([$table->columns, ...array_map(
-            static fn (array $row): array => array_map(self::cell(...), $row),
-            $table->rows,
-        )]);
+        $csv = self::csvRow($table->columns);
+        foreach ($table->rows as $row) {
+            $csv .= self::csvRow(array_map(self::cell(...), $row));
+        }
+
+        return $csv;
     }
 
     /** @param list<string> $lines */
     private static function csvLines(array $lines): string
     {
-        return self::csvRows(array_map(static fn (string $line): array => [$line], $lines));
+        $csv = '';
+        foreach ($lines as $line) {
+            $csv .= self::csvRow([$line]);
+        }
+
+        return $csv;
     }
 
     /**
-     * Rows as CSV: commas, double quotes around a value that needs them, a line each.
+     * A row of CSV, as RFC 4180 writes it: values between commas, a value with a comma, a double
+     * quote or a line break between double quotes (a double quote in it doubled).
      *
-     * @param list<list<string>> $rows
+     * @param list<string> $values
      */
-    private static function csvRows(array $rows): string
+    private static function csvRow(array $values): string
     {
-        $stream = fopen('php://memory', 'r+');
-        if ($stream === false) {
-            throw new LogicException('No memory stream to write CSV into');
-        }
-        foreach ($rows as $row) {
-            fputcsv($stream, $row, ',', '"', '');
-        }
-        rewind($stream);
-        $csv = (string) stream_get_contents($stream);
-        fclose($stream);
-
-        return $csv;
+        return implode(',', array_map(
+            static fn (string $value): string => strpbrk($value, ",\"\r\n") === false
+                ? $value
+                : '"' . str_replace('"', '""', $value) . '"',
+            $values,
+        )) . "\n";
     }
 
     /** @throws JsonException */

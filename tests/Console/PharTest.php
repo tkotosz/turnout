@@ -125,8 +125,7 @@ final class PharTest extends TestCase
         string $folder,
         string $home,
         array $environment = [],
-    ): CommandLineResult
-    {
+    ): CommandLineResult {
         return CommandLines::process(
             [PHP_BINARY, self::$phar, ...$arguments],
             $folder,

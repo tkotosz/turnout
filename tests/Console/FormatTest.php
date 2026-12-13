@@ -7,6 +7,7 @@ namespace Turnout\Tests\Console;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Tester\CommandCompletionTester;
 use Turnout\Console\Command;
 use Turnout\Console\Console;
 use Turnout\Console\InputClass;
@@ -49,6 +50,44 @@ final class FormatTest extends TestCase
         self::assertStringContainsString('[NOTE] 2 tunnels', $ran->errors);
     }
 
+    public function testJsonIsPrettyEndingWithALineBreak(): void
+    {
+        $ran = CommandLines::run(
+            self::console(Outcome::table(new Table(['path', 'name', 'ratio'], [['a/b', 'Éva', 1.0]]))),
+            ['data', '--format', 'json'],
+        );
+
+        self::assertSame(
+            "[\n    {\n        \"path\": \"a/b\",\n        \"name\": \"Éva\",\n        \"ratio\": 1.0\n    }\n]\n",
+            $ran->output,
+        );
+    }
+
+    public function testEveryMessageGoesToTheErrorOutputBesideTheData(): void
+    {
+        $ran = CommandLines::run(
+            self::console(
+                Outcome::table(new Table(['n'], []))->with(Tone::Note, 'first')->with(Tone::Warning, 'second'),
+            ),
+            ['data', '--format', 'csv'],
+        );
+
+        self::assertSame("n\n", $ran->output);
+        self::assertStringContainsString('[NOTE] first', $ran->errors);
+        self::assertStringContainsString('[WARNING] second', $ran->errors);
+    }
+
+    public function testTheFormatsAreSuggestedForCompletion(): void
+    {
+        $command = new PipelineCommand(
+            new Command('data', 'Data'),
+            Pipeline::for(NoInput::class)->pipe(static fn (NoInput $input): Outcome => Outcome::text('x')),
+            InputClass::of(NoInput::class),
+        );
+
+        self::assertSame(['text', 'csv', 'json'], new CommandCompletionTester($command)->complete(['--format=']));
+    }
+
     public function testCsvWritesAHeaderRowThenARowEach(): void
     {
         $ran = CommandLines::run(self::tool(), ['tunnels:list', '--format=csv']);
@@ -61,9 +100,13 @@ final class FormatTest extends TestCase
         $ran = CommandLines::run(self::console(Outcome::table(new Table(['name', 'note'], [
             ['Lovelace, Ada', 'said "hello"'],
             ['grace', null],
+            ["two\nlines", "a\rreturn"],
         ]))), ['data', '--format', 'csv']);
 
-        self::assertSame("name,note\n\"Lovelace, Ada\",\"said \"\"hello\"\"\"\ngrace,\n", $ran->output);
+        self::assertSame(
+            "name,note\n\"Lovelace, Ada\",\"said \"\"hello\"\"\"\ngrace,\n\"two\nlines\",\"a\rreturn\"\n",
+            $ran->output,
+        );
     }
 
     public function testWithoutATableTheTextLinesAreTheData(): void
@@ -73,6 +116,16 @@ final class FormatTest extends TestCase
             json_decode(CommandLines::run(self::tool(), ['hello', '--format', 'json'])->output, true),
         );
         self::assertSame("hello\nworld\n", CommandLines::run(self::tool(), ['hello', '--format', 'csv'])->output);
+    }
+
+    public function testTheTextLinesOfEveryMessageAreTheData(): void
+    {
+        $ran = CommandLines::run(
+            self::console(Outcome::text('ada')->with(Tone::Note, 'aside')->with(Tone::Text, 'grace')),
+            ['data', '--format', 'json'],
+        );
+
+        self::assertSame(['ada', 'grace'], json_decode($ran->output, true));
     }
 
     public function testBesideATableTextLinesGoToTheErrorOutput(): void
@@ -109,7 +162,10 @@ final class FormatTest extends TestCase
     public function testAnInputWithAFormatOptionOfItsOwnIsRefused(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('own:format: --format is an option every command has');
+        $this->expectExceptionMessage(
+            'own:format: --format is an option every command has (text, csv or json); '
+                . "name the input's option otherwise",
+        );
 
         new PipelineCommand(
             new Command('own:format', 'Own format'),
