@@ -96,5 +96,6 @@ tracing
 viewer
 console
 command-line-apps
+database
 testing
 ```

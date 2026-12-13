@@ -38,6 +38,11 @@ use Turnout\Trace\Traces;
  * and the exit code is 130. The
  * second ends the process at once, with 130. A command whose steps yield no report ends at once on
  * the first, as any program does.
+ *
+ * SIGTERM, what a container runtime or a process manager sends to stop a program (`docker stop`,
+ * systemd), is taken the same way, so a long-running command (a worker) ends its round and exits:
+ * the first asks the run to stop, the second ends the process; the exit code is 143
+ * (`Outcome::TERMINATED`).
  */
 final class PipelineCommand extends SymfonyCommand
 {
@@ -52,6 +57,9 @@ final class PipelineCommand extends SymfonyCommand
 
     /** Ctrl+C during the run going on (null between runs). */
     private ?Interrupt $running = null;
+
+    /** The signal that asked the run going on to stop, SIGINT or SIGTERM (null when none did). */
+    private ?int $stoppedBy = null;
 
     private ?OutputInterface $errors = null;
 
@@ -148,6 +156,7 @@ final class PipelineCommand extends SymfonyCommand
         $interrupt = new Interrupt();
         $answers = new StopOnInterrupt($this->answers($input, $io, $bars, $interrupt), $interrupt);
         $this->running = $interrupt;
+        $this->stoppedBy = null;
         $this->errors = $io->getErrorStyle();
         try {
             $outcome = $this->traces === null
@@ -177,29 +186,42 @@ final class PipelineCommand extends SymfonyCommand
         }
         self::write($outcome, $io, $format);
 
-        return $interrupt->pressed() ? Outcome::INTERRUPTED : $outcome->code;
+        return $interrupt->pressed() ? self::stoppedCode($this->stoppedBy) : $outcome->code;
+    }
+
+    /** 143 for a run SIGTERM stopped, 130 for one Ctrl+C (SIGINT) stopped. */
+    private static function stoppedCode(?int $signal): int
+    {
+        return \defined('SIGTERM') && $signal === \SIGTERM ? Outcome::TERMINATED : Outcome::INTERRUPTED;
     }
 
     /**
-     * Ctrl+C, for a command whose steps yield reports: the only steps that can be asked to stop.
+     * Ctrl+C and SIGTERM, for a command whose steps yield reports: the only steps that can be asked
+     * to stop.
      *
      * @return list<int>
      */
     public function getSubscribedSignals(): array
     {
         return \defined('SIGINT') && SignalRegistry::isSupported() && self::yieldsReports($this->pipeline->describe())
-            ? [\SIGINT]
+            ? [\SIGINT, \SIGTERM]
             : [];
     }
 
-    /** The first Ctrl+C asks the run to stop; the second (or one before the run) ends the process. */
+    /**
+     * The first Ctrl+C or SIGTERM asks the run to stop; the second (or one before the run) ends the
+     * process.
+     */
     public function handleSignal(int $signal, int|false $previousExitCode = 0): int|false
     {
         if ($this->running === null || $this->running->pressed()) {
-            return Outcome::INTERRUPTED;
+            return self::stoppedCode($this->stoppedBy ?? $signal);
         }
+        $this->stoppedBy = $signal;
         $this->running->press();
-        $this->errors?->writeln('Stopping… (Ctrl+C again to end at once)');
+        $this->errors?->writeln(
+            $signal === \SIGINT ? 'Stopping… (Ctrl+C again to end at once)' : 'Stopping… (asked to stop)',
+        );
 
         return false;
     }

@@ -254,7 +254,9 @@ The kernel asks the container for:
   the step, where it is written, the exception. `StreamLogger` writes a line to the error output;
   Monolog, or any PSR-3 logger, does as well;
 - `Cors`: the cross-origin requests allowed, when it is defined (see
-  [Around the application](edge.md)).
+  [Around the application](edge.md));
+- `Middlewares`: the PSR-15 middleware every request goes through before the application, when it
+  is defined (see [PSR-15](psr-15.md#middleware-around-the-application)).
 
 ## The environment
 

@@ -12,8 +12,8 @@ use Tkotosz\NoThrow\NoThrow;
  * and the data it gives, if any (a `Table`, written as `--format` says). A value like any other: a
  * test compares it, a run kept records it. Exit codes follow Symfony's: 0 done, 1 failed, 2 used
  * wrongly (the input not right); an application gives a failure a code of its own with
- * `exitingWith()` (3 to 125). A run stopped by Ctrl+C exits with 130 (INTERRUPTED), whatever its
- * outcome says.
+ * `exitingWith()` (3 to 125). A run stopped by Ctrl+C exits with 130 (INTERRUPTED), one stopped by
+ * SIGTERM with 143 (TERMINATED), whatever its outcome says.
  */
 final readonly class Outcome
 {
@@ -26,6 +26,9 @@ final readonly class Outcome
 
     /** The highest exit code an application may give: from 126 on, the codes are the shell's. */
     public const int HIGHEST = 125;
+
+    /** Stopped by SIGTERM (128 + SIGTERM: `docker stop`, systemd): set by the command, not an outcome. */
+    public const int TERMINATED = 143;
 
     /** @param list<Message> $messages */
     #[NoThrow]
