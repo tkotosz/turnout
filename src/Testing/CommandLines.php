@@ -65,6 +65,13 @@ final class CommandLines
                 $this->errors = $error;
             }
 
+            // as Symfony's ConsoleOutput: `-q`, `--silent` and `-v` count on the error output too
+            public function setVerbosity(int $level): void
+            {
+                parent::setVerbosity($level);
+                $this->errors->setVerbosity($level);
+            }
+
             public function section(): ConsoleSectionOutput
             {
                 return new ConsoleSectionOutput(

@@ -7,6 +7,7 @@ namespace Turnout\Tests\Console;
 use LogicException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Helper\Table as SymfonyTable;
 use Symfony\Component\Console\Tester\CommandCompletionTester;
 use Turnout\Console\Command;
 use Turnout\Console\Console;
@@ -148,6 +149,71 @@ final class FormatTest extends TestCase
         self::assertStringContainsString('[OK] Opened staging', $opened->errors);
         self::assertSame(['', 3], [$failed->output, $failed->code]);
         self::assertStringContainsString('[ERROR] Not logged in', $failed->errors);
+    }
+
+    public function testTheTableIsDrawnInSymfonysStyleAnEmptyLineAfter(): void
+    {
+        $plain = CommandLines::run(self::tool(), ['tunnels:list']);
+        $colored = CommandLines::run(self::tool(), ['tunnels:list', '--ansi']);
+
+        $rule = " ---------- ------- ------- \n";
+        $rows = "  proxy      1080    true   \n  rabbitmq   15672   false  \n";
+        self::assertSame($rule . "  kind       port    alive  \n" . $rule . $rows . $rule . "\n", $plain->output);
+        self::assertSame(
+            $rule . " \e[32m kind     \e[39m \e[32m port  \e[39m \e[32m alive \e[39m \n" . $rule . $rows . $rule . "\n",
+            $colored->output,
+            'the column names in green',
+        );
+        self::assertSame(
+            '%s',
+            SymfonyTable::getStyleDefinition('symfony-style-guide')->getCellHeaderFormat(),
+            "Symfony's own style left as it is",
+        );
+    }
+
+    public function testQuietLeavesOutTheOtherMessagesButNotTheData(): void
+    {
+        $drawn = CommandLines::run(self::tool(), ['tunnels:list']);
+        $quiet = CommandLines::run(self::tool(), ['tunnels:list', '-q']);
+        $json = CommandLines::run(self::tool(), ['tunnels:list', '--format', 'json', '--quiet']);
+        $lines = CommandLines::run(self::tool(), ['hello', '-q']);
+        $opened = CommandLines::run(self::tool(), ['tunnels:open', 'staging', '-q']);
+
+        self::assertSame([0, $drawn->output, ''], [$quiet->code, $quiet->output, $quiet->errors]);
+        self::assertSame(
+            [
+                ['kind' => 'proxy', 'port' => 1080, 'alive' => true],
+                ['kind' => 'rabbitmq', 'port' => 15672, 'alive' => false],
+            ],
+            json_decode($json->output, true),
+        );
+        self::assertSame('', $json->errors);
+        self::assertSame("hello\nworld\n", $lines->output);
+        self::assertSame(['', '', 0], [$opened->output, $opened->errors, $opened->code], 'an [OK] block is a message');
+    }
+
+    public function testQuietKeepsTheErrorsAsTheyAre(): void
+    {
+        foreach ([[], ['--format', 'json']] as $format) {
+            $failed = CommandLines::run(self::tool(), ['db:drop', ...$format]);
+            $quiet = CommandLines::run(self::tool(), ['db:drop', ...$format, '-q']);
+
+            self::assertMatchesRegularExpression('/^\n \[ERROR\] Not logged in +\n\n$/D', $failed->errors);
+            self::assertSame([3, '', $failed->errors], [$quiet->code, $quiet->output, $quiet->errors]);
+        }
+        $colored = CommandLines::run(self::tool(), ['db:drop', '--ansi']);
+        $quietColored = CommandLines::run(self::tool(), ['db:drop', '--ansi', '-q']);
+
+        self::assertSame($colored->errors, $quietColored->errors);
+    }
+
+    public function testSilentLeavesOutEverything(): void
+    {
+        foreach ([['tunnels:list'], ['tunnels:list', '--format', 'csv'], ['hello'], ['db:drop']] as $line) {
+            $ran = CommandLines::run(self::tool(), [...$line, '--silent']);
+
+            self::assertSame(['', ''], [$ran->output, $ran->errors], implode(' ', $line));
+        }
     }
 
     public function testAFormatNotKnownIsAUsageError(): void

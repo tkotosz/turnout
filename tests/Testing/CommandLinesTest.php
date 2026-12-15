@@ -53,8 +53,11 @@ final class CommandLinesTest extends TestCase
 
     public function testAQuietRunLeavesTheNextOneAsItIs(): void
     {
-        self::assertSame('', CommandLines::run(self::console(), ['greet', 'ada', '-q'])->output);
-        self::assertSame("ada\n", CommandLines::run(self::console(), ['greet', 'ada'])->output);
+        $quiet = CommandLines::run(self::console(), ['greet', 'ada', '-q']);
+        $next = CommandLines::run(self::console(), ['greet', 'ada']);
+
+        self::assertStringNotContainsString('[NOTE]', $quiet->errors);
+        self::assertStringContainsString('[NOTE] greeted', $next->errors);
     }
 
     public function testOptionsAreReadAsTheShellGivesThem(): void

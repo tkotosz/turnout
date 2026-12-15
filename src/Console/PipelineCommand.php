@@ -9,9 +9,12 @@ use JsonException;
 use LogicException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
+use Symfony\Component\Console\Helper\Table as SymfonyTable;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\SignalRegistry\SignalRegistry;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -53,6 +56,13 @@ final class PipelineCommand extends SymfonyCommand
 
     /** The option every command has: how it writes what it gives (`Format`). */
     public const string FORMAT = 'format';
+
+    /**
+     * How the data and the errors are written: as they are, and with `--quiet` too ("Only errors
+     * are displayed", Symfony says; the data is what the command is run for). `--silent` leaves
+     * them out.
+     */
+    private const int QUIET_TOO = OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET;
 
     /** Ctrl+C during the run going on (null between runs). */
     private ?Interrupt $running = null;
@@ -311,7 +321,8 @@ final class PipelineCommand extends SymfonyCommand
     /**
      * The outcome written: with `text`, its table drawn and its messages as they are; with `csv`
      * and `json`, only the data on the output (the table, else the text lines) and every message
-     * on the error output.
+     * on the error output. The data (the table, the text lines) and the errors are written with
+     * `--quiet` too, which leaves out the other messages; `--silent` leaves out everything.
      *
      * @throws JsonException when a value cannot be written as JSON (a float that is not a number)
      */
@@ -319,17 +330,14 @@ final class PipelineCommand extends SymfonyCommand
     {
         $data = $format === Format::Text ? null : ($outcome->table ?? self::lines($outcome));
         if ($format === Format::Text && $outcome->table !== null) {
-            $io->table($outcome->table->columns, array_map(
-                static fn (array $row): array => array_map(self::cell(...), $row),
-                $outcome->table->rows,
-            ));
+            $io->write(self::drawn($outcome->table, $io), false, self::QUIET_TOO);
         }
         if ($data instanceof Table) {
             $written = $format === Format::Csv ? self::csv($data) : self::json($data->keyed());
-            $io->write($written, false, OutputInterface::OUTPUT_RAW);
+            $io->write($written, false, self::QUIET_TOO);
         } elseif ($data !== null) {
             $written = $format === Format::Csv ? self::csvLines($data) : self::json($data);
-            $io->write($written, false, OutputInterface::OUTPUT_RAW);
+            $io->write($written, false, self::QUIET_TOO);
         }
         foreach ($outcome->messages as $message) {
             if ($format !== Format::Text) {
@@ -337,14 +345,48 @@ final class PipelineCommand extends SymfonyCommand
                 continue;
             }
             match ($message->tone) {
-                Tone::Text => $io->writeln($message->lines, OutputInterface::OUTPUT_RAW),
+                Tone::Text => $io->writeln($message->lines, self::QUIET_TOO),
                 // one block, its lines together (given as a list, Symfony parts them with empty lines)
                 Tone::Success => $io->success(implode("\n", $message->lines)),
                 Tone::Note => $io->getErrorStyle()->note(implode("\n", $message->lines)),
                 Tone::Warning => $io->getErrorStyle()->warning(implode("\n", $message->lines)),
-                Tone::Error => $io->getErrorStyle()->error(implode("\n", $message->lines)),
+                Tone::Error => self::error($io->getErrorStyle(), $message->lines),
             };
         }
+    }
+
+    /**
+     * The table drawn as Symfony's style draws it (`SymfonyStyle::table()`, an empty line after),
+     * into text: the style writes it at the normal verbosity, which `--quiet` leaves out.
+     */
+    private static function drawn(Table $table, SymfonyStyle $io): string
+    {
+        $drawn = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $io->isDecorated(), $io->getFormatter());
+        $style = clone SymfonyTable::getStyleDefinition('symfony-style-guide');
+        $style->setCellHeaderFormat('<info>%s</info>');
+        (new SymfonyTable($drawn))
+            ->setStyle($style)
+            ->setHeaders($table->columns)
+            ->setRows(array_map(
+                static fn (array $row): array => array_map(self::cell(...), $row),
+                $table->rows,
+            ))
+            ->render();
+
+        return $drawn->fetch() . "\n";
+    }
+
+    /**
+     * An `[ERROR]` block, drawn as Symfony's style draws it into text and written with `--quiet`
+     * too: the style writes it at the normal verbosity.
+     *
+     * @param list<string> $lines
+     */
+    private static function error(SymfonyStyle $errors, array $lines): void
+    {
+        $block = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $errors->isDecorated(), $errors->getFormatter());
+        (new SymfonyStyle(new ArrayInput([]), $block))->error(implode("\n", $lines));
+        $errors->write($block->fetch(), false, self::QUIET_TOO);
     }
 
     /**
@@ -359,7 +401,7 @@ final class PipelineCommand extends SymfonyCommand
             Tone::Success => $errors->success(implode("\n", $message->lines)),
             Tone::Note => $errors->note(implode("\n", $message->lines)),
             Tone::Warning => $errors->warning(implode("\n", $message->lines)),
-            Tone::Error => $errors->error(implode("\n", $message->lines)),
+            Tone::Error => self::error($errors, $message->lines),
         };
     }
 
