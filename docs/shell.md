@@ -11,7 +11,8 @@ The prompt is [PsySH](https://psysh.org/), a package of its own, installed for d
 composer require --dev psy/psysh
 ```
 
-Without it, `turnout shell` says so. A production install leaves development packages out, so
+PsySH shows values with `symfony/var-dumper`, which it brings along. On PHP 8.4 that has to be
+5.4.40, 6.4.8, 7.0.8 or later: older releases fail there. Without PsySH, `turnout shell` says so. A production install leaves development packages out, so
 the shell is not there.
 
 ## At hand
