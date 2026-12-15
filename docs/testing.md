@@ -173,18 +173,21 @@ TURNOUT_EXAMPLES=1 vendor/bin/behat
 vendor/bin/turnout view
 ```
 
-The test container gives a `Traces` keeping them when `TURNOUT_EXAMPLES=1` is set, and none
-otherwise. `Pipelines::run()`, which the contexts run the use cases with, keeps its runs through
-it:
+The test container gives a `Traces` keeping them when `TURNOUT_EXAMPLES` is set, and none
+otherwise: `1` keeps them in `var/examples/`, a folder (relative to the project) keeps them there,
+as [a try](#trying-a-scenario) asks. `Pipelines::run()`, which the contexts run the use cases with,
+keeps its runs through it:
 
 ```{code-block} php
 :caption: tests/TestContainer.php
 
+$examples = (string) getenv('TURNOUT_EXAMPLES');   // '1', or a folder of its own
+
 return Kernel::boot(dirname(__DIR__), [
     Visits::class => new InMemoryVisits(),
-    Traces::class => getenv('TURNOUT_EXAMPLES') === '1'
+    Traces::class => $examples !== ''
         ? static fn (Container $c): Traces => new Traces(
-            dirname(__DIR__) . '/var/examples',
+            dirname(__DIR__) . '/' . ($examples === '1' ? 'var/examples' : $examples),
             Keep::Every,
             values: true,
             most: 10_000,
@@ -202,8 +205,10 @@ return Kernel::boot(dirname(__DIR__), [
   example worth looking at. `most` high enough never to remove one within a run of the suite.
 - **The label**: the `Traces`' default label (see [Tracing](tracing.md#a-default-label)), asked
   once each run has ended, reads the scenario running from a small object of the scenario's, as
-  `LastResult` is shared. A context's hooks write it before each scenario, and empty the folder
-  before the suite, so it holds the examples of the last run only:
+  `LastResult` is shared. A context's hooks write it before each scenario, `<Feature> ›
+  <Scenario>`, a scenario outline's row with its values (`Visit › A name is refused (name:
+  "r2d2")`), and empty `var/examples/` before the suite, so it holds the examples of the last run
+  only (a folder given is a try's, new, and holds the try's own feature file: it is left as it is):
 
 ```{code-block} php
 :caption: tests/Application/ExampleContext.php
@@ -217,13 +222,23 @@ final class ExampleContext implements Context
     #[BeforeSuite]
     public static function emptyTheFolder(): void
     {
-        // var/examples/ removed, when TURNOUT_EXAMPLES=1
+        // var/examples/ removed, when TURNOUT_EXAMPLES=1 (never a folder given)
     }
 
     #[BeforeScenario]
     public function name(BeforeScenarioScope $scope): void
     {
-        $this->current->label = $scope->getFeature()->getTitle() . ' › ' . $scope->getScenario()->getTitle();
+        $scenario = $scope->getScenario();
+        $title = $scenario->getTitle();
+        if ($scenario instanceof ExampleNode) {
+            // a row of a scenario outline: its title, and the row's values
+            $values = [];
+            foreach ($scenario->getTokens() as $name => $value) {
+                $values[] = "$name: \"$value\"";
+            }
+            $title = $scenario->getOutlineTitle() . ' (' . implode(', ', $values) . ')';
+        }
+        $this->current->label = $scope->getFeature()->getTitle() . ' › ' . $title;
     }
 }
 ```
@@ -232,6 +247,47 @@ A scenario running two use cases gives two runs with the same label, each under 
 A failing scenario's run is kept as it ran: the trace says what the pipeline did, not what the test
 expected. Port tests and end-to-end tests keep no examples: a port test runs a way in with a
 stand-in inside, a version of the pipeline the application never runs.
+
+## Trying a scenario
+
+The application tests are a simulation of the application already: the `Given` steps set a known
+state on the in-memory adapters, a `When` runs a use case on an input. [The viewer](viewer.md#trying-a-scenario)
+runs them on demand: a scenario put together from the steps the contexts define, run by Behat as
+the suite runs, its runs replayed at once. No HTTP, no network, no database.
+
+```gherkin
+Given ada has visited 2 times
+When ada visits
+```
+
+`turnout view` offers it when the project has:
+
+- **Behat**: `vendor/bin/behat`, and its configuration, `behat.php` (or `behat.dist.php`);
+- **a test container honoring `TURNOUT_EXAMPLES`**: a folder given keeps the runs there, as
+  [above](#example-runs) (`TURNOUT_EXAMPLES=var/tries/<id>`), and the label is the scenario's;
+- **`APP_ENV` not `prod`**: a project in production never runs its tests from the viewer.
+
+What a try does:
+
+- **The steps**: what `behat --definitions i` lists, each pattern split into its text and its
+  placeholders (`:name`, or a regex's groups), and a table or a text block when its method takes a
+  `TableNode` or a `PyStringNode`.
+- **"Try from here"** on an example: its scenario, found in `features/` by the run's label
+  (`<Feature> › <Scenario>`; a scenario outline's row by its values), its Background's steps
+  first, each line matched to its step and its values put in the fields.
+- **A run**: the try written as a scenario of its own, `Try <id>` in the feature `Tries`, into
+  `var/tries/<id>/try.feature`, and run by `vendor/bin/behat --strict` in a new process (a change
+  to the code is in the next try), with `TURNOUT_EXAMPLES=var/tries/<id>`: the runs it keeps, and
+  Behat's output (`output.txt`), are kept beside it. An undefined step fails it; with no `Then`, it
+  passes when its steps ran. A run longer than two minutes is stopped.
+- **What is kept**: the newest 20 tries, the older ones removed. `turnout view` shows their runs
+  as examples (`Tries › Try <id>`): made by the tests on test data, never something that
+  happened; `turnout runs` marks them `[try]`. `var/` is git-ignored.
+
+Behat runs a try in the suite defining all its steps, its `paths` set to the try's folder (with
+`BEHAT_PARAMS`). A suite whose `paths` `behat.php` sets itself keeps them: leave them to Behat
+(`features/`), or the try is not found. The framework only runs Behat's command: it has no Behat
+dependency. The scenarios are read as Gherkin is written in English.
 
 ## Unit tests
 
