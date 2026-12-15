@@ -40,18 +40,16 @@ final readonly class Run
 
             return Command::FAILURE;
         }
+        // the ids are all as long: a whole id is in its own only
         $found = array_values(array_filter(
             $kept->files(),
-            static fn (array $run): bool => $run['id'] === $id || ($id !== '' && str_contains($run['id'], $id)),
+            static fn (array $run): bool => $id !== '' && str_contains($run['id'], $id),
         ));
-        $exact = array_values(array_filter($found, static fn (array $run): bool => $run['id'] === $id));
-        $found = $exact === [] ? $found : $exact;
         if (count($found) !== 1) {
             $io->getErrorStyle()->error(
                 $found === []
                     ? "No run kept with the id $id: turnout runs lists them"
-                    : "Several runs have $id in their ids: "
-                        . implode(', ', array_column(array_slice($found, 0, 5), 'id')),
+                    : "Several runs have $id in their ids: " . implode(', ', array_column($found, 'id')),
             );
 
             return Command::FAILURE;

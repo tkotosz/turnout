@@ -40,33 +40,26 @@ final readonly class Runs
 
             return Command::FAILURE;
         }
+        // one more than shown, read to know there are more
         $lines = [];
-        $more = 0;
-        $files = $kept->files();
-        foreach ($files as $at => $run) {
-            if ($limit > 0 && count($lines) === $limit && !$failed) {
-                // the rest counted, not read
-                $more = count($files) - $at;
+        foreach ($kept->files() as $run) {
+            $trace = KeptRuns::trace($run['file']);
+            if ($trace !== null && (!$failed || Fields::flag($trace, 'failed'))) {
+                $lines[] = RunReport::summary($trace, KeptRuns::pipelineOf($run['file'], $trace), $run['kind']);
+            }
+            if ($limit > 0 && count($lines) > $limit) {
                 break;
             }
-            $trace = KeptRuns::trace($run['file']);
-            if ($trace === null || ($failed && ($trace['failed'] ?? false) !== true)) {
-                continue;
-            }
-            if ($limit > 0 && count($lines) === $limit) {
-                $more++;
-                continue;
-            }
-            $lines[] = RunReport::summary($trace, KeptRuns::pipelineOf($run['file'], $trace), $run['kind']);
         }
         if ($lines === []) {
             $io->writeln($failed ? 'No failed runs kept.' : 'No runs kept.');
-
-            return Command::SUCCESS;
-        }
-        $output->writeln($lines, OutputInterface::OUTPUT_RAW);
-        if ($more > 0) {
-            $output->writeln("… $more more (--limit 0 for all)", OutputInterface::OUTPUT_RAW);
+        } elseif ($limit > 0 && count($lines) > $limit) {
+            $output->writeln(
+                [...array_slice($lines, 0, $limit), '… more (--limit 0 for all)'],
+                OutputInterface::OUTPUT_RAW,
+            );
+        } else {
+            $output->writeln($lines, OutputInterface::OUTPUT_RAW);
         }
 
         return Command::SUCCESS;

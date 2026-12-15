@@ -31,10 +31,10 @@ final class PipelineMap
 {
     private const string ROUTE = 'Turnout\\Http\\Routing\\Route';
 
-    /** @var array<string, true> the classes whose pipelines were shown inline */
+    /** @var list<string> the classes whose pipelines were shown inline */
     private array $inlined = [];
 
-    /** @var array<string, true> the places shown */
+    /** @var list<string> the places shown */
     private array $located = [];
 
     private function __construct(private readonly bool $files)
@@ -73,17 +73,17 @@ final class PipelineMap
             ) . $this->body($document);
         }
         foreach ($routes as $route) {
-            $titles = array_map(
+            $path = implode(' ', array_map(
                 static fn (array $stage): string => Fields::string($stage, 'title'),
-                array_values(array_filter(Fields::maps($route, 'stages'), self::isRoute(...))),
-            );
+                array_filter(Fields::maps($route, 'stages'), self::isRoute(...)),
+            ));
             $madeBy = Fields::string($route, 'madeBy');
             $file = Fields::string($route, 'file');
-            if (!self::matches($filter, [...$titles, $madeBy, Fields::string($route, 'name'), $file])) {
+            if (!self::matches($filter, [$path, $madeBy, Fields::string($route, 'name'), $file])) {
                 continue;
             }
             $blocks[] = $this->heading(
-                [implode(' ', $titles), self::short($madeBy) ?? Fields::string($route, 'name')],
+                [$path, self::short($madeBy) ?? Fields::string($route, 'name')],
                 $file,
                 Fields::line($route, 'line'),
             ) . $this->body($route);
@@ -144,21 +144,21 @@ final class PipelineMap
         $parts = Fields::maps($stage, 'parts');
         if ($held === null && $choices === [] && $parts === []) {
             return $title . self::marks(Fields::strings($stage, 'errors'))
-                . (($stage['breaks'] ?? true) === false ? '' : ' ⚡')
+                . (Fields::flag($stage, 'breaks', true) ? ' ⚡' : '')
                 . $this->location($stage);
         }
         $text = $title . $this->location($stage);
         $inside = [];
         if ($held !== null) {
             $madeBy = Fields::string($held, 'madeBy');
-            if ($madeBy !== '' && isset($this->inlined[$madeBy])) {
+            if ($madeBy !== '' && in_array($madeBy, $this->inlined, true)) {
                 return $text;
             }
-            $this->inlined[$madeBy] = true;
+            $this->inlined[] = $madeBy;
             $text .= ' [' . $this->inside($held) . ']';
             $inside[] = $held;
         }
-        $routes = array_values(array_filter($choices, static fn (array $choice): bool => self::isRouted($choice)));
+        $routes = array_filter($choices, self::isRouted(...));
         $chosen = [];
         foreach ($choices as $choice) {
             if (!in_array($choice, $routes, true)) {
@@ -166,9 +166,9 @@ final class PipelineMap
                 $inside[] = $choice;
             }
         }
+        // the routes have blocks of their own: the errors leaving them are shown as this stage's
         if ($routes !== []) {
             $chosen[] = count($routes) . (count($routes) === 1 ? ' route' : ' routes');
-            array_push($inside, ...$routes);
         }
         foreach ($parts as $part) {
             $chosen[] = Fields::string($part, 'name') . ': ' . $this->inside($part);
@@ -177,7 +177,7 @@ final class PipelineMap
         $text .= $chosen === [] ? '' : ' [' . implode(' | ', $chosen) . ']';
 
         // what it gives of its own: a construct's errors that none of the stages inside gives
-        return $text . self::marks(array_values(array_diff(Fields::strings($stage, 'errors'), self::given($inside))));
+        return $text . self::marks(array_diff(Fields::strings($stage, 'errors'), self::given($inside)));
     }
 
     /**
@@ -206,16 +206,18 @@ final class PipelineMap
         $file = Fields::string($stage, 'file');
         $line = Fields::line($stage, 'line');
         $place = $file . ($line === null ? '' : ":$line");
-        if (!$this->files || $file === '' || str_starts_with($file, 'vendor/') || isset($this->located[$place])) {
+        $shown = in_array($place, $this->located, true);
+        if (!$this->files || $file === '' || str_starts_with($file, 'vendor/') || $shown) {
             return '';
         }
-        $this->located[$place] = true;
+        $this->located[] = $place;
 
         return " ($place)";
     }
 
     /**
-     * The errors the stages of these pipelines give, at every level.
+     * The errors the stages of these pipelines give (a stage's own include those of the stages
+     * inside it).
      *
      * @param list<array<mixed>> $pipelines
      * @return list<string>
@@ -226,12 +228,6 @@ final class PipelineMap
         foreach ($pipelines as $pipeline) {
             foreach (Fields::maps($pipeline, 'stages') as $stage) {
                 array_push($errors, ...Fields::strings($stage, 'errors'));
-                $held = Fields::map($stage, 'pipeline');
-                array_push($errors, ...self::given([
-                    ...($held === null ? [] : [$held]),
-                    ...Fields::maps($stage, 'choices'),
-                    ...Fields::maps($stage, 'parts'),
-                ]));
             }
         }
 
@@ -269,18 +265,16 @@ final class PipelineMap
         return Fields::string($stage, 'kind') === 'step' && Fields::string($stage, 'detail') === self::ROUTE;
     }
 
-    /** @param list<string> $errors */
+    /** @param array<string> $errors */
     private static function marks(array $errors): string
     {
-        return implode('', array_map(static fn (string $error): string => " ✗$error", array_unique($errors)));
+        return implode('', array_map(static fn (string $error): string => " ✗$error", $errors));
     }
 
     /** @param list<?string> $texts */
     private static function matches(string $filter, array $texts): bool
     {
-        if ($filter === '') {
-            return true;
-        }
+        // no filter: every text holds ''
         foreach ($texts as $text) {
             if ($text !== null && stripos($text, $filter) !== false) {
                 return true;

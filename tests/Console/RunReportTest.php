@@ -66,6 +66,38 @@ final class RunReportTest extends TestCase
         self::assertStringContainsString('value: {"@":"Long","text":"' . $long . "\"}\n", $full);
     }
 
+    public function testAValueCutPastAHundredAndTwentyCharactersMultibyteOnesToo(): void
+    {
+        $value = static function (string $text): string {
+            $report = RunReport::of(self::trace(['result' => ['type' => 'é', 'text' => $text]]), null);
+            preg_match('/^value: (.*)$/mu', $report, $line);
+
+            return $line[1] ?? '';
+        };
+
+        self::assertSame(str_repeat('é', 120), $value(str_repeat('é', 120)));
+        self::assertSame(str_repeat('é', 119) . '…', $value(str_repeat('é', 121)));
+        self::assertSame('é: a\nb\nc\nd', $value("a\r\nb\nc\rd"), 'its type before it');
+    }
+
+    public function testInFullAsJsonItsSlashesAndCharactersAsTheyAre(): void
+    {
+        $run = self::trace(['result' => ['type' => 'string', 'text' => '"…"', 'full' => 'a/b é']]);
+
+        self::assertStringEndsWith("value: \"a/b é\"\n", RunReport::of($run, null, true));
+    }
+
+    public function testOneLineAValueCutPastEightyCharacters(): void
+    {
+        $line = static fn (string $text): string => RunReport::summary(
+            self::trace(['failed' => false, 'result' => ['type' => 'é', 'text' => $text]]),
+            null,
+        );
+
+        self::assertStringContainsString(' value ' . str_repeat('é', 80) . '  3.00 ms', $line(str_repeat('é', 80)));
+        self::assertStringContainsString(' value ' . str_repeat('é', 79) . '…  3.00 ms', $line(str_repeat('é', 81)));
+    }
+
     public function testWithoutThePipelinesDocumentTheStagesByTheirIdsAndWithoutValuesTheirTypes(): void
     {
         $run = self::trace([
@@ -74,6 +106,8 @@ final class RunReportTest extends TestCase
             'input' => ['type' => 'Word'],
             'result' => ['type' => 'string'],
             'events' => [
+                // of a stage not started: left out
+                self::event('0', 'progress', ['type' => 'null'], 0.0),
                 self::event('0', 'in', ['type' => 'Word'], 0.25),
                 self::event('0', 'out', ['type' => 'string'], 1.0),
                 self::event('1', 'in', ['type' => 'string'], 1.0),

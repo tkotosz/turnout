@@ -28,6 +28,8 @@ final class FieldsTest extends TestCase
         self::assertSame(3.0, Fields::number($data, 'count'));
         self::assertSame(['InvalidName', 'TooLong'], Fields::strings($data, 'errors'));
         self::assertSame(['name' => 'Visit'], Fields::map($data, 'pipeline'));
+        self::assertTrue(Fields::flag(['failed' => true], 'failed'));
+        self::assertFalse(Fields::flag(['failed' => false], 'failed', true));
         self::assertSame([['id' => '0'], ['id' => '1']], Fields::maps($data, 'stages'));
     }
 
@@ -46,5 +48,8 @@ final class FieldsTest extends TestCase
         self::assertNull(Fields::map($data, 'pipeline'));
         self::assertSame([], Fields::maps($data, 'pipeline'));
         self::assertSame([], Fields::maps($data, 'missing'));
+        self::assertFalse(Fields::flag(['failed' => 'yes'], 'failed'));
+        self::assertFalse(Fields::flag([], 'failed'));
+        self::assertTrue(Fields::flag([], 'breaks', true));
     }
 }

@@ -27,6 +27,9 @@ final class RunReport
     /** at most this many characters of a value, unless asked for in full */
     private const int SHORT = 120;
 
+    /** at most this many characters of a value on a run's line */
+    private const int ON_A_LINE = 80;
+
     /** the types whose text needs no type before it: `"ada"`, `true` */
     private const array SCALARS = ['string', 'int', 'float', 'bool', 'null'];
 
@@ -59,11 +62,13 @@ final class RunReport
         $broke = $report->broke($trace);
         $outcome = match (true) {
             $broke !== null => 'broke in ' . $report->title(Fields::string($broke, 'stage')) . ': '
-                . $report->value(Fields::map($broke, 'value') ?? [], 80)
-                . (Fields::string($trace, 'outcome') === 'value' ? ' → ' . $report->value($result, 40) : ''),
-            Fields::string($trace, 'outcome') === 'error' => 'error ' . $report->value($result, 80),
-            Fields::string($trace, 'outcome') === 'thrown' => 'threw ' . $report->value($result, 80),
-            default => 'value ' . $report->value($result, 80),
+                . $report->value(Fields::map($broke, 'value') ?? [], self::ON_A_LINE)
+                . (Fields::string($trace, 'outcome') === 'value'
+                    ? ' → ' . $report->value($result, self::ON_A_LINE)
+                    : ''),
+            Fields::string($trace, 'outcome') === 'error' => 'error ' . $report->value($result, self::ON_A_LINE),
+            Fields::string($trace, 'outcome') === 'thrown' => 'threw ' . $report->value($result, self::ON_A_LINE),
+            default => 'value ' . $report->value($result, self::ON_A_LINE),
         };
 
         return self::mark($trace) . ' ' . Fields::string($trace, 'id')
@@ -133,11 +138,10 @@ final class RunReport
                     }
                     break;
                 default:
-                    foreach (array_reverse($open) as $stage) {
-                        if ($stage->id === $id) {
-                            $stage->notes[] = $event;
-                            break;
-                        }
+                    // a question or progress: of the step running, the innermost stage open
+                    $running = $open === [] ? null : $open[array_key_last($open)];
+                    if ($running?->id === $id) {
+                        $running->notes[] = $event;
                     }
             }
         }
@@ -227,7 +231,7 @@ final class RunReport
             }
         }
         foreach ($events as $event) {
-            if ((Fields::map($event, 'value') ?? [])['broken'] ?? false) {
+            if (Fields::flag(Fields::map($event, 'value') ?? [], 'broken')) {
                 return $event;
             }
         }
@@ -294,7 +298,7 @@ final class RunReport
     /** @param array<mixed> $trace */
     private static function mark(array $trace): string
     {
-        return ($trace['failed'] ?? false) === true ? '✗' : '✓';
+        return Fields::flag($trace, 'failed') ? '✗' : '✓';
     }
 
     /** @param array<mixed> $end */
@@ -304,8 +308,8 @@ final class RunReport
 
         return match (true) {
             $end === [] => '·',
-            Fields::string($end, 'event') === 'failed', ($value['broken'] ?? false) === true => '⚡',
-            ($value['error'] ?? false) === true => '✗',
+            Fields::string($end, 'event') === 'failed', Fields::flag($value, 'broken') => '⚡',
+            Fields::flag($value, 'error') => '✗',
             default => '✓',
         };
     }

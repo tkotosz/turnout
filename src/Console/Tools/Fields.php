@@ -36,7 +36,18 @@ final class Fields
     {
         $value = $data[$key] ?? null;
 
-        return is_int($value) || is_float($value) ? (float) $value : 0.0;
+        return is_int($value) || is_float($value) ? $value : 0.0;
+    }
+
+    /**
+     * @param array<mixed> $data
+     * @param bool $missing what a field that is not there, or not a boolean, reads as
+     */
+    public static function flag(array $data, string $key, bool $missing = false): bool
+    {
+        $value = $data[$key] ?? null;
+
+        return is_bool($value) ? $value : $missing;
     }
 
     /**

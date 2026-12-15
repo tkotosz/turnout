@@ -17,6 +17,7 @@ use Turnout\Console\Commands;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Pipelines;
 
 /**
  * `turnout map`: the application's routes and its console commands as compact text (see
@@ -58,10 +59,9 @@ final readonly class Map
             $io->writeln($filter === ''
                 ? 'No routes or console commands here.'
                 : "No route or console command holds \"$filter\".");
-
-            return SymfonyCommand::SUCCESS;
+        } else {
+            $output->write($map, false, OutputInterface::OUTPUT_RAW);
         }
-        $output->write($map, false, OutputInterface::OUTPUT_RAW);
 
         return SymfonyCommand::SUCCESS;
     }
@@ -75,8 +75,8 @@ final readonly class Map
     {
         $kernel = Kernel::boot($this->folder);
         $container = $kernel->container();
-        // the commands' pipelines by name, made and resolved as the kernel makes them
-        $pipelines = $kernel->pipelines();
+        // what the kernel refuses (a command making no pipeline, two of one name), refused here too
+        $kernel->pipelines();
         $entries = [];
         if ($container->has(Application::class)) {
             $application = $container->get(Application::class);
@@ -90,15 +90,15 @@ final readonly class Map
         foreach ($classes as $class) {
             $made = $container->get($class);
             $pipeline = is_callable($made) ? $made() : null;
-            $name = $pipeline instanceof Pipeline ? $pipeline->describe()->name : null;
-            if ($name === null || !isset($pipelines[$name])) {
-                continue;
+            if ($pipeline instanceof Pipeline) {
+                // resolved as the kernel resolves a command's
+                $resolved = $container->get(Pipelines::class)->resolve($pipeline);
+                $entries[] = $this->entry(
+                    PipelineExport::of($resolved->describe(), $this->folder),
+                    Command::of($class)->name,
+                    new ReflectionMethod($class, '__invoke'),
+                );
             }
-            $entries[] = $this->entry(
-                PipelineExport::of($pipelines[$name]->describe(), $this->folder),
-                Command::of($class)->name,
-                new ReflectionMethod($class, '__invoke'),
-            );
         }
 
         return $entries;
@@ -123,13 +123,14 @@ final readonly class Map
     private function entry(array $document, ?string $command, ReflectionMethod $method): MapEntry
     {
         $file = (string) $method->getFileName();
-        $root = rtrim(realpath($this->folder) ?: $this->folder, '/') . '/';
+        $root = rtrim($this->folder, '/') . '/';
 
+        // a class outside the project: no file, as the documents give none
         return new MapEntry(
             $document,
             $command,
             $method->getDeclaringClass()->getName(),
-            str_starts_with($file, $root) ? substr($file, strlen($root)) : basename($file),
+            str_starts_with($file, $root) ? substr($file, strlen($root)) : null,
             $method->getStartLine() ?: null,
         );
     }

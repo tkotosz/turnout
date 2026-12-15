@@ -130,6 +130,9 @@ final class PipelineMapTest extends TestCase
                     ],
                 ]),
             ],
+            // where the class making it says, not the document
+            'file' => 'src/Elsewhere.php',
+            'line' => 99,
         ], 'users:sign-up', 'App\\SignUpCommand', 'src/SignUpCommand.php', 20);
 
         self::assertSame(
@@ -171,10 +174,44 @@ final class PipelineMapTest extends TestCase
         $route = new MapEntry([
             'name' => 'Hello',
             'errors' => ['NotAccepted'],
-            'stages' => [self::route('0', 'GET /hello'), self::stage('1', 'Greet')],
+            'stages' => [self::route('0', 'GET /hello'), ['id' => '1', 'kind' => 'step', 'title' => 'Greet']],
         ]);
 
-        self::assertSame("GET /hello  Hello\n  Greet\n", PipelineMap::of([$route]));
+        self::assertSame("GET /hello  Hello\n  Greet ⚡\n", PipelineMap::of([$route]), 'not said NoThrow: may throw');
+    }
+
+    public function testRoutesHeldAtAnyLevelTheErrorsLeavingThemOnTheStageHoldingThem(): void
+    {
+        $users = [
+            'name' => 'Users',
+            'errors' => ['NotAccepted', 'Taken'],
+            'stages' => [self::route('0.0.0', 'POST /users'), self::stage('0.0.1', 'Save', ['errors' => ['Taken']])],
+        ];
+        $group = new MapEntry([
+            'name' => 'Group',
+            'stages' => [
+                self::stage('0', 'Users', [
+                    'kind' => 'pipeline',
+                    'errors' => ['NoneAccepted', 'Taken'],
+                    'pipeline' => [
+                        'name' => 'Users',
+                        'stages' => [
+                            self::stage('0.0.0', 'choose', [
+                                'kind' => 'choose',
+                                'errors' => ['NoneAccepted', 'Taken'],
+                                'choices' => [$users],
+                            ]),
+                        ],
+                    ],
+                ]),
+            ],
+        ]);
+
+        self::assertSame(
+            "Group\n  Users [choose [1 route] ✗NoneAccepted ✗Taken]\n\n"
+            . "POST /users  Users\n  Save ✗Taken\n  leaves: Taken\n",
+            PipelineMap::of([$group]),
+        );
     }
 
     private static function application(): MapEntry

@@ -87,21 +87,41 @@ final class RunsTest extends TestCase
         );
     }
 
-    public function testAtMostAsManyAsAskedForTheRestCounted(): void
+    public function testAtMostAsManyAsAskedForSayingThereAreMore(): void
     {
         $this->keepRuns();
 
         $newest = self::tester($this->project);
-        $newest->run(['command' => 'runs', '--limit' => '1']);
+        $newest->run(['command' => 'runs', '--limit' => '3']);
         $failed = self::tester($this->project);
         $failed->run(['command' => 'runs', '--limit' => '1', '--failed' => true]);
         $all = self::tester($this->project);
         $all->run(['command' => 'runs', '--limit' => '0']);
+        $asMany = self::tester($this->project);
+        $asMany->run(['command' => 'runs', '--limit' => '4']);
 
-        self::assertCount(1, self::lines($newest->getDisplay()));
-        self::assertStringEndsWith("… 3 more (--limit 0 for all)\n", $newest->getDisplay());
-        self::assertCount(1, self::lines($failed->getDisplay()), 'the only failed run');
+        self::assertCount(3, self::lines($newest->getDisplay()));
+        self::assertStringEndsWith(
+            "no words today  %\n… more (--limit 0 for all)\n",
+            self::timeless($newest->getDisplay()),
+        );
+        self::assertStringNotContainsString('more', $failed->getDisplay(), 'the only failed run');
         self::assertCount(4, self::lines($all->getDisplay()));
+        self::assertStringNotContainsString('more', $asMany->getDisplay());
+    }
+
+    public function testTwentyAtMostUnlessAskedFor(): void
+    {
+        $traces = new Traces("$this->project/var/kept", Keep::Every);
+        for ($run = 0; $run < 21; $run++) {
+            $traces->run('Check', self::check(), new Word('fine'));
+        }
+
+        $tester = self::tester($this->project);
+        $tester->run(['command' => 'runs']);
+
+        self::assertCount(20, self::lines($tester->getDisplay()));
+        self::assertStringEndsWith("… more (--limit 0 for all)\n", $tester->getDisplay());
     }
 
     public function testTheRunsInAFolderGivenInsteadOfTheProjects(): void
@@ -179,6 +199,7 @@ final class RunsTest extends TestCase
             ],
             self::lines($tester->getDisplay()),
         );
+        self::assertStringEndsWith("\nvalue: \"example\"\n", $tester->getDisplay());
     }
 
     public function testARunNotThereSeveralOrNotARun(): void
@@ -192,11 +213,13 @@ final class RunsTest extends TestCase
 
         self::assertSame(1, $missing->run(['command' => 'run', 'id' => 'nope']));
         self::assertSame(1, $several->run(['command' => 'run', 'id' => substr($ids['passed'], 0, 4)]));
+        self::assertSame(1, self::tester($this->project)->run(['command' => 'run', 'id' => '']), 'no id, no run');
         self::assertSame(1, $other->run(['command' => 'run', 'id' => 'zzzz']));
         self::assertStringContainsString('No run kept with the id nope', $missing->getDisplay());
         self::assertStringContainsString(
-            'Several runs have ' . substr($ids['passed'], 0, 4) . ' in their ids',
-            $several->getDisplay(),
+            'Several runs have ' . substr($ids['passed'], 0, 4) . ' in their ids: '
+            . implode(', ', [$ids['try'], $ids['example'], $ids['broke'], $ids['passed']]),
+            (string) preg_replace('/\s+/', ' ', $several->getDisplay()),
         );
         self::assertStringContainsString('is not a run (turnout.trace/1)', $other->getDisplay());
     }
@@ -227,6 +250,18 @@ final class RunsTest extends TestCase
                 'kind' => '',
             ]],
             KeptRuns::ofProject($this->project)->files(),
+        );
+    }
+
+    public function testTheExamplesAndTriesWithoutTheFolderOfRuns(): void
+    {
+        mkdir("$this->project/var/tries/1/check", recursive: true);
+        file_put_contents("$this->project/var/tries/1/check/20261215-120000-000000-ab12.json", '{}');
+
+        self::assertSame(
+            ['try'],
+            array_column(KeptRuns::ofProject($this->project)->files(), 'kind'),
+            'var/kept is not there',
         );
     }
 
@@ -287,6 +322,12 @@ final class RunsTest extends TestCase
                 : $word->value,
             'Check the word',
         );
+    }
+
+    /** The text written, each time (and what follows it on its line) as `%`. */
+    private static function timeless(string $display): string
+    {
+        return (string) preg_replace('/  \d+\.\d\d ms.*$/mu', '  %', $display);
     }
 
     /**

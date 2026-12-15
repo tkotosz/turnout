@@ -77,15 +77,10 @@ final readonly class KeptRuns
             foreach ($files as $file) {
                 $path = $file->getPathname();
                 if ($file->getExtension() === 'json' && basename(dirname($path)) !== self::DOCUMENTS) {
-                    $runs[(string) realpath($path)] = [
-                        'file' => $path,
-                        'id' => $file->getBasename('.json'),
-                        'kind' => $kind,
-                    ];
+                    $runs[] = ['file' => $path, 'id' => $file->getBasename('.json'), 'kind' => $kind];
                 }
             }
         }
-        $runs = array_values($runs);
         usort($runs, static fn (array $a, array $b): int => [$b['id'], $b['file']] <=> [$a['id'], $a['file']]);
 
         return $runs;
