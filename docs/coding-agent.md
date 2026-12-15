@@ -133,6 +133,13 @@ value: Response(status: 500, headers: array(1), body: array(2))
 - A question a step asked (`?`, with its answer) and its last progress (`…`) under the step.
 - **`--traces <folder>`**: as for `runs`.
 
+## Trying a use case
+
+`vendor/bin/turnout shell --execute '<code>'` runs a piece of code in the project and shows its
+result, the run summed up before it: a use case tried without a request or a command
+(`run(Visit::class, new Visitor("ada"))`), with the in-memory adapters when
+`--services tests/services.php` is given. See [The shell](shell.md#one-line-execute).
+
 ## Telling an agent about them
 
 An agent learns a project's commands from its instructions file (`AGENTS.md`, or the file the

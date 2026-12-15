@@ -8,7 +8,7 @@ with an `Outcome`, the way an HTTP application answers every error with a respon
 The framework uses [Symfony Console](https://symfony.com/doc/current/components/console.html) for
 the command line: it reads what was typed, and writes help, the command list, shell completion and
 usage errors. `vendor/bin/turnout` lists the framework's tools (`serve`, `view`, `export`, `map`,
-`runs`, `run`) and, run in a project's folder, the application's commands:
+`runs`, `run`, `shell`) and, run in a project's folder, the application's commands:
 
 ```sh
 vendor/bin/turnout list                       # every command
