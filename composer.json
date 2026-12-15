@@ -20,7 +20,7 @@
         "tkotosz/container": "^1.0",
         "tkotosz/no-throw": "^1.0",
         "tkotosz/types": "^1.0",
-        "tkotosz/turnout-pipeline": "^0.4"
+        "tkotosz/turnout-pipeline": "^0.5"
     },
     "require-dev": {
         "nyholm/psr7": "^1.8",
@@ -31,7 +31,7 @@
         "squizlabs/php_codesniffer": "^4.0",
         "tkotosz/turnout-phpstan": "^0.4",
         "tkotosz/turnout-schemas": "^0.2",
-        "tkotosz/turnout-viewer": "^0.1"
+        "tkotosz/turnout-viewer": "^0.2"
     },
     "suggest": {
         "nyholm/psr7": "A PSR-7/17 implementation, found by php-http/discovery (or guzzlehttp/psr7, laminas/laminas-diactoros)",
