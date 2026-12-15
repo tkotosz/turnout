@@ -109,6 +109,17 @@ final class PipelineCommand extends SymfonyCommand
         );
     }
 
+    /**
+     * Without a terminal nobody is asked anything: neither the arguments not typed (`interact()`,
+     * which Symfony skips for an input that is not interactive) nor a step's questions.
+     */
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        if (!Terminal::attached($input)) {
+            $input->setInteractive(false);
+        }
+    }
+
     protected function interact(InputInterface $input, OutputInterface $output): void
     {
         $this->input->ask($input, new SymfonyStyle($input, $output));

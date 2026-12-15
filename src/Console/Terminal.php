@@ -47,7 +47,7 @@ final readonly class Terminal
      */
     public function interactive(): bool
     {
-        return $this->input->isInteractive() && $this->someoneTypes() && !$this->interrupted();
+        return $this->input->isInteractive() && self::attached($this->input) && !$this->interrupted();
     }
 
     /**
@@ -108,26 +108,27 @@ final readonly class Terminal
         return is_string($answer) && !$this->interrupted() ? $answer : null;
     }
 
+    /**
+     * Whether answers can be typed on this input: it has a stream of its own (the answers a test
+     * types), or the standard input is a terminal. Symfony Console makes an input non-interactive
+     * only for `-n`, so a command run without a terminal (an agent, cron, a pipe) would otherwise
+     * ask, and take the prompt's default, ask again for ever, or wait for ever.
+     */
+    public static function attached(InputInterface $input): bool
+    {
+        if ($input instanceof StreamableInputInterface && $input->getStream() !== null) {
+            return true;
+        }
+
+        return stream_isatty(STDIN);
+    }
+
     /** Where questions are asked: the error output. */
     private function asking(): SymfonyStyle
     {
         return $this->io->getErrorStyle();
     }
 
-    /**
-     * Whether answers can be typed: a stream given to the input (the answers a test types) or a
-     * standard input that is a terminal. Symfony Console makes an input non-interactive only for
-     * `-n`, so a command run without a terminal would otherwise ask, and take the prompt's default
-     * or wait for ever.
-     */
-    private function someoneTypes(): bool
-    {
-        if ($this->input instanceof StreamableInputInterface && $this->input->getStream() !== null) {
-            return true;
-        }
-
-        return stream_isatty(STDIN);
-    }
 
     /**
      * Ctrl+C was pressed during the run: whatever a prompt read then is no answer.

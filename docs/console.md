@@ -190,8 +190,9 @@ A choice offers the attribute's choices, or a backed enum's cases (`[pro] Pro`, 
 answer). For an `array` argument, `#[Ask]` asks again until the answer is empty, and `#[AskChoice]`
 takes several, separated by commas.
 
-Nothing is asked with `--no-interaction` (`-n`), or when no one is at the terminal: a required
-argument not typed is then Symfony's usage error, `Not enough arguments`. An option is never asked
+Nothing is asked with `--no-interaction` (`-n`), or when the standard input is not a terminal (an
+agent, cron, the end of a pipe): a required argument not typed is then Symfony's usage error,
+`Not enough arguments`. An option is never asked
 for, and a question that cannot be asked (on an option, a choice with no choices) is refused when
 the command is made.
 
@@ -209,14 +210,14 @@ progress bar on the error output, its label as the message:
 ```
 
 **Questions** are answered by the command's class, which implements `AnswersQuestions`. It gets a
-`Terminal` and the command's input object, and gives an answer for each question its steps ask. The example's `users:remove` runs
-the use case whose step asks to confirm ([Responses](responses.md#questions-a-step-asks) shows the
-same question answered from a request):
+`Terminal` and the command's input object, and gives an answer for each question its steps ask.
+The example's `users:remove` runs the use case whose step asks to confirm
+([Responses](responses.md#questions-a-step-asks) shows the same question answered from a request):
 
 ```{literalinclude} example/src/Presentation/Cli/RemoveUsers/RemoveUsersCommand.php
 :language: php
 :caption: src/Presentation/Cli/RemoveUsers/RemoveUsersCommand.php
-:start-at: '#[Command('
+:start-at: '/**'
 ```
 
 ```text
