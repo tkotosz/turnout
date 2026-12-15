@@ -171,7 +171,7 @@ final class FormatTest extends TestCase
         );
     }
 
-    public function testQuietLeavesOutTheMessagesButNotTheData(): void
+    public function testQuietLeavesOutTheOtherMessagesButNotTheData(): void
     {
         $drawn = CommandLines::run(self::tool(), ['tunnels:list']);
         $quiet = CommandLines::run(self::tool(), ['tunnels:list', '-q']);
@@ -192,12 +192,27 @@ final class FormatTest extends TestCase
         self::assertSame(['', '', 0], [$opened->output, $opened->errors, $opened->code], 'an [OK] block is a message');
     }
 
+    public function testQuietKeepsTheErrorsAsTheyAre(): void
+    {
+        foreach ([[], ['--format', 'json']] as $format) {
+            $failed = CommandLines::run(self::tool(), ['db:drop', ...$format]);
+            $quiet = CommandLines::run(self::tool(), ['db:drop', ...$format, '-q']);
+
+            self::assertMatchesRegularExpression('/^\n \[ERROR\] Not logged in +\n\n$/D', $failed->errors);
+            self::assertSame([3, '', $failed->errors], [$quiet->code, $quiet->output, $quiet->errors]);
+        }
+        $colored = CommandLines::run(self::tool(), ['db:drop', '--ansi']);
+        $quietColored = CommandLines::run(self::tool(), ['db:drop', '--ansi', '-q']);
+
+        self::assertSame($colored->errors, $quietColored->errors);
+    }
+
     public function testSilentLeavesOutEverything(): void
     {
-        foreach ([['tunnels:list'], ['tunnels:list', '--format', 'csv'], ['hello']] as $line) {
+        foreach ([['tunnels:list'], ['tunnels:list', '--format', 'csv'], ['hello'], ['db:drop']] as $line) {
             $ran = CommandLines::run(self::tool(), [...$line, '--silent']);
 
-            self::assertSame([0, '', ''], [$ran->code, $ran->output, $ran->errors], implode(' ', $line));
+            self::assertSame(['', ''], [$ran->output, $ran->errors], implode(' ', $line));
         }
     }
 

@@ -378,9 +378,10 @@ $ vendor/bin/turnout users:list --format json 2>/dev/null
 ```
 
 With `--quiet` (`-q`) the data is still written: the table, drawn or as CSV or JSON, and the text
-lines. Only the messages are left out (`[OK]`, notes, warnings, errors), and so are the steps and the
-progress bars. A command giving data is run with `-q` to read the data alone; the exit code still
-tells how it ended. `--silent` writes nothing at all.
+lines; and so are the errors, on the error output. The other messages are left out (`[OK]`, notes,
+warnings), and so are the steps and the progress bars. A command giving data is run with `-q` to
+read the data alone, or why there is none. `--silent` writes nothing at all; the exit code still
+tells how the command ended.
 
 With `csv` and `json` the output holds only the data, so a program reads it whole, and tells how the
 command ended by its exit code; a command giving no data (`[OK] Created ada`) leaves it empty. A
