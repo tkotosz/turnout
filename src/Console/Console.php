@@ -7,15 +7,18 @@ namespace Turnout\Console;
 use LogicException;
 use Symfony\Component\Console\Application;
 use Turnout\Console\Tools\Export;
+use Turnout\Console\Tools\Map;
+use Turnout\Console\Tools\Run;
+use Turnout\Console\Tools\Runs;
 use Turnout\Console\Tools\Serve;
 use Turnout\Console\Tools\View;
 use Turnout\Kernel;
 
 /**
  * The consoles: the `turnout` command (`vendor/bin/turnout`), Symfony's console with the
- * framework's tools (`serve`, `view`, `export`) and, run in a project's folder (one with
- * `config/services.php`), the application's commands (see `Commands`); and a standalone
- * application's own binary, with only its commands (`standalone()`).
+ * framework's tools (`serve`, `view`, `export`, `map`, `runs`, `run`) and, run in a project's
+ * folder (one with `config/services.php`), the application's commands (see `Commands`); and a
+ * standalone application's own binary, with only its commands (`standalone()`).
  */
 final readonly class Console
 {
@@ -30,6 +33,9 @@ final readonly class Console
         $application->addCommand(new Serve($folder));
         $application->addCommand(new View($folder, $autoload));
         $application->addCommand(new Export($folder));
+        $application->addCommand(new Map($folder));
+        $application->addCommand(new Runs($folder));
+        $application->addCommand(new Run($folder));
         if (is_file("$folder/config/services.php")) {
             self::add(Kernel::boot($folder), $application);
         }
@@ -63,7 +69,7 @@ final readonly class Console
             if ($application->has($name)) {
                 throw new LogicException(
                     "The console command $name: the name is taken (Symfony's own take help, list, completion; "
-                    . "the turnout tool's serve, view, export); give it a group, app:$name",
+                    . "the turnout tool's serve, view, export, map, runs, run); give it a group, app:$name",
                 );
             }
             $application->addCommand($command);

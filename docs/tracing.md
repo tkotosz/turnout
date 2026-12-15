@@ -4,7 +4,8 @@ A trace is the record of one run of a pipeline: every stage the input went throu
 with the time it took, and the values when asked for. The framework keeps the traces of the
 application's requests and of its console commands as files, and [the viewer](viewer.md) replays
 them on the board of the pipeline they ran on: to learn how an application works, and to find
-where a request went wrong.
+where a request went wrong. `vendor/bin/turnout runs` and `turnout run <id>` show them as text
+(see [Working with a coding agent](coding-agent.md#the-runs-kept)).
 
 ## Turning it on
 
