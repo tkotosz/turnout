@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Console\Tools;
 
 use RuntimeException;
+use Turnout\Console\Tools\Tries\BehatTries;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Viewer\Document;
@@ -18,12 +19,17 @@ use Turnout\Viewer\Folders;
  * pipeline they ran on). A pipeline exported here is its newest version.
  *
  * A project's example runs, those its tests keep in `var/examples/`, are given as examples, when
- * the folder is there (looked for on every request: the tests may make it while the viewer runs).
+ * the folder is there (looked for on every request: the tests may make it while the viewer runs);
+ * so are the runs of the scenarios tried from the viewer (`var/tries/`, see `BehatTries`): made by
+ * the tests on their test data too, never something that happened.
  */
 final readonly class ProjectDocuments implements Documents
 {
     /** the folder of a project's example runs, the runs its tests keep */
     public const string EXAMPLES = 'var/examples';
+
+    /** the folder of the scenarios tried from the viewer, and their runs */
+    public const string TRIES = BehatTries::FOLDER;
 
     /**
      * @param string $root the project's folder: the documents give files relative to it
@@ -46,8 +52,11 @@ final readonly class ProjectDocuments implements Documents
             $kernel = Kernel::boot($this->root);
             $pipelines = $kernel->pipelines();
             $traces = $this->traces ?? $kernel->traces()?->folder();
-            $folder = rtrim($this->root, '/') . '/' . self::EXAMPLES;
-            $examples = is_dir($folder) ? [$folder] : [];
+            $root = rtrim($this->root, '/');
+            $examples = array_values(array_filter(
+                ["$root/" . self::EXAMPLES, "$root/" . self::TRIES],
+                is_dir(...),
+            ));
         } else {
             $pipelines = ProjectPipelines::fromFile($this->file);
             $traces = $this->traces;

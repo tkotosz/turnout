@@ -9,6 +9,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Turnout\Kernel;
+use Turnout\Tests\Console\Tries\TriedProject;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
@@ -176,6 +177,55 @@ final class CommandTest extends TestCase
         );
     }
 
+    public function testViewTriesScenariosInAProjectWithBehat(): void
+    {
+        $root = TriedProject::make();
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], [], $root);
+        try {
+            $steps = json_decode(self::get($port, '/api/try/steps'), true);
+            $title = rawurlencode('Visit › Each visit is counted');
+            $scenario = json_decode(self::get($port, "/api/try/scenario?title=$title"), true);
+            $try = "When ada visits\nThen it is visit number 1";
+            $tried = json_decode(self::post($port, '/api/try', $try, "http://127.0.0.1:$port"), true);
+            $elsewhere = self::post($port, '/api/try', 'When ada visits', 'https://example.com');
+            $runs = json_decode(self::get($port, '/api/runs?name=Visit'), true);
+        } finally {
+            $stop();
+        }
+        TriedProject::remove($root);
+
+        self::assertIsArray($steps);
+        self::assertIsArray($steps[0]);
+        self::assertSame(':name has visited :times time(s)', $steps[0]['pattern'] ?? null);
+        self::assertIsArray($scenario);
+        self::assertIsArray($scenario[0]);
+        self::assertSame(['grace', '1'], $scenario[0]['values'] ?? null);
+        self::assertIsArray($tried);
+        self::assertTrue($tried['passed'] ?? null, json_encode($tried, JSON_THROW_ON_ERROR));
+        self::assertIsArray($tried['runs'] ?? null);
+        self::assertCount(1, $tried['runs']);
+        self::assertSame('{"error":"a try is run from the viewer\'s own page, at 127.0.0.1 or localhost"}', $elsewhere);
+        self::assertIsArray($runs);
+        self::assertCount(1, $runs, 'the try\'s run, listed');
+        self::assertSame([true], array_column($runs, 'example'));
+    }
+
+    public function testViewOffersNoTriesInProduction(): void
+    {
+        $root = TriedProject::make('prod');
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], [], $root);
+        try {
+            $steps = self::get($port, '/api/try/steps');
+        } finally {
+            $stop();
+        }
+        TriedProject::remove($root);
+
+        self::assertSame('{"error":"no tries: this viewer was started without them"}', $steps);
+    }
+
     public function testViewRefusesAnEditorItDoesNotKnow(): void
     {
         exec(
@@ -204,13 +254,13 @@ final class CommandTest extends TestCase
      * @param array<string, string> $environment
      * @return Closure(): void
      */
-    private static function start(array $arguments, array $environment): Closure
+    private static function start(array $arguments, array $environment, string $folder = self::PROJECT): Closure
     {
         $process = proc_open(
             [PHP_BINARY, self::bin(), ...$arguments],
             [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
             $pipes,
-            self::PROJECT,
+            $folder,
             $environment + getenv(),
         );
         self::assertIsResource($process);
@@ -263,5 +313,24 @@ final class CommandTest extends TestCase
             usleep(100_000);
         }
         self::fail("nothing answered on port $port");
+    }
+
+    /** What the server answers a POST from a page (`Origin`), once it is up. */
+    private static function post(int $port, string $path, string $body, string $origin): string
+    {
+        self::get($port, '/api/editor');
+        $answer = @file_get_contents(
+            "http://127.0.0.1:$port$path",
+            false,
+            stream_context_create(['http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: text/plain\r\nOrigin: $origin",
+                'content' => $body,
+                'ignore_errors' => true,
+                'timeout' => 60,
+            ]]),
+        );
+
+        return $answer === false ? '' : $answer;
     }
 }

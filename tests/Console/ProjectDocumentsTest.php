@@ -73,6 +73,29 @@ final class ProjectDocumentsTest extends TestCase
         self::assertFalse($documents["$this->traces/check/run.json"]->example, 'a run kept is not an example');
     }
 
+    public function testGivesTheRunsOfTheScenariosTriedAsExamples(): void
+    {
+        $root = "$this->traces/project";
+        mkdir("$root/config", recursive: true);
+        copy(self::PROJECT . '/config/services.php', "$root/config/services.php");
+        mkdir("$root/var/tries/20261216-010203-000004-abcd/greet-command", recursive: true);
+        $run = "$root/var/tries/20261216-010203-000004-abcd/greet-command/run.json";
+        file_put_contents($run, '{"format":"turnout.trace/1"}');
+
+        $documents = self::read(new ProjectDocuments($root, traces: $this->traces));
+        unlink($run);
+        unlink("$root/config/services.php");
+        array_map(rmdir(...), [
+            dirname($run),
+            dirname($run, 2),
+            "$root/var/tries",
+            "$root/var",
+            "$root/config",
+        ]);
+
+        self::assertTrue($documents[$run]->example ?? null, 'made by the tests, on test data');
+    }
+
     public function testReadsNothingUntilTheDocumentsAreAskedFor(): void
     {
         $documents = new ProjectDocuments('/nowhere');
