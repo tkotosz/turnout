@@ -13,7 +13,7 @@ namespace Turnout\Console\Tools;
  *     in: ServerRequest(method: "POST", path: "/users", headers: array(1), …)
  *       ✓ Same origin  0.03 ms  ServerRequest(method: "POST", path: "/users", headers: array(1), …)
  *       ⚡ Choose the endpoint  0.71 ms  BrokenPipe: RuntimeException: the user store is down
- *         ✓ Sign up endpoint
+ *         · Sign up endpoint
  *           …
  *           ⚡ SaveAccount  0.01 ms  RuntimeException: the user store is down  src/…/SaveAccount.php:20
  *
