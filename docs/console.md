@@ -156,7 +156,10 @@ shortcut. The rest comes from the parameter:
 | `array $role = []` | an option given again for each value, `--role admin --role dev` |
 
 An option has a default, and a flag's default is false. A parameter a command line cannot give (one
-not marked, a flag as an argument, a union) is refused when the command is made, with its name.
+not marked, a flag as an argument, a union) is refused when the command is made, with its name. So
+is a name already taken on every command line: `--steps` and `--format` (the framework's), and
+Symfony's application's argument `command`, its options (`--help`, `--quiet`, `--verbose`,
+`--no-interaction`, …) and their shortcuts (`-h`, `-q`, `-v`, `-n`, …).
 
 The object is built with [Valinor](https://valinor.cuyz.io/), which reads the text as the types ask.
 A command with no arguments and no options takes `NoInput`.
