@@ -18,16 +18,20 @@ use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipelines;
+use Turnout\Trace\ObservedRun;
+use Turnout\Trace\Observers;
+use Turnout\Trace\ProjectObserver;
 use Turnout\Trace\Traces;
 
 /**
  * `run()` in `turnout shell` (the function, `shell-run.php`, hands its calls to the shell's
  * `ShellRun`): a pipeline, or the one a class makes, resolved by the project's `Pipelines` and run
  * on the input. Its result is given back, so the shell shows it and it can be kept in a variable;
- * before it, a line sums the run up (`RunSummary`). The run is kept by the project's `Traces`,
- * as a console command's is, labeled `turnout shell`, and its id given, for `turnout run <id>` and
- * the viewer. A step's questions are answered on the terminal by the class named, when it answers
- * them (`AnswersQuestions`), as a command's are; progress is drawn as a bar.
+ * before it, a line sums the run up (`RunSummary`). The run is kept by the project's `Traces`
+ * and told to the project's observer, as `Pipelines::run()` does, labeled `turnout shell`, and its
+ * id given when it was kept, for `turnout run <id>` and the viewer. A step's questions are
+ * answered on the terminal by the class named, when it answers them (`AnswersQuestions`), as a
+ * command's are; progress is drawn as a bar.
  */
 final class ShellRun
 {
@@ -70,9 +74,9 @@ final class ShellRun
      * Runs the pipeline, or the one the class makes, on the input: its value, or the domain error
      * it ends with.
      *
-     * Not through `Pipelines::run()`, which takes neither the summary's observer nor the answers,
-     * but as a console command runs one: resolved by `Pipelines`, run through the container's
-     * `Traces` when it defines one, told to the summary, answered on the terminal.
+     * As `Pipelines::run()` runs one (resolved by `Pipelines`, through the container's `Traces`
+     * when it defines one, told to the project's observer: logged and spanned as any run is), with
+     * the summary told too and the steps' effects answered: `Pipelines::run()` takes neither.
      *
      * @param Pipeline<mixed, mixed, DomainError>|class-string $pipeline
      * @throws LogicException when the class makes no pipeline
@@ -82,8 +86,9 @@ final class ShellRun
         $resolved = $this->container->get(Pipelines::class)->resolve($pipeline);
         $name = $resolved->describe()->name;
         $traces = $this->container->has(Traces::class) ? $this->container->get(Traces::class) : null;
-        $kept = $this->kept($traces);
         $summary = new RunSummary($name, $this->root);
+        $project = ProjectObserver::of($this->container);
+        $observer = $project === null ? $summary : new Observers($summary, $project);
         $io = new SymfonyStyle($this->input, $this->output);
         $bars = new ProgressBars($io->getErrorStyle());
         $answers = new AnswersBy(
@@ -92,13 +97,11 @@ final class ShellRun
         );
         try {
             return $traces === null
-                ? $resolved->run($input, $summary, $answers)
-                : $traces->run($name, $resolved, $input, self::LABEL, $summary, answers: $answers);
+                ? ObservedRun::run($name, $resolved, $input, $observer, $answers)
+                : $traces->run($name, $resolved, $input, self::LABEL, $observer, answers: $answers);
         } finally {
             $bars->end();
-            // the ids begin with when the runs started: the run's is the newest
-            $new = array_diff($this->kept($traces), $kept)[0] ?? null;
-            $this->output->writeln($summary->summary($new), OutputInterface::OUTPUT_RAW);
+            $this->output->writeln($summary->summary(), OutputInterface::OUTPUT_RAW);
         }
     }
 
@@ -115,15 +118,5 @@ final class ShellRun
         return $made instanceof AnswersQuestions && is_object($input)
             ? $made->answers(new Terminal($this->input, $io), $input)
             : [];
-    }
-
-    /**
-     * The ids of the runs kept, newest first.
-     *
-     * @return list<string>
-     */
-    private function kept(?Traces $traces): array
-    {
-        return $traces === null ? [] : array_column(new KeptRuns([$traces->folder() => ''])->files(), 'id');
     }
 }

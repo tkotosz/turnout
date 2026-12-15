@@ -56,8 +56,9 @@ ended with, so the shell shows it and a variable can keep it. Before it, a line 
   each with the rail it ended on: `✓` a value, `✗` a domain error, `⚡` it threw, or gave the
   `BrokenPipe` of a stage inside it.
 - **How long it took.**
-- **`run <id>`**: the run's id, when it was kept. The run goes through the project's `Traces`, as
-  a request or a command does, labeled `turnout shell`: in the skeleton's development setup every
+- **`run <id>`**: the run's id, when it was kept. The run goes as `Pipelines::run()` runs one:
+  through the project's `Traces`, labeled `turnout shell`, and told to the project's observer
+  (logged when it breaks, as a request or a command is): in the skeleton's development setup every
   run is kept, with its values. `vendor/bin/turnout run <id>` shows it stage by stage, and
   `turnout view` replays it (see [Working with a coding agent](coding-agent.md)).
 - Under it, **the stage that threw**, with its exception and the file and line of the stage (the

@@ -10,6 +10,7 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 use Turnout\Console\Console;
 use Turnout\Console\Tools\Shell;
 use Turnout\Console\Tools\ShellRun;
+use Turnout\Pipeline\Observer;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
@@ -221,6 +222,35 @@ final class ShellTest extends TestCase
         self::assertCount(1, $runs);
         self::assertSame(ShellRun::LABEL, $runs[0]['label']);
         self::assertStringStartsWith("Visit  CheckName ✓ › CountVisit ✓  % ms  run {$runs[0]['id']}\n", $display);
+    }
+
+    public function testTheProjectsObserverIsToldAsPipelinesRunTellsIt(): void
+    {
+        $folder = sys_get_temp_dir() . '/turnout-shell-' . bin2hex(random_bytes(4));
+        $services = $this->servicesFile(
+            '[' . Traces::class . '::class => new ' . Traces::class . '("' . $folder . '", '
+            . Keep::class . '::Every), ' . Observer::class . '::class => new ' . RunsTold::class . '()]',
+        );
+        $this->made[] = $folder;
+        RunsTold::forget();
+
+        [, $display] = self::execute('run(Visit::class, new Visitor("ada"))', ['--services' => $services]);
+        [, , $id] = RunsTold::told()[0] ?? [null, null, null];
+
+        self::assertSame([['started', 'Visit', $id], ['ended', 'value', true]], RunsTold::told());
+        self::assertIsString($id);
+        self::assertStringStartsWith("Visit  CheckName ✓ › CountVisit ✓  % ms  run $id\n", $display);
+    }
+
+    public function testWithoutTracesTheRunHasNoId(): void
+    {
+        $services = $this->servicesFile('[' . Observer::class . '::class => new ' . RunsTold::class . '()]');
+        RunsTold::forget();
+
+        [, $display] = self::execute('run(Visit::class, new Visitor("r2d2"))', ['--services' => $services]);
+
+        self::assertSame([['started', 'Visit', null], ['ended', 'error', false]], RunsTold::told());
+        self::assertStringStartsWith("Visit  CheckName ✗  % ms\n", $display);
     }
 
     public function testARunNotKeptGivesNoId(): void

@@ -8,20 +8,26 @@ use Throwable;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\DomainError;
-use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesRuns;
 
 /**
  * A run in `turnout shell`, told as it goes, then summed up in a line: the pipeline's name, the
  * stages it went through (those inside a stage left out), each with the rail it ended on (`✓` a
  * value, `✗` a domain error, `⚡` it threw, or gave the BrokenPipe of a stage inside it), how
- * long it took, and the id of the run when one was kept; under it, the stage that threw, with its
- * file and line.
+ * long it took, and the run's id when its trace was kept (as `runStarted()` and `runEnded()` say);
+ * under it, the stage that threw, with its file and line.
  *
  *     Visit  CheckName ✓ › CountVisit ⚡  0.52 ms  run 20261215-222320-282692-92f1
  *       ⚡ CountVisit threw RuntimeException: the visits are down  src/CountVisit.php:21
  */
-final class RunSummary implements Observer
+final class RunSummary implements ObservesRuns
 {
+    /** the run's id, when it is recorded */
+    private ?string $id = null;
+
+    /** whether its trace was kept */
+    private bool $kept = false;
+
     /** how many stages are under way */
     private int $depth = 0;
 
@@ -37,6 +43,16 @@ final class RunSummary implements Observer
     public function __construct(private readonly string $name, private readonly string $root)
     {
         $this->started = hrtime(true);
+    }
+
+    public function runStarted(string $name, ?string $runId): void
+    {
+        $this->id = $runId;
+    }
+
+    public function runEnded(string $outcome, bool $kept): void
+    {
+        $this->kept = $kept;
     }
 
     public function started(StepDescription $step, mixed $input): void
@@ -66,16 +82,12 @@ final class RunSummary implements Observer
         $this->ended($step, '⚡');
     }
 
-    /**
-     * The run, summed up.
-     *
-     * @param string|null $id the run's id, when it was kept
-     */
-    public function summary(?string $id): string
+    /** The run, summed up. */
+    public function summary(): string
     {
         $line = $this->name . '  ' . ($this->stages === [] ? '(no stage ran)' : implode(' › ', $this->stages))
             . sprintf('  %.2f ms', (hrtime(true) - $this->started) / 1e6)
-            . ($id === null ? '' : "  run $id");
+            . ($this->kept && $this->id !== null ? "  run $this->id" : '');
 
         return $this->threw === null ? $line : "$line\n  $this->threw";
     }
