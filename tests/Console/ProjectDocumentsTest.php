@@ -53,6 +53,26 @@ final class ProjectDocumentsTest extends TestCase
         );
     }
 
+    public function testGivesTheExampleRunsAProjectsTestsKeptAsExamples(): void
+    {
+        // the project, in a folder of its own holding var/examples/
+        $root = "$this->traces/project";
+        mkdir("$root/config", recursive: true);
+        copy(self::PROJECT . '/config/services.php', "$root/config/services.php");
+        $without = self::read(new ProjectDocuments($root, traces: $this->traces));
+        mkdir("$root/var/examples/greet-command", recursive: true);
+        file_put_contents("$root/var/examples/greet-command/run.json", '{"format":"turnout.trace/1"}');
+
+        $documents = self::read(new ProjectDocuments($root, traces: $this->traces));
+        unlink("$root/var/examples/greet-command/run.json");
+        unlink("$root/config/services.php");
+        array_map(rmdir(...), ["$root/var/examples/greet-command", "$root/var/examples", "$root/var", "$root/config"]);
+
+        self::assertArrayNotHasKey("$root/var/examples/greet-command/run.json", $without);
+        self::assertTrue($documents["$root/var/examples/greet-command/run.json"]->example ?? null);
+        self::assertFalse($documents["$this->traces/check/run.json"]->example, 'a run kept is not an example');
+    }
+
     public function testReadsNothingUntilTheDocumentsAreAskedFor(): void
     {
         $documents = new ProjectDocuments('/nowhere');
