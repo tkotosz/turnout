@@ -1,0 +1,9 @@
+{
+    "name": "turnout/shell-fixture",
+    "description": "The project the shell's tests open: its own classes in App/",
+    "autoload": {
+        "psr-4": {
+            "Turnout\\Tests\\Fixtures\\Shell\\App\\": "App/"
+        }
+    }
+}
