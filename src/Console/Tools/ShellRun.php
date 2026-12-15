@@ -70,8 +70,9 @@ final class ShellRun
      * Runs the pipeline, or the one the class makes, on the input: its value, or the domain error
      * it ends with.
      *
-     * Not through `Pipelines::run()` (which takes neither an observer nor answers), but as it runs
-     * one: resolved by `Pipelines`, run through the container's `Traces` when it defines one.
+     * Not through `Pipelines::run()`, which takes neither the summary's observer nor the answers,
+     * but as a console command runs one: resolved by `Pipelines`, run through the container's
+     * `Traces` when it defines one, told to the summary, answered on the terminal.
      *
      * @param Pipeline<mixed, mixed, DomainError>|class-string $pipeline
      * @throws LogicException when the class makes no pipeline

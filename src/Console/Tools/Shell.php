@@ -92,7 +92,7 @@ final readonly class Shell
             }
         }
         $shell = new PsySH($config);
-        // its own for the prompt (run() gives it one)
+        // the command's output for the imports and --execute; the prompt takes PsySH's own
         $shell->setOutput($output);
         $shell->setScopeVariables(['container' => $container, 'pipelines' => $container->get(Pipelines::class)]);
         // the project's classes by their short names, from the first line on; PsySH's own
