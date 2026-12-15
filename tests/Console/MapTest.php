@@ -55,6 +55,20 @@ final class MapTest extends TestCase
         );
     }
 
+    public function testNothingToShowIsSaid(): void
+    {
+        $filtered = self::tester(self::PROJECT);
+        $filtered->run(['command' => 'map', 'filter' => 'nothing']);
+        $none = sys_get_temp_dir() . '/turnout-map-' . bin2hex(random_bytes(4)) . '.php';
+        file_put_contents($none, '<?php return [];');
+        $empty = self::tester(sys_get_temp_dir());
+        $empty->run(['command' => 'map', '--pipelines' => $none]);
+        unlink($none);
+
+        self::assertSame("No route or console command holds \"nothing\".\n", $filtered->getDisplay());
+        self::assertSame("No routes or console commands here.\n", $empty->getDisplay());
+    }
+
     public function testThePipelinesAFileReturns(): void
     {
         $tester = self::tester(sys_get_temp_dir());

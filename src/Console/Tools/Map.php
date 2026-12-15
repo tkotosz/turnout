@@ -53,7 +53,15 @@ final readonly class Map
             return SymfonyCommand::FAILURE;
         }
         $entries = $file === null ? $this->ofProject() : $this->ofFile($file);
-        $output->write(PipelineMap::of($entries, $filter, !$noFiles), false, OutputInterface::OUTPUT_RAW);
+        $map = PipelineMap::of($entries, $filter, !$noFiles);
+        if ($map === '') {
+            $io->writeln($filter === ''
+                ? 'No routes or console commands here.'
+                : "No route or console command holds \"$filter\".");
+
+            return SymfonyCommand::SUCCESS;
+        }
+        $output->write($map, false, OutputInterface::OUTPUT_RAW);
 
         return SymfonyCommand::SUCCESS;
     }
