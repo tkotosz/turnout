@@ -10,11 +10,19 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Tkotosz\Container\Container;
+use Tkotosz\Types\Type;
+use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipelines;
 use Turnout\Tests\Fixtures\Project\Salutation;
 use Turnout\Tests\Fixtures\Project\SayHello;
+use Turnout\Tests\Trace\KeptLog;
+use Turnout\Tests\Trace\RunsObserver;
+use Turnout\Trace\Keep;
+use Turnout\Trace\Traces;
 
 /** A pipeline's classes made by the container, as the kernel does it: `Pipelines`, asked for like any service. */
 final class PipelinesTest extends TestCase
@@ -68,6 +76,83 @@ final class PipelinesTest extends TestCase
         self::assertSame('Hi, linus!', self::body($answer));
     }
 
+    public function testARunIsKeptByTheContainersTracesUnderThePipelinesName(): void
+    {
+        $folder = self::folder();
+        $container = new Container([
+            Salutation::class => new Salutation('Hi'),
+            Traces::class => new Traces($folder, Keep::Every, label: static fn (): string => 'Greets ada'),
+        ]);
+
+        $container->get(Pipelines::class)->run(SayHello::class, self::request('/hello/ada'));
+
+        $runs = new Traces($folder)->runs('Say hello');
+        self::remove($folder);
+        self::assertSame(['Greets ada'], array_column($runs, 'label'), 'its name, Pipeline::for(…, \'Say hello\')');
+    }
+
+    public function testTheContainersObserverIsToldOnceWithTheRunsId(): void
+    {
+        $folder = self::folder();
+        $observer = new RunsObserver();
+        $container = new Container([
+            Salutation::class => new Salutation('Hi'),
+            Observer::class => $observer,
+            Traces::class => new Traces($folder, Keep::Every),
+        ]);
+
+        $container->get(Pipelines::class)->run(SayHello::class, self::request('/hello/ada'));
+
+        $id = new Traces($folder)->runs('Say hello')[0]['id'] ?? null;
+        self::remove($folder);
+        self::assertSame(["started Say hello $id", 'ended value kept'], $observer->told);
+    }
+
+    public function testWithNoTracesNothingIsKeptAndTheObserverIsToldTheRunHasNoId(): void
+    {
+        $observer = new RunsObserver();
+        $container = new Container([Salutation::class => new Salutation('Hi'), Observer::class => $observer]);
+
+        $container->get(Pipelines::class)->run(SayHello::class, self::request('/hello/ada'));
+
+        self::assertSame(['started Say hello unrecorded', 'ended value not kept'], $observer->told);
+    }
+
+    public function testWhatBreaksIsLoggedWithTheRunsIdWhenTheContainerHasALogger(): void
+    {
+        $folder = self::folder();
+        $log = new KeptLog();
+        $container = new Container([
+            LoggerInterface::class => $log,
+            Traces::class => new Traces($folder, Keep::Failures),
+        ]);
+        $breaking = Pipeline::for(Type::int(), 'Breaks')
+            ->pipe(static fn (int $n): int => throw new RuntimeException('boom'), 'Throws');
+
+        $container->get(Pipelines::class)->run($breaking, 1);
+
+        $id = new Traces($folder)->runs('Breaks')[0]['id'] ?? null;
+        self::remove($folder);
+        self::assertNotNull($id);
+        self::assertSame($id, $log->contexts[0]['runId'] ?? null);
+    }
+
+    public function testResolvingKeepsNothing(): void
+    {
+        $folder = self::folder();
+        $observer = new RunsObserver();
+        $container = new Container([
+            Salutation::class => new Salutation('Hi'),
+            Observer::class => $observer,
+            Traces::class => new Traces($folder, Keep::Every),
+        ]);
+
+        $container->get(Pipelines::class)->resolve(SayHello::class)(self::request('/hello/ada'));
+
+        self::assertDirectoryDoesNotExist($folder, 'what runs the pipeline resolved keeps it, under a name of its own');
+        self::assertSame([], $observer->told);
+    }
+
     public function testAClassMakingNoPipelineIsAnError(): void
     {
         $this->expectException(LogicException::class);
@@ -93,6 +178,20 @@ final class PipelinesTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessageIsOrContains('The container gives no object for ' . SayHello::class);
         new Pipelines($container)->resolve(Pipeline::for(ServerRequestInterface::class)->pipe(SayHello::class));
+    }
+
+    private static function folder(): string
+    {
+        return sys_get_temp_dir() . '/turnout-pipelines-' . bin2hex(random_bytes(4));
+    }
+
+    private static function remove(string $folder): void
+    {
+        array_map(unlink(...), glob("$folder/*/*.json") ?: []);
+        array_map(rmdir(...), glob("$folder/*", GLOB_ONLYDIR) ?: []);
+        if (is_dir($folder)) {
+            rmdir($folder);
+        }
     }
 
     private static function request(string $path): ServerRequestInterface

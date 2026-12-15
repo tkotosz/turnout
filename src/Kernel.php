@@ -10,7 +10,6 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Symfony\Component\Console\Command\LazyCommand;
 use Tkotosz\Container\Container;
@@ -25,11 +24,10 @@ use Turnout\Http\Emitter;
 use Turnout\Http\Handler;
 use Turnout\Http\Middlewares;
 use Turnout\Http\Stack;
-use Turnout\Log\LogFailures;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
-use Turnout\Trace\Observers;
+use Turnout\Trace\ProjectObserver;
 use Turnout\Trace\Traces;
 
 /**
@@ -289,15 +287,9 @@ final class Kernel implements RequestHandlerInterface
         return $input;
     }
 
+    /** The services' `Observer`, and `LogFailures` when they define a logger (see ProjectObserver). */
     private function observer(): ?Observer
     {
-        $observer = $this->container->has(Observer::class) ? $this->container->get(Observer::class) : null;
-        if (!$this->container->has(LoggerInterface::class)) {
-            return $observer;
-        }
-        // a logger defined: what breaks is logged
-        $logging = new LogFailures($this->container->get(LoggerInterface::class));
-
-        return $observer === null ? $logging : new Observers($observer, $logging);
+        return ProjectObserver::of($this->container);
     }
 }

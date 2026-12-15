@@ -9,13 +9,16 @@ use Psr\Container\ContainerInterface;
 use Turnout\Pipeline\DomainError;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Testing\StandIn;
+use Turnout\Trace\ObservedRun;
+use Turnout\Trace\ProjectObserver;
+use Turnout\Trace\Traces;
 
 /**
  * Pipelines made ready to run, and run: each class a pipeline names made by the container, and
  * each class that makes a pipeline (a route, a use case), that pipeline resolved in turn. The
  * kernel resolves the application and the console commands with it; anything else running a
  * pipeline whose steps are named by class (a test, a worker) asks the container for it too: it
- * is autowired.
+ * is autowired. A pipeline it runs is kept and observed as the kernel's runs are (see run()).
  */
 final readonly class Pipelines
 {
@@ -75,6 +78,12 @@ final readonly class Pipelines
      * The pipeline, or the one a class makes, resolved and run on the input: its value, or the
      * domain error it ends with. `$pipelines->run(Visit::class, new Visitor('ada'))`.
      *
+     * Run as the kernel runs a request or a command: kept by the container's `Traces` when it
+     * defines one, under the pipeline's name (`Pipeline::for(Visitor::class, 'Visit')`: `Visit`),
+     * and told to the observer the kernel tells (the container's `Observer`, and `LogFailures`
+     * when it defines a logger; see ProjectObserver). Code that keeps the run itself, under a name
+     * of its own (`Traces::run()`), hands it the pipeline `resolve()` gives instead.
+     *
      * @template TIn
      * @template TOut
      * @template TErr of DomainError
@@ -86,7 +95,32 @@ final readonly class Pipelines
      */
     public function run(Pipeline|string $pipeline, mixed $input): mixed
     {
-        return $this->resolve($pipeline)($input);
+        $resolved = $this->resolve($pipeline);
+        $name = $resolved->describe()->name;
+        $observer = ProjectObserver::of($this->container);
+        $traces = $this->traces();
+
+        return $traces === null
+            ? ObservedRun::run($name, $resolved, $input, $observer)
+            : $traces->run($name, $resolved, $input, observer: $observer);
+    }
+
+    /**
+     * Where the runs are kept, when the container defines it.
+     *
+     * @throws LogicException when the container gives something else than Traces
+     */
+    private function traces(): ?Traces
+    {
+        if (!$this->container->has(Traces::class)) {
+            return null;
+        }
+        $traces = $this->container->get(Traces::class);
+        if (!$traces instanceof Traces) {
+            throw new LogicException(sprintf('The container gives %s for Traces', get_debug_type($traces)));
+        }
+
+        return $traces;
     }
 
     /**

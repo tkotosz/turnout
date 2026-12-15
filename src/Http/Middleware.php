@@ -12,6 +12,7 @@ use Turnout\Http\Routing\RouteLabel;
 use Turnout\Pipeline\NotAccepted;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Trace\ObservedRun;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -24,7 +25,8 @@ final readonly class Middleware implements MiddlewareInterface
 {
     /**
      * @param Pipeline<ServerRequestInterface, ResponseInterface, NotAccepted> $app
-     * @param Observer|null $observer told about every stage of every request's run
+     * @param Observer|null $observer told about every stage of every request's run; of the run as
+     *                                a whole when it observes runs
      * @param Traces|null $traces keeps the run of each request it answers (every one, or the
      *                            failures), labeled with the route it took; a request it hands on
      *                            is not its own: not kept
@@ -39,7 +41,7 @@ final readonly class Middleware implements MiddlewareInterface
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $answer = $this->traces === null
-            ? $this->app->run($request, $this->observer)
+            ? ObservedRun::run($this->app->describe()->name, $this->app, $request, $this->observer)
             : $this->traced($this->traces, $request);
 
         return $answer instanceof NotAccepted ? $handler->handle($request) : $answer;

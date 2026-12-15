@@ -27,6 +27,7 @@ use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
 use Turnout\Pipeline\Report;
+use Turnout\Trace\ObservedRun;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -207,7 +208,7 @@ final class PipelineCommand extends SymfonyCommand
         $this->errors = $io->getErrorStyle();
         try {
             $outcome = $this->traces === null
-                ? $this->pipeline->run($value, $observer, $answers)
+                ? ObservedRun::run($this->pipeline->describe()->name, $this->pipeline, $value, $observer, $answers)
                 : $this->traces->run(
                     $this->pipeline->describe()->name,
                     $this->pipeline,

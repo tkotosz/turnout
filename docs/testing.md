@@ -42,7 +42,9 @@ container gives it. `run()` takes a class that makes a pipeline (a use case, an 
 command), named as where a pipeline names it, and the input; `resolve()` gives the pipeline ready
 to run. Both also take a pipeline built by hand. With `tkotosz/turnout-phpstan`, a class named is
 typed as the pipeline it makes: `run(Visit::class, …)` gives `Greeting|InvalidName|BrokenPipe`,
-and an input the pipeline doesn't take is reported.
+and an input the pipeline doesn't take is reported. `run()` keeps its run when the container
+defines `Traces`, as the kernel keeps a request's: the test container defines none, unless it keeps
+[example runs](#example-runs).
 
 ```{code-block} php
 $pipelines = TestContainer::create()->get(Pipelines::class);
@@ -155,6 +157,81 @@ final class VisitsContext implements Context
 Contexts check with `webmozart/assert`: PHPUnit's assertions fail outside its runner. Given and
 Then steps share one namespace, so they are worded apart ("Given ada has signed in", "Then ada is
 signed in").
+
+## Example runs
+
+The application tests run every use case on chosen inputs and a known state: kept, their runs are
+examples, one for each example of a business rule, replayed in [the viewer](viewer.md) on the
+board of the use case they ran, labeled with the scenario's title (`Visit › Each visit is
+counted`). The features say what the rules are; the examples show how the pipeline carries each
+case through.
+
+They are kept on demand, never in a plain test run (CI included):
+
+```sh
+TURNOUT_EXAMPLES=1 vendor/bin/behat
+vendor/bin/turnout view
+```
+
+The test container gives a `Traces` keeping them when `TURNOUT_EXAMPLES=1` is set, and none
+otherwise. `Pipelines::run()`, which the contexts run the use cases with, keeps its runs through
+it:
+
+```{code-block} php
+:caption: tests/TestContainer.php
+
+return Kernel::boot(dirname(__DIR__), [
+    Visits::class => new InMemoryVisits(),
+    Traces::class => getenv('TURNOUT_EXAMPLES') === '1'
+        ? static fn (Container $c): Traces => new Traces(
+            dirname(__DIR__) . '/var/examples',
+            Keep::Every,
+            values: true,
+            most: 10_000,
+            root: dirname(__DIR__),
+            label: static fn (): ?string => $c->get(CurrentExample::class)->label,
+        )
+        : null,
+])->container();
+```
+
+- **`var/examples/`**, apart from `var/traces/`: an example is not something that happened.
+  `turnout view` shows the runs in it as examples, under a heading of their own in the list of
+  runs.
+- **Every run, with values**: test data, no personal data, and the values are what make an
+  example worth looking at. `most` high enough never to remove one within a run of the suite.
+- **The label**: the `Traces`' default label (see [Tracing](tracing.md#a-default-label)), asked
+  once each run has ended, reads the scenario running from a small object of the scenario's, as
+  `LastResult` is shared. A context's hooks write it before each scenario, and empty the folder
+  before the suite, so it holds the examples of the last run only:
+
+```{code-block} php
+:caption: tests/Application/ExampleContext.php
+
+final class ExampleContext implements Context
+{
+    public function __construct(private readonly CurrentExample $current)
+    {
+    }
+
+    #[BeforeSuite]
+    public static function emptyTheFolder(): void
+    {
+        // var/examples/ removed, when TURNOUT_EXAMPLES=1
+    }
+
+    #[BeforeScenario]
+    public function name(BeforeScenarioScope $scope): void
+    {
+        $this->current->label = $scope->getFeature()->getTitle() . ' › ' . $scope->getScenario()->getTitle();
+    }
+}
+```
+
+A scenario running two use cases gives two runs with the same label, each under its own pipeline.
+A failing scenario's run is kept as it ran: the trace says what the pipeline did, not what the test
+expected. Port tests and end-to-end tests keep no examples: a port test runs a way in with a
+stand-in inside, a version of the pipeline the application never runs.
 
 ## Unit tests
 

@@ -7,17 +7,34 @@ namespace Turnout\Log;
 use Psr\Log\LoggerInterface;
 use Throwable;
 use Turnout\Pipeline\Description\StepDescription;
-use Turnout\Pipeline\Observer;
+use Turnout\Pipeline\ObservesRuns;
 
 /**
  * Something broke, logged: a step that threw is an error in the log, with the step, where it is
- * written, and the exception. The kernel adds it when the services define a `LoggerInterface`.
- * The run itself, when kept, is in the traces, at the same time.
+ * written, the exception, and the id of the run it broke in (`runId`, null when the run is not
+ * recorded). The kernel adds it when the services define a `LoggerInterface`. The run itself,
+ * when kept, is in the traces, at the same time: its id names the file.
+ *
+ * The id is in the message too, for a logger writing only the message (`StreamLogger`):
+ * `Something broke in Save the user (run 20261215-093000-123456-a1b2): …`.
  */
-final readonly class LogFailures implements Observer
+final class LogFailures implements ObservesRuns
 {
-    public function __construct(private LoggerInterface $logger)
+    /** @var list<?string> the ids of the runs going on, the innermost last (a run may run another) */
+    private array $runs = [];
+
+    public function __construct(private readonly LoggerInterface $logger)
     {
+    }
+
+    public function runStarted(string $name, ?string $runId): void
+    {
+        $this->runs[] = $runId;
+    }
+
+    public function runEnded(string $outcome, bool $kept): void
+    {
+        array_pop($this->runs);
     }
 
     public function started(StepDescription $step, mixed $input): void
@@ -30,11 +47,18 @@ final readonly class LogFailures implements Observer
 
     public function failed(StepDescription $step, Throwable $exception): void
     {
-        $this->logger->error('Something broke in {step}: {message}', [
-            'step' => $step->name ?? $step->label,
-            'message' => $exception->getMessage(),
-            'file' => $step->file === null ? null : "$step->file:$step->line",
-            'exception' => $exception,
-        ]);
+        $runId = $this->runs === [] ? null : $this->runs[array_key_last($this->runs)];
+        $this->logger->error(
+            $runId === null
+                ? 'Something broke in {step}: {message}'
+                : 'Something broke in {step} (run {runId}): {message}',
+            [
+                'step' => $step->name ?? $step->label,
+                'message' => $exception->getMessage(),
+                'file' => $step->file === null ? null : "$step->file:$step->line",
+                'runId' => $runId,
+                'exception' => $exception,
+            ],
+        );
     }
 }

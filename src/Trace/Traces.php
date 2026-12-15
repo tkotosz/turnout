@@ -26,6 +26,9 @@ use Turnout\Pipeline\Trace\Recorder;
  * library's `Recorder::SECRETS`, or the words given). The pipeline's documents give where its
  * steps are written relative to the project's root (`root`), never from the machine's.
  *
+ * An observer given to a run that observes runs (`ObservesRuns`) is told of the run as a whole:
+ * its name and id when it starts, how it ended and whether its file was kept when it ends.
+ *
  * @phpstan-import-type Trace from Recorder
  * @phpstan-type Run array{
  *     id: string,
@@ -46,6 +49,10 @@ final readonly class Traces
     /**
      * @param string|null $root the project's folder: the documents give files relative to it
      * @param list<string> $secrets words of names whose values are kept as `***`
+     * @param (Closure(): ?string)|null $label the label of a run that brings none of its own (none
+     *                                         given, or its function gave null), asked once the
+     *                                         run has ended: what the code around the runs knows
+     *                                         and they do not (the test scenario running them)
      */
     public function __construct(
         private string $folder,
@@ -54,6 +61,7 @@ final readonly class Traces
         private int $most = 200,
         private ?string $root = null,
         private array $secrets = Recorder::SECRETS,
+        private ?Closure $label = null,
     ) {
     }
 
@@ -61,7 +69,8 @@ final readonly class Traces
      * Runs the pipeline on the input, as `$pipeline($input)` does, and keeps the trace. An
      * exception leaving the run is recorded, then thrown on. The label tells the run apart in the
      * viewer's list (`GET /users/{name}`): the application chooses what it may show; given as a
-     * function, it is asked once the run has ended (what the run went through decides it).
+     * function, it is asked once the run has ended (what the run went through decides it). A run
+     * with no label of its own gets the default one, when the constructor was given one.
      *
      * @template TIn
      * @template TOut
@@ -69,7 +78,9 @@ final readonly class Traces
      * @param Pipeline<TIn, TOut, TErr> $pipeline
      * @param TIn $input
      * @param string|(Closure(): ?string)|null $label
-     * @param Observer|null $observer told about the run too, beside the recorder
+     * @param Observer|null $observer told about the run too, beside the recorder; of the run as a
+     *                               whole when it observes runs (`ObservesRuns`): its name and
+     *                               id, how it ended, whether it was kept
      * @param (Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
      *                                               run is not kept, whatever `Keep` says (a
      *                                               request a middleware hands on)
@@ -86,6 +97,7 @@ final readonly class Traces
         ?Answers $answers = null,
     ): mixed {
         $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
+        $run = ObservedRun::started($observer, $name, $recorder->id());
         try {
             $result = $pipeline->run(
                 $input,
@@ -93,22 +105,27 @@ final readonly class Traces
                 $answers,
             );
         } catch (Throwable $exception) {
-            $this->keep(
-                $name,
-                $pipeline,
-                $recorder->thrown($input, $exception, $label instanceof Closure ? $label() : $label),
-            );
+            $trace = $recorder->thrown($input, $exception, $this->labelOf($label));
+            $run->thrown($this->keep($name, $pipeline, $trace));
             throw $exception;
         }
-        if ($keepIf === null || $keepIf($result)) {
-            $this->keep(
-                $name,
-                $pipeline,
-                $recorder->trace($input, $result, $label instanceof Closure ? $label() : $label),
-            );
-        }
+        $kept = ($keepIf === null || $keepIf($result))
+            && $this->keep($name, $pipeline, $recorder->trace($input, $result, $this->labelOf($label)));
+        $run->ended($result, $kept);
 
         return $result;
+    }
+
+    /**
+     * The run's label: its own (asked, when a function), else the default one.
+     *
+     * @param string|(Closure(): ?string)|null $label
+     */
+    private function labelOf(string|Closure|null $label): ?string
+    {
+        $own = $label instanceof Closure ? $label() : $label;
+
+        return $own ?? ($this->label === null ? null : ($this->label)());
     }
 
     /** The folder the runs are kept in: for the viewer to read. */
@@ -161,21 +178,27 @@ final readonly class Traces
     }
 
     /**
+     * The run kept, when `Keep` says so: whether its file was written.
+     *
      * @param Pipeline<mixed, mixed, DomainError> $pipeline
      * @param Trace $trace
      */
-    private function keep(string $name, Pipeline $pipeline, array $trace): void
+    private function keep(string $name, Pipeline $pipeline, array $trace): bool
     {
         if ($this->keep === Keep::Failures && !$trace['failed']) {
-            return;
+            return false;
         }
         $folder = $this->folderOf($name);
         if (!self::folderMade($folder)) {
-            return;
+            return false;
         }
-        file_put_contents("$folder/{$trace['id']}.json", self::json($trace));
+        if (file_put_contents("$folder/{$trace['id']}.json", self::json($trace)) === false) {
+            return false;
+        }
         $this->prune($folder);
         $this->keepDocument($name, $pipeline, $trace['version']);
+
+        return true;
     }
 
     /**

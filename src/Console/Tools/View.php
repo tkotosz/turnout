@@ -14,12 +14,13 @@ use Turnout\Viewer\Server;
 /**
  * `turnout view`: the viewer (tkotosz/turnout-viewer, installed for development), served by PHP's
  * built-in server (`bin/view-router.php`) on the project's pipelines, exported fresh on every
- * request, and the runs its `Traces` keep.
+ * request, the runs its `Traces` keep, and the example runs its tests keep in `var/examples/`.
  */
 #[AsCommand(
     'view',
     'Serves the viewer on the pipelines and the runs kept',
-    help: 'In a project\'s folder: its application, its console commands and the runs its Traces keep. '
+    help: 'In a project\'s folder: its application, its console commands, the runs its Traces keep, '
+        . 'and the example runs its tests keep in var/examples/, when there are any. '
         . 'Elsewhere: the pipelines a file returns (--pipelines), and the runs in a folder (--traces). '
         . 'With an editor (or TURNOUT_EDITOR), a step\'s file is a link opening it there.',
 )]
