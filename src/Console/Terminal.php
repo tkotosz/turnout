@@ -26,13 +26,14 @@ final readonly class Terminal
     }
 
     /**
-     * Lines on the standard output, as they are.
+     * Lines on the standard output, as they are: a command's data, so written with `--quiet` too
+     * (only `--silent` leaves them out), as an outcome's data is.
      *
      * @param string|iterable<string> $lines
      */
     public function writeln(string|iterable $lines): void
     {
-        $this->io->writeln($lines, OutputInterface::OUTPUT_RAW);
+        $this->io->writeln($lines, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
     }
 
     /** @param list<string> $items what a question is about, one item a line, on the error output */

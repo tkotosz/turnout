@@ -237,7 +237,8 @@ $ vendor/bin/turnout users:remove a
 
 - **`Terminal`** shows what a question is about (`listing()`) and asks: `confirm()`, `choose()`,
   `ask()`, `secret()`, on the error output, so `--format json` keeps only the data on the standard
-  output. `writeln()` writes on the standard output (a command's data, such as a log it follows).
+  output. `writeln()` writes on the standard output (a command's data, such as a log it follows),
+  with `--quiet` too, as an outcome's data.
 - **Nobody to answer**: each question gives `null` when the command was run with
   `--no-interaction` (`-n`), when the standard input is not a terminal (an agent, cron, the end of
   a pipe: nothing is asked and the prompt's default is not taken), or after Ctrl+C.

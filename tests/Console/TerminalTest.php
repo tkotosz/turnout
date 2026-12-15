@@ -6,11 +6,26 @@ namespace Turnout\Tests\Console;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Turnout\Console\Terminal;
 
 /** The terminal a step's questions are asked on: someone there to answer, or not. */
 final class TerminalTest extends TestCase
 {
+    public function testLinesAreDataWrittenWithQuietTooNotWithSilent(): void
+    {
+        $quiet = new BufferedOutput(OutputInterface::VERBOSITY_QUIET);
+        $silent = new BufferedOutput(OutputInterface::VERBOSITY_SILENT);
+
+        new Terminal(self::typed(), new SymfonyStyle(self::typed(), $quiet))->writeln(['<b>a</b>', 'b']);
+        new Terminal(self::typed(), new SymfonyStyle(self::typed(), $silent))->writeln('c');
+
+        self::assertSame("<b>a</b>\nb\n", $quiet->fetch(), 'as they are');
+        self::assertSame('', $silent->fetch());
+    }
+
     public function testAYesOrNoQuestionIsAskedNoByDefault(): void
     {
         $style = new RecordingStyle([true]);
