@@ -6,9 +6,10 @@ declare(strict_types=1);
 use Turnout\Console\Console;
 
 // The turnout command, run in a project's folder (one with config/services.php): the framework's
-// tools (serve, view, export, map) and the application's console commands. `turnout list` lists
-// them, `turnout help <command>` tells about one. Outside a project, view, export and map take the
-// pipelines a file returns (--pipelines pipelines.php).
+// tools (serve, view, export, map, runs, run) and the application's console commands. `turnout
+// list` lists them, `turnout help <command>` tells about one. Outside a project, view, export and
+// map take the pipelines a file returns (--pipelines pipelines.php), runs and run a folder of runs
+// (--traces var/traces).
 
 $autoload = $GLOBALS['_composer_autoload_path'] ?? null;
 foreach ([$autoload, __DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $candidate) {

@@ -182,7 +182,7 @@ final class ConsoleTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             "The console command list: the name is taken (Symfony's own take help, list, completion; "
-            . "the turnout tool's serve, view, export, map); give it a group, app:list",
+            . "the turnout tool's serve, view, export, map, runs, run); give it a group, app:list",
         );
 
         Console::application(self::MISTAKES, self::autoload());
