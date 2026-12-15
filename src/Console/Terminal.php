@@ -5,21 +5,22 @@ declare(strict_types=1);
 namespace Turnout\Console;
 
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\StreamableInputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * The terminal a command runs in, for answering its steps' questions (AnswersQuestions): it shows
- * what a question is about, and asks. A question gives null when nobody can answer it (the command
- * run with `-n`, `--no-interaction`, or stopped with Ctrl+C), and the step that asked decides what
- * that means.
+ * what a question is about, and asks, on the error output (the standard output keeps the command's
+ * data). A question gives null when nobody can answer it: the command run with `-n`,
+ * `--no-interaction`, without a terminal (by an agent, by cron, at the end of a pipe), or stopped
+ * with Ctrl+C; the step that asked decides what that means.
  */
 final readonly class Terminal
 {
     public function __construct(
         private InputInterface $input,
         private SymfonyStyle $io,
-        private bool $yes = false,
         private ?Interrupt $interrupt = null,
     ) {
     }
@@ -34,40 +35,44 @@ final readonly class Terminal
         $this->io->writeln($lines, OutputInterface::OUTPUT_RAW);
     }
 
-    /** @param list<string> $items a list, one item a line */
+    /** @param list<string> $items what a question is about, one item a line, on the error output */
     public function listing(array $items): void
     {
-        $this->io->listing($items);
-    }
-
-    /** Whether someone is there to answer: false with `-n`, and once Ctrl+C was pressed. */
-    public function interactive(): bool
-    {
-        return $this->input->isInteractive() && !$this->interrupted();
+        $this->asking()->listing($items);
     }
 
     /**
-     * Yes or no: true with `--yes`, without asking; null when nobody can answer. Ctrl+C at the
+     * Whether someone is there to answer: false with `-n`, when the standard input is not a
+     * terminal, and once Ctrl+C was pressed.
+     */
+    public function interactive(): bool
+    {
+        return $this->input->isInteractive() && $this->someoneTypes() && !$this->interrupted();
+    }
+
+    /**
+     * Yes or no; null when nobody can answer. `$yes` answers yes without asking: the command's own
+     * flag for running without a person (`yes: $input->yes`), never after Ctrl+C. Ctrl+C at the
      * prompt is no answer (null), not the default.
      */
-    public function confirm(string $question, bool $default = false): ?bool
+    public function confirm(string $question, bool $default = false, bool $yes = false): ?bool
     {
         if ($this->interrupted()) {
             return null;
         }
-        if ($this->yes) {
+        if ($yes) {
             return true;
         }
         if (!$this->interactive()) {
             return null;
         }
-        $answer = $this->io->confirm($question, $default);
+        $answer = $this->asking()->confirm($question, $default);
 
         return $this->interrupted() ? null : $answer;
     }
 
     /**
-     * One of the choices; null when nobody can answer (`--yes` does not choose).
+     * One of the choices; null when nobody can answer.
      *
      * @param list<string> $choices
      */
@@ -76,7 +81,7 @@ final readonly class Terminal
         if (!$this->interactive()) {
             return null;
         }
-        $chosen = $this->io->choice($question, $choices, $default);
+        $chosen = $this->asking()->choice($question, $choices, $default);
 
         return is_string($chosen) && !$this->interrupted() ? $chosen : null;
     }
@@ -87,7 +92,7 @@ final readonly class Terminal
         if (!$this->interactive()) {
             return null;
         }
-        $answer = $this->io->ask($question, $default);
+        $answer = $this->asking()->ask($question, $default);
 
         return is_string($answer) && !$this->interrupted() ? $answer : null;
     }
@@ -98,9 +103,30 @@ final readonly class Terminal
         if (!$this->interactive()) {
             return null;
         }
-        $answer = $this->io->askHidden($question);
+        $answer = $this->asking()->askHidden($question);
 
         return is_string($answer) && !$this->interrupted() ? $answer : null;
+    }
+
+    /** Where questions are asked: the error output. */
+    private function asking(): SymfonyStyle
+    {
+        return $this->io->getErrorStyle();
+    }
+
+    /**
+     * Whether answers can be typed: a stream given to the input (the answers a test types) or a
+     * standard input that is a terminal. Symfony Console makes an input non-interactive only for
+     * `-n`, so a command run without a terminal would otherwise ask, and take the prompt's default
+     * or wait for ever.
+     */
+    private function someoneTypes(): bool
+    {
+        if ($this->input instanceof StreamableInputInterface && $this->input->getStream() !== null) {
+            return true;
+        }
+
+        return stream_isatty(STDIN);
     }
 
     /**

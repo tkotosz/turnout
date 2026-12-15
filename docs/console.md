@@ -209,7 +209,7 @@ progress bar on the error output, its label as the message:
 ```
 
 **Questions** are answered by the command's class, which implements `AnswersQuestions`. It gets a
-`Terminal` and gives an answer for each question its steps ask. The example's `users:remove` runs
+`Terminal` and the command's input object, and gives an answer for each question its steps ask. The example's `users:remove` runs
 the use case whose step asks to confirm ([Responses](responses.md#questions-a-step-asks) shows the
 same question answered from a request):
 
@@ -231,12 +231,18 @@ $ vendor/bin/turnout users:remove a
  [OK] Removed ada, alan.
 ```
 
-- **`Terminal`** shows what a question is about (`writeln()`, `listing()`) and asks: `confirm()`,
-  `choose()`, `ask()`, `secret()`. Each gives `null` when nobody can answer: the command was run
-  with `--no-interaction` (`-n`).
-- **`--yes` (`-y`)**: a command answering questions has it. `confirm()` then gives `true` without
-  asking. It answers yes/no questions only: a choice or a text with no one at the terminal stays
-  unanswered.
+- **`Terminal`** shows what a question is about (`listing()`) and asks: `confirm()`, `choose()`,
+  `ask()`, `secret()`, on the error output, so `--format json` keeps only the data on the standard
+  output. `writeln()` writes on the standard output (a command's data, such as a log it follows).
+- **Nobody to answer**: each question gives `null` when the command was run with
+  `--no-interaction` (`-n`), when the standard input is not a terminal (an agent, cron, the end of
+  a pipe: nothing is asked and the prompt's default is not taken), or after Ctrl+C.
+- **A flag of the command's own** answers a yes/no question without a person: the input class
+  declares it (here `--yes`, `-y`; `--force` or `--production` when that says better what is
+  confirmed), and the command passes it on, `confirm($question, yes: $input->yes)`. The class is
+  marked `@implements AnswersQuestions<RemoveUsersInput>`, so PHPStan knows `$input`'s type. The
+  framework adds no such option: a question whose command declares none is answered only by a
+  person at the terminal.
 - **No answer** is the step's own domain error (`NotConfirmed`). The command answers it like any
   error, here saying to pass `--yes` with `Outcome::invalid(...)` (`NeedsYes`, exit code 2). Scripts
   and agents pass `--yes`, or get that answer.
@@ -277,7 +283,7 @@ public function __invoke(OpenTails $tails): \Generator
 The command writes each line as it comes, in its answer for the report, on the standard output:
 
 ```{code-block} php
-public function answers(Terminal $terminal): array
+public function answers(Terminal $terminal, object $input): array
 {
     return [
         Answer::to(LogLine::class, static function (LogLine $l) use ($terminal): null {
@@ -293,7 +299,7 @@ public function answers(Terminal $terminal): array
   written on the error output, and from then on every report is answered `Stop`, after the
   command's own answer for it ran. The step closes what it opened and gives its value, the
   handlers answer as in any run, the outcome is written and the run is kept as a trace.
-- **Questions after it** are not answered: the `Terminal` gives `null`, even with `--yes`. Ctrl+C
+- **Questions after it** are not answered: the `Terminal` gives `null`, even with `yes: true`. Ctrl+C
   at a prompt is no answer, never the prompt's default.
 - **The exit code is 130** (as `tail -f`), whatever the outcome says: a script can tell a run
   stopped halfway from one that finished.

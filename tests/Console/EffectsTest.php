@@ -11,15 +11,18 @@ use RuntimeException;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Tester\CommandTester;
+use Turnout\Console\AnswersQuestions;
 use Turnout\Console\Command;
 use Turnout\Console\InputClass;
 use Turnout\Console\Outcome;
 use Turnout\Console\PipelineCommand;
 use Turnout\Console\SomethingBroke;
+use Turnout\Console\Terminal;
 use Turnout\Pipeline\BrokenPipe;
 use Turnout\Pipeline\Effects;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
+use Turnout\Tests\Console\NoArguments;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 use TypeError;
@@ -78,16 +81,38 @@ final class EffectsTest extends TestCase
         self::assertStringNotContainsString('Deleting', $tester->getDisplay(), 'not on the standard output');
     }
 
-    public function testOnlyACommandAnsweringQuestionsHasYes(): void
+    public function testTheFrameworkGivesNoYesTheCommandDeclaresItsOwn(): void
     {
-        $plain = new PipelineCommand(
-            new Command('plain', 'Plain'),
-            Pipeline::for(DeleteInput::class)->pipe(static fn (DeleteInput $i): Outcome => Outcome::success('ok')),
-            InputClass::of(DeleteInput::class),
+        $asking = new PipelineCommand(
+            new Command('asking', 'Asking'),
+            Pipeline::for(NoArguments::class)->pipe(static fn (NoArguments $i): Outcome => Outcome::success('ok')),
+            InputClass::of(NoArguments::class),
+            questions: new class implements AnswersQuestions {
+                public function answers(Terminal $terminal, object $input): array
+                {
+                    return [];
+                }
+            },
         );
 
-        self::assertFalse($plain->getDefinition()->hasOption('yes'));
-        self::assertTrue(self::command()->getDefinition()->hasOption('yes'));
+        self::assertFalse($asking->getDefinition()->hasOption('yes'), 'none for a command answering questions');
+        self::assertTrue(self::command()->getDefinition()->hasOption('yes'), "the input's own");
+        self::assertSame('y', self::command()->getDefinition()->getOption('yes')->getShortcut());
+    }
+
+    public function testTheQuestionIsAskedOnTheErrorOutputTheDataKeptApart(): void
+    {
+        $tester = self::tester();
+        $tester->setInputs(['yes']);
+
+        self::assertSame(
+            0,
+            $tester->execute(['names' => 'ada,alan', '--format' => 'json'], ['capture_stderr_separately' => true]),
+        );
+        self::assertStringContainsString('* ada', $tester->getErrorOutput());
+        self::assertStringContainsString('Delete these 2 users?', $tester->getErrorOutput());
+        self::assertStringNotContainsString('ada', $tester->getDisplay());
+        self::assertStringNotContainsString('Delete these', $tester->getDisplay());
     }
 
     public function testAKeptRunShowsTheQuestionAndItsAnswer(): void

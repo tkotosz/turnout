@@ -106,14 +106,10 @@ final class InterruptTest extends TestCase
             self::assertIsResource($stream);
             $input = new ArrayInput([]);
             $input->setStream($stream);
-            $terminal = new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), false, $interrupt);
+            $terminal = new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), $interrupt);
 
             self::assertNull($terminal->confirm('Go on?', default: true), 'an empty read would be the default: yes');
-            self::assertNull(
-                new Terminal($input, new SymfonyStyle($input, new BufferedOutput()), true, $interrupt)
-                    ->confirm('Go on?'),
-                'not even with --yes',
-            );
+            self::assertNull($terminal->confirm('Go on?', yes: true), "not even with the command's --yes");
             self::assertFalse($terminal->interactive());
         } finally {
             stream_wrapper_unregister('ctrlc');

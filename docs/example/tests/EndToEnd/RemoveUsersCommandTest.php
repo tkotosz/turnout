@@ -23,7 +23,8 @@ final class RemoveUsersCommandTest extends TestCase
         $exit = $console->run(['command' => 'users:remove', 'prefix' => 'a'], ['capture_stderr_separately' => true]);
 
         self::assertSame(0, $exit);
-        self::assertStringContainsString('Remove these 2 users?', $console->getDisplay());
+        self::assertStringContainsString('Remove these 2 users?', $console->getErrorOutput());
+        self::assertStringNotContainsString('Remove these', $console->getDisplay(), 'asked on the error output');
         self::assertStringContainsString('Removed ada, alan.', $console->getDisplay());
         self::assertStringContainsString('Removing users 2/2', $console->getErrorOutput());
     }
