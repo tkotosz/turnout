@@ -81,6 +81,10 @@ A coding agent finds its way with `vendor/bin/turnout map` (the routes and conso
 compact text) and reads what happened with `turnout runs` and `turnout run <id>` (see
 [Working with a coding agent](coding-agent.md)).
 
+`vendor/bin/turnout shell` opens a PHP prompt in the project (PsySH), its container and pipelines at
+hand: `run(Visit::class, new Visitor('ada'))` runs a use case and sums the run up (see
+[The shell](shell.md)).
+
 The framework hands the application the request as PSR-7 has it. What the application reads from
 it (a body into a typed value, a header), and how, is its own: a step like any other.
 
@@ -99,6 +103,7 @@ psr-15
 tracing
 viewer
 coding-agent
+shell
 console
 command-line-apps
 database

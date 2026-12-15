@@ -228,6 +228,9 @@ The documentation, in `docs/`:
   `turnout export`.
 - [Working with a coding agent](docs/coding-agent.md): the application as compact text
   (`turnout map`), the runs kept as text (`turnout runs`, `turnout run <id>`).
+- [The shell](docs/shell.md): a PHP prompt in the project (`turnout shell`, on PsySH), its
+  container and pipelines at hand, `run()` summing a run up, a services file laid over the
+  project's (`--services`), one line run with `--execute`.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
   the terminal (`AnswersQuestions`, `Terminal`, a command's own `--yes`), stopping with Ctrl+C,
@@ -258,6 +261,11 @@ commands beside these tools:
   first, one line each: failed or not, the id, the label, how it ended, how long it took.
 - **`vendor/bin/turnout run <id> [--full]`**: one run kept, stage by stage, with the rail each
   ended on, its time, its values when kept, and where a stage threw.
+- **`vendor/bin/turnout shell [--services <file>] [--execute <code>]`**: a PHP prompt in the
+  project (`psy/psysh`, a development dependency), its container (`$container`), its `Pipelines`
+  (`$pipelines`) and `run(Visit::class, $input)` at hand, the project's classes by their short
+  names; a services file laid over `config/services.php` (`tests/services.php`: the in-memory
+  adapters); one piece of code run, its result shown, with `--execute`.
 
 Outside a project, `view`, `export` and `map` take the pipelines a file returns (`--pipelines
 pipelines.php`, `return ['Users' => $pipeline, …];`), and `view`, `runs` and `run` the runs kept in
