@@ -49,9 +49,6 @@ final class PipelineCommand extends SymfonyCommand
     /** The option every command has: its steps written as they run. */
     public const string STEPS = 'steps';
 
-    /** The option of a command answering questions: yes to every yes/no question. */
-    public const string YES = 'yes';
-
     /** The option every command has: how it writes what it gives (`Format`). */
     public const string FORMAT = 'format';
 
@@ -70,8 +67,7 @@ final class PipelineCommand extends SymfonyCommand
      * @param InputClass<object> $input its input class
      * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
      * @param Guard|null $guard the application's, asked before the pipeline runs
-     * @throws LogicException when the input class has a `--steps` or `--format` option of its own,
-     *                         or a `--yes` one on a command answering questions
+     * @throws LogicException when the input class has a `--steps` or `--format` option of its own
      */
     public function __construct(
         private readonly Command $command,
@@ -111,19 +107,16 @@ final class PipelineCommand extends SymfonyCommand
             Format::Text->value,
             array_map(static fn (Format $format): string => $format->value, Format::cases()),
         );
-        if ($questions !== null) {
-            if ($this->getDefinition()->hasOption(self::YES)) {
-                throw new LogicException(
-                    "{$command->name}: --yes is the option of a command answering questions "
-                    . "(yes to every yes/no question); name the input's option otherwise",
-                );
-            }
-            $this->addOption(
-                self::YES,
-                'y',
-                InputOption::VALUE_NONE,
-                'Answer yes to every yes/no question, without asking',
-            );
+    }
+
+    /**
+     * Without a terminal nobody is asked anything: neither the arguments not typed (`interact()`,
+     * which Symfony skips for an input that is not interactive) nor a step's questions.
+     */
+    protected function initialize(InputInterface $input, OutputInterface $output): void
+    {
+        if (!Terminal::attached($input)) {
+            $input->setInteractive(false);
         }
     }
 
@@ -154,7 +147,7 @@ final class PipelineCommand extends SymfonyCommand
         $observer = $input->getOption(self::STEPS) === true ? self::showing($io, $this->observer) : $this->observer;
         $bars = new ProgressBars($io->getErrorStyle());
         $interrupt = new Interrupt();
-        $answers = new StopOnInterrupt($this->answers($input, $io, $bars, $interrupt), $interrupt);
+        $answers = new StopOnInterrupt($this->answers($value, $input, $io, $bars, $interrupt), $interrupt);
         $this->running = $interrupt;
         $this->stoppedBy = null;
         $this->errors = $io->getErrorStyle();
@@ -248,17 +241,17 @@ final class PipelineCommand extends SymfonyCommand
      * The answers to the effects the steps yield: the command's own (when it answers questions),
      * then progress drawn as a bar.
      */
-    private function answers(InputInterface $input, SymfonyStyle $io, ProgressBars $bars, Interrupt $interrupt): Answers
-    {
-        $terminal = new Terminal(
-            $input,
-            $io,
-            $this->questions !== null && $input->getOption(self::YES) === true,
-            $interrupt,
-        );
+    private function answers(
+        object $value,
+        InputInterface $input,
+        SymfonyStyle $io,
+        ProgressBars $bars,
+        Interrupt $interrupt,
+    ): Answers {
+        $terminal = new Terminal($input, $io, $interrupt);
 
         return new AnswersBy(
-            ...($this->questions?->answers($terminal) ?? []),
+            ...($this->questions?->answers($terminal, $value) ?? []),
             ...[Answer::to(Progress::class, $bars->draw(...))],
         );
     }

@@ -10,7 +10,7 @@ use Turnout\Pipeline\Answer;
 
 final readonly class Writes implements AnswersQuestions
 {
-    public function answers(Terminal $terminal): array
+    public function answers(Terminal $terminal, object $input): array
     {
         return [Answer::to(Line::class, static function (Line $line) use ($terminal): null {
             $terminal->writeln($line->text);

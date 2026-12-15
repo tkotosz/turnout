@@ -27,4 +27,10 @@ final class RecordingStyle extends SymfonyStyle
 
         return array_shift($this->answers);
     }
+
+    /** Questions are asked on the error output: recorded the same. */
+    public function getErrorStyle(): self
+    {
+        return $this;
+    }
 }

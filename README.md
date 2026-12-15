@@ -228,8 +228,8 @@ The documentation, in `docs/`:
   `turnout export`.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
-  the terminal (`AnswersQuestions`, `Terminal`, `--yes`), stopping with Ctrl+C, `Outcome` (exit
-  codes of an application's own, tables written as text, CSV or JSON with `--format`), tags and a
+  the terminal (`AnswersQuestions`, `Terminal`, a command's own `--yes`), stopping with Ctrl+C,
+  `Outcome` (exit codes of an application's own, tables written as text, CSV or JSON with `--format`), tags and a
   guard asked before every command, the steps shown as they run (`--steps`), tests
   (`CommandLines`) and runs.
 - [Command-line applications](docs/command-line-apps.md): an application's own binary
