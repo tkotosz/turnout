@@ -48,6 +48,12 @@ answering what is left. Beside it, the runs kept, the newest first; the failed o
   ◀ and ▶ go through it a stage at a time; clicking a value on a rail shows it, when values were
   kept. A run is replayed on the version of the pipeline it ran on.
 
+- **The examples**: the runs the application tests kept in `var/examples/` (see
+  [Example runs](testing.md#example-runs)), when the folder is there, under a heading of their
+  own below the runs that happened, each marked `example` and labeled with its scenario. One is
+  replayed like any run. The folder is read on every request: run the tests again, and the new
+  examples come in.
+
 ```{figure} pictures/viewer-replay.png
 :alt: A failed run replayed inside the get-a-user endpoint: the use case marked RuntimeException.
 

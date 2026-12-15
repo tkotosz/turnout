@@ -121,7 +121,8 @@ hand them on, and the application does not take its routes.
   it ("Cannot build App\SignUp\SaveUser → App\Database: …").
 - Anything else running a pipeline (a test, a worker) asks the container for the same
   `Pipelines`. `$pipelines->run(SignUp::class, $newUser)` runs the pipeline a class makes on an
-  input, the class named as where a pipeline names it; `$pipelines->resolve(VisitEndpoint::class)`
+  input, the class named as where a pipeline names it, its run kept and observed as the kernel's
+  are (see [Tracing](tracing.md#outside-the-kernel)); `$pipelines->resolve(VisitEndpoint::class)`
   gives it ready to run. Both take a pipeline built by hand as well. With
   `tkotosz/turnout-phpstan`, a class named is typed as the pipeline it makes: the input it takes,
   the value and the errors it gives. `$pipelines->with([SignUp::class => $standIn])` gives a
@@ -249,10 +250,11 @@ The kernel asks the container for:
 - `Application`: the class to run, for requests;
 - `Commands`: the console commands, when it is defined (see [Console commands](console.md));
 - `Traces`: kept runs, when it is defined (see [Tracing](tracing.md));
-- an `Observer`: told about every run, when it is defined;
+- an `Observer`: told about every run, when it is defined (of the run as a whole too, when it
+  implements `ObservesRuns`: see [Tracing](tracing.md#the-run-as-a-whole));
 - a `LoggerInterface`: when it is defined, a step that throws is logged as an error (`LogFailures`):
-  the step, where it is written, the exception. `StreamLogger` writes a line to the error output;
-  Monolog, or any PSR-3 logger, does as well;
+  the step, where it is written, the exception, the run's id. `StreamLogger` writes a line to the
+  error output; Monolog, or any PSR-3 logger, does as well;
 - `Cors`: the cross-origin requests allowed, when it is defined (see
   [Around the application](edge.md));
 - `Middlewares`: the PSR-15 middleware every request goes through before the application, when it
