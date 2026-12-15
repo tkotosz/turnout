@@ -15,8 +15,12 @@ use Symfony\Component\Dotenv\Dotenv;
  * `.env`, `.env.local`, `.env.$APP_ENV`, `.env.$APP_ENV.local`); a variable the real environment
  * has always wins. With no `APP_ENV` anywhere: `prod`, so what is kept or shown only in
  * development stays off until asked for.
+ *
+ * Read again in the same process (a test booting the kernel after another), the files are read
+ * as if for the first time: a value an earlier read put is taken back, and one set since (a
+ * test's `$_SERVER['X'] = …`, a `putenv()`) is the real environment's, so it wins.
  */
-final readonly class Environment
+final class Environment
 {
     public const string DEVELOPMENT = 'dev';
 
@@ -24,7 +28,15 @@ final readonly class Environment
 
     public const string PRODUCTION = 'prod';
 
-    public function __construct(public string $name = self::PRODUCTION)
+    /**
+     * What the last read put in `$_SERVER` and `$_ENV`, by name, as it put it: a value still the
+     * same is the files', one changed since is the process's own.
+     *
+     * @var array<string, ?string>
+     */
+    private static array $loaded = [];
+
+    public function __construct(public readonly string $name = self::PRODUCTION)
     {
     }
 
@@ -33,12 +45,14 @@ final readonly class Environment
     {
         $file = rtrim($root, '/') . '/.env';
         if (is_file($file)) {
+            self::forgetLoaded();
             // the real environment wins, also where PHP gives it in getenv() only (its built-in
             // server): symfony/dotenv looks in $_SERVER and $_ENV
             foreach (getenv() as $name => $value) {
                 $_SERVER[$name] ??= $value;
             }
             new Dotenv()->loadEnv($file, 'APP_ENV', self::PRODUCTION);
+            self::rememberLoaded();
         }
         $name = self::read('APP_ENV');
 
@@ -59,6 +73,34 @@ final readonly class Environment
     public function variable(string $name, ?string $default = null): ?string
     {
         return self::read($name) ?? $default;
+    }
+
+    /**
+     * What an earlier read put taken back, so this one decides again; what was set since (another
+     * value now) left as the real environment's. Either way off symfony/dotenv's list
+     * (`SYMFONY_DOTENV_VARS`): on it, a value would be overwritten as one it put.
+     */
+    private static function forgetLoaded(): void
+    {
+        foreach (self::$loaded as $name => $value) {
+            if (($_SERVER[$name] ?? null) === $value) {
+                unset($_SERVER[$name], $_ENV[$name]);
+            }
+        }
+        unset($_SERVER['SYMFONY_DOTENV_VARS'], $_ENV['SYMFONY_DOTENV_VARS']);
+        self::$loaded = [];
+    }
+
+    /**
+     * What this read put, remembered as it put it: the names on symfony/dotenv's list, which it
+     * writes when it puts any (none, and there is no list).
+     */
+    private static function rememberLoaded(): void
+    {
+        $list = $_SERVER['SYMFONY_DOTENV_VARS'] ?? null;
+        foreach (is_string($list) ? explode(',', $list) : [] as $name) {
+            self::$loaded[$name] = self::read($name);
+        }
     }
 
     private static function read(string $name): ?string
