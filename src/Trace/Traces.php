@@ -26,6 +26,9 @@ use Turnout\Pipeline\Trace\Recorder;
  * library's `Recorder::SECRETS`, or the words given). The pipeline's documents give where its
  * steps are written relative to the project's root (`root`), never from the machine's.
  *
+ * An observer given to a run that observes runs (`ObservesRuns`) is told of the run as a whole:
+ * its name and id when it starts, how it ended and whether its file was kept when it ends.
+ *
  * @phpstan-import-type Trace from Recorder
  * @phpstan-type Run array{
  *     id: string,
@@ -69,7 +72,9 @@ final readonly class Traces
      * @param Pipeline<TIn, TOut, TErr> $pipeline
      * @param TIn $input
      * @param string|(Closure(): ?string)|null $label
-     * @param Observer|null $observer told about the run too, beside the recorder
+     * @param Observer|null $observer told about the run too, beside the recorder; of the run as a
+     *                               whole when it observes runs (`ObservesRuns`): its name and
+     *                               id, how it ended, whether it was kept
      * @param (Closure(TOut|TErr): bool)|null $keepIf asked with the run's result: false, and the
      *                                               run is not kept, whatever `Keep` says (a
      *                                               request a middleware hands on)
@@ -86,6 +91,7 @@ final readonly class Traces
         ?Answers $answers = null,
     ): mixed {
         $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
+        $run = ObservedRun::started($observer, $name, $recorder->id());
         try {
             $result = $pipeline->run(
                 $input,
@@ -93,22 +99,25 @@ final readonly class Traces
                 $answers,
             );
         } catch (Throwable $exception) {
-            $this->keep(
-                $name,
-                $pipeline,
-                $recorder->thrown($input, $exception, $label instanceof Closure ? $label() : $label),
-            );
+            $trace = $recorder->thrown($input, $exception, $this->labelOf($label));
+            $run->thrown($this->keep($name, $pipeline, $trace));
             throw $exception;
         }
-        if ($keepIf === null || $keepIf($result)) {
-            $this->keep(
-                $name,
-                $pipeline,
-                $recorder->trace($input, $result, $label instanceof Closure ? $label() : $label),
-            );
-        }
+        $kept = ($keepIf === null || $keepIf($result))
+            && $this->keep($name, $pipeline, $recorder->trace($input, $result, $this->labelOf($label)));
+        $run->ended($result, $kept);
 
         return $result;
+    }
+
+    /**
+     * The run's label (asked, when a function).
+     *
+     * @param string|(Closure(): ?string)|null $label
+     */
+    private function labelOf(string|Closure|null $label): ?string
+    {
+        return $label instanceof Closure ? $label() : $label;
     }
 
     /** The folder the runs are kept in: for the viewer to read. */
@@ -161,21 +170,27 @@ final readonly class Traces
     }
 
     /**
+     * The run kept, when `Keep` says so: whether its file was written.
+     *
      * @param Pipeline<mixed, mixed, DomainError> $pipeline
      * @param Trace $trace
      */
-    private function keep(string $name, Pipeline $pipeline, array $trace): void
+    private function keep(string $name, Pipeline $pipeline, array $trace): bool
     {
         if ($this->keep === Keep::Failures && !$trace['failed']) {
-            return;
+            return false;
         }
         $folder = $this->folderOf($name);
         if (!self::folderMade($folder)) {
-            return;
+            return false;
         }
-        file_put_contents("$folder/{$trace['id']}.json", self::json($trace));
+        if (file_put_contents("$folder/{$trace['id']}.json", self::json($trace)) === false) {
+            return false;
+        }
         $this->prune($folder);
         $this->keepDocument($name, $pipeline, $trace['version']);
+
+        return true;
     }
 
     /**

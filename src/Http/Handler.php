@@ -12,6 +12,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Turnout\Http\Routing\RouteLabel;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
+use Turnout\Trace\ObservedRun;
 use Turnout\Trace\Observers;
 use Turnout\Trace\Traces;
 
@@ -30,7 +31,8 @@ final readonly class Handler implements RequestHandlerInterface
     /**
      * @param Pipeline<ServerRequestInterface, ResponseInterface, never> $app
      * @param Observer|null $observer told about every stage of every request's run (one that keeps
-     *                                no state of a run: a logger, metrics)
+     *                                no state of a run: a logger, metrics); of the run as a whole,
+     *                                under the application's name, when it observes runs
      * @param Traces|null $traces keeps each request's run (every one, or the failures), under the
      *                            application's name, labeled with the route it took
      *                            (`GET /users/{name}`), never its path
@@ -60,7 +62,7 @@ final readonly class Handler implements RequestHandlerInterface
     private function answered(ServerRequestInterface $request): ResponseInterface
     {
         $response = $this->traces === null
-            ? $this->app->run($request, $this->observer)
+            ? ObservedRun::run($this->app->describe()->name, $this->app, $request, $this->observer)
             : $this->traced($this->traces, $request);
         // @phpstan-ignore instanceof.alwaysTrue (the type says a response; checked for code PHPStan did not see)
         if (!$response instanceof ResponseInterface) {

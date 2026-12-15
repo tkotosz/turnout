@@ -9,13 +9,16 @@ use Turnout\Pipeline\Description\StepDescription;
 use Turnout\Pipeline\Effect;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\ObservesEffects;
+use Turnout\Pipeline\ObservesRuns;
 
 /**
  * Several observers told about a run as one (a run takes one): each in turn, in the order given.
+ * The effects are told to those that observe effects, the run as a whole (its start and its end)
+ * to those that observe runs.
  *
  *     $pipeline->run($input, new Observers($recorder, $logger));
  */
-final readonly class Observers implements ObservesEffects
+final readonly class Observers implements ObservesEffects, ObservesRuns
 {
     /** @var list<Observer> */
     private array $observers;
@@ -52,6 +55,26 @@ final readonly class Observers implements ObservesEffects
         foreach ($this->observers as $observer) {
             if ($observer instanceof ObservesEffects) {
                 $observer->effect($step, $effect, $answer);
+            }
+        }
+    }
+
+    /** Told to each observer that observes runs. */
+    public function runStarted(string $name, ?string $runId): void
+    {
+        foreach ($this->observers as $observer) {
+            if ($observer instanceof ObservesRuns) {
+                $observer->runStarted($name, $runId);
+            }
+        }
+    }
+
+    /** Told to each observer that observes runs. */
+    public function runEnded(string $outcome, bool $kept): void
+    {
+        foreach ($this->observers as $observer) {
+            if ($observer instanceof ObservesRuns) {
+                $observer->runEnded($outcome, $kept);
             }
         }
     }
