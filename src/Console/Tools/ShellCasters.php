@@ -47,7 +47,7 @@ final readonly class ShellCasters
      */
     private static function domainError(object $error, array $fields, Stub $stub, bool $isNested): array
     {
-        $stub->class = '✗ ' . $stub->class;
+        $stub->class = '✗ ' . get_debug_type($error);
 
         return $fields;
     }
