@@ -9,7 +9,7 @@ from a binary of its own, with its name and version, often shipped as one phar f
 
 `Console::standalone()` makes the console of the application alone: its name and version
 (`--version` prints them), its commands, and Symfony's own (`help`, `list`, `completion`). The
-framework's tools (`serve`, `view`, `export`) are not there: they are for developing a project, with
+framework's tools (`serve`, `view`, `export`, `map`) are not there: they are for developing a project, with
 `vendor/bin/turnout`, which keeps them.
 
 ```{code-block} php
