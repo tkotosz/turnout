@@ -57,7 +57,8 @@ final readonly class Definitions
     }
 
     /**
-     * The steps, each once (a context in two suites lists its steps twice).
+     * The steps, each once (a context in two suites lists its steps twice; Behat tells steps apart
+     * by their patterns, whatever their keywords).
      *
      * @return list<StepDefinition>
      */
@@ -65,7 +66,7 @@ final readonly class Definitions
     {
         $steps = [];
         foreach ($this->definitions as $definition) {
-            $steps[$definition->step->keyword->value . ' ' . $definition->step->pattern] ??= $definition->step;
+            $steps[$definition->step->pattern] ??= $definition->step;
         }
 
         return array_values($steps);
@@ -99,10 +100,7 @@ final readonly class Definitions
      */
     public function suiteFor(array $texts): ?string
     {
-        $suites = array_values(array_unique(array_map(
-            static fn (Definition $definition): string => $definition->suite,
-            $this->definitions,
-        )));
+        $suites = array_map(static fn (Definition $definition): string => $definition->suite, $this->definitions);
         foreach ($suites as $suite) {
             $defined = array_filter($texts, fn (string $text): bool => $this->matching($text, $suite) !== null);
             if (count($defined) === count($texts)) {
@@ -124,7 +122,7 @@ final readonly class Definitions
         }
         foreach ($parameters as $parameter) {
             foreach (self::typeNames($parameter->getType()) as $type) {
-                $argument = match (ltrim($type, '\\')) {
+                $argument = match ($type) {
                     'Behat\Gherkin\Node\TableNode' => StepArgument::Table,
                     'Behat\Gherkin\Node\PyStringNode' => StepArgument::Text,
                     default => null,
@@ -141,12 +139,14 @@ final readonly class Definitions
     /** @return list<string> */
     private static function typeNames(?ReflectionType $type): array
     {
-        return match (true) {
-            $type instanceof ReflectionNamedType => [$type->getName()],
-            $type instanceof ReflectionUnionType => array_merge(
-                ...array_map(self::typeNames(...), $type->getTypes()),
-            ),
-            default => [],
-        };
+        if ($type instanceof ReflectionNamedType) {
+            return [$type->getName()];
+        }
+        if ($type instanceof ReflectionUnionType) {
+            return array_merge(...array_map(self::typeNames(...), $type->getTypes()));
+        }
+
+        // none, or an intersection: neither is a table or a text block
+        return [];
     }
 }

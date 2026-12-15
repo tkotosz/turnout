@@ -25,7 +25,7 @@ final class DefinitionsTest extends TestCase
                 | at `App\VisitContext::visits()`
 
         members | [Given|*] :name has visited :times times
-                | at `App\VisitsContext::hasVisited()`
+                | at `App\MemberContext::hasVisited()`
 
         members | [When|*] :name joins
                 | at `App\MemberContext::joins()`
@@ -40,7 +40,9 @@ final class DefinitionsTest extends TestCase
             static function (string $class, string $method) use (&$asked): ?StepArgument {
                 $asked[] = "$class::$method";
 
-                return $method === 'theseVisits' ? StepArgument::Table : null;
+                return $method === 'theseVisits' || "$class::$method" === 'App\MemberContext::hasVisited'
+                    ? StepArgument::Table
+                    : null;
             },
         );
 
@@ -59,7 +61,11 @@ final class DefinitionsTest extends TestCase
             array_map(static fn ($step): string => "{$step->keyword->value} $step->pattern", $steps),
             'a step two suites define, once',
         );
-        self::assertSame([null, StepArgument::Table, null, null], array_column($steps, 'argument'));
+        self::assertSame(
+            [null, StepArgument::Table, null, null],
+            array_column($steps, 'argument'),
+            'the first of a step two suites define',
+        );
         self::assertContains('App\VisitsContext::theseVisits', $asked);
     }
 
@@ -75,12 +81,16 @@ final class DefinitionsTest extends TestCase
             'visits | [When|*] :name leaves',
             '       | at `App\NoSuchContext::leaves()`',
             'visits | [Then|*] :name is gone',
+            'visits | [Then|*] :name has rows',
+            '       | at `' . Steps::class . '::tableOrText()`',
+            'visits | [Then|*] :name has text',
+            '       | at `' . Steps::class . '::otherTypesThenText()`',
         ]));
 
         self::assertSame(
-            [StepArgument::Table, StepArgument::Text, null, null, null],
+            [StepArgument::Table, StepArgument::Text, null, null, null, StepArgument::Table, StepArgument::Text],
             array_column($definitions->steps(), 'argument'),
-            'a table, a text block, nothing; and nothing known of a class that is not there',
+            'a table, a text block, nothing; nothing known of a class that is not there; a union, a nullable type',
         );
         self::assertSame(StepKeyword::Then, $definitions->steps()[4]->keyword);
     }
@@ -110,5 +120,9 @@ final class DefinitionsTest extends TestCase
         self::assertSame('members', $definitions->suiteFor(['ada has visited 2 times', 'ada joins']));
         self::assertSame('visits', $definitions->suiteFor(['ada dances']), 'none: the first');
         self::assertNull(Definitions::parse('')->suiteFor(['ada visits']));
+        self::assertSame(
+            'first',
+            Definitions::parse("first | [When|*] ada visits\nsecond | [When|*] ada joins")->suiteFor(['ada dances']),
+        );
     }
 }

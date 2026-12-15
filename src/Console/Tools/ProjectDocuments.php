@@ -53,10 +53,8 @@ final readonly class ProjectDocuments implements Documents
             $pipelines = $kernel->pipelines();
             $traces = $this->traces ?? $kernel->traces()?->folder();
             $root = rtrim($this->root, '/');
-            $examples = array_values(array_filter(
-                ["$root/" . self::EXAMPLES, "$root/" . self::TRIES],
-                is_dir(...),
-            ));
+            // read when they are there
+            $examples = ["$root/" . self::EXAMPLES, "$root/" . self::TRIES];
         } else {
             $pipelines = ProjectPipelines::fromFile($this->file);
             $traces = $this->traces;
@@ -68,8 +66,6 @@ final readonly class ProjectDocuments implements Documents
             // newer than any file
             yield new Document("$name (exported)", PHP_INT_MAX, $data);
         }
-        if ($traces !== null || $examples !== []) {
-            yield from new Folders($traces === null ? [] : [$traces], $examples)->documents();
-        }
+        yield from new Folders($traces === null ? [] : [$traces], $examples)->documents();
     }
 }

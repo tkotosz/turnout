@@ -24,6 +24,7 @@ final class LocalRequestTest extends TestCase
         self::assertFalse(LocalRequest::allowed(self::from('127.0.0.1:8070', 'http://127.0.0.1:9000')));
         self::assertFalse(LocalRequest::allowed(['HTTP_HOST' => 'rebound.example.com:8070']), 'DNS rebinding');
         self::assertFalse(LocalRequest::allowed(['HTTP_HOST' => '127.0.0.1.example.com']));
+        self::assertFalse(LocalRequest::allowed(['HTTP_HOST' => 'evil.localhost:8070']));
         self::assertFalse(LocalRequest::allowed([]));
     }
 

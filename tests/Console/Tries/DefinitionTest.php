@@ -23,6 +23,7 @@ final class DefinitionTest extends TestCase
             ' times',
         ]];
         yield 'Turnip, text only' => ['nobody visits', ['nobody visits']];
+        yield 'Turnip, nothing written' => ['', ['']];
         yield 'Turnip, optional words and alternatives in one form' => [
             'it is (the) visit/visits number :n\/2',
             ['it is the visit number ', new Placeholder('n', true), '/2'],
@@ -45,6 +46,14 @@ final class DefinitionTest extends TestCase
         yield 'a regex: a group inside a group' => [
             '/^((\w+) (\w+)) and (\w+)$/',
             [new Placeholder('1'), ' and ', new Placeholder('4')],
+        ];
+        yield 'a regex: groups inside groups, numbered as they open' => [
+            '/^((?:a)(b)) (x(?<n>y)) (a(b(c))) (d)$/',
+            [new Placeholder('1'), ' ', new Placeholder('3'), ' ', new Placeholder('5'), ' ', new Placeholder('8')],
+        ];
+        yield 'a regex: a group not captured, its groups numbered in every way of writing it' => [
+            '/^(?:a(\d)|(b)) (c)$/',
+            ['a', new Placeholder('1'), ' ', new Placeholder('3')],
         ];
         yield 'a regex: alternatives, the first' => ['/^one|two$/', ['one']];
         yield 'a regex: a class holding ] and ^' => ['/^[]x] [^a] (\d)$/', [']  ', new Placeholder('1')]];
@@ -83,6 +92,7 @@ final class DefinitionTest extends TestCase
             ['3'],
         ];
         yield 'Turnip: another line' => [':name visits', 'ada visits twice', null];
+        yield 'Turnip: an escaped slash, a slash' => [':n\/:m visits', '3/2 visits', ['3', '2']];
         yield 'a regex: its groups in order, named or not' => [
             '/^(?P<name>\w+) has (\d+) visits?$/',
             'ada has 1 visit',

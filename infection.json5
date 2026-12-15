@@ -4,7 +4,8 @@
     // already; trims of header values PSR-7 trims; read sizes and fallbacks that give the same
     // result (8191 or 8193 bytes at a time, a default of -1 where 0 and below mean the same);
     // `finally` blocks for exceptions a run never lets out; a construct's title for a heading of
-    // several pipelines without a name, which nothing makes.
+    // several pipelines without a name, which nothing makes; for a try (Tries/), Behat's time
+    // limit, and the pause and the close of a process already ended.
     "source": {
         "directories": ["src"]
     },

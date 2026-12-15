@@ -62,14 +62,17 @@ final class ProjectDocumentsTest extends TestCase
         $without = self::read(new ProjectDocuments($root, traces: $this->traces));
         mkdir("$root/var/examples/greet-command", recursive: true);
         file_put_contents("$root/var/examples/greet-command/run.json", '{"format":"turnout.trace/1"}');
+        file_put_contents("$root/var/note.json", '{}');
 
         $documents = self::read(new ProjectDocuments($root, traces: $this->traces));
         unlink("$root/var/examples/greet-command/run.json");
+        unlink("$root/var/note.json");
         unlink("$root/config/services.php");
         array_map(rmdir(...), ["$root/var/examples/greet-command", "$root/var/examples", "$root/var", "$root/config"]);
 
         self::assertArrayNotHasKey("$root/var/examples/greet-command/run.json", $without);
         self::assertTrue($documents["$root/var/examples/greet-command/run.json"]->example ?? null);
+        self::assertFalse($documents["$root/var/note.json"]->example ?? null, 'only the examples\' folder');
         self::assertFalse($documents["$this->traces/check/run.json"]->example, 'a run kept is not an example');
     }
 
@@ -81,9 +84,11 @@ final class ProjectDocumentsTest extends TestCase
         mkdir("$root/var/tries/20261216-010203-000004-abcd/greet-command", recursive: true);
         $run = "$root/var/tries/20261216-010203-000004-abcd/greet-command/run.json";
         file_put_contents($run, '{"format":"turnout.trace/1"}');
+        file_put_contents("$root/var/note.json", '{}');
 
         $documents = self::read(new ProjectDocuments($root, traces: $this->traces));
         unlink($run);
+        unlink("$root/var/note.json");
         unlink("$root/config/services.php");
         array_map(rmdir(...), [
             dirname($run),
@@ -94,6 +99,7 @@ final class ProjectDocumentsTest extends TestCase
         ]);
 
         self::assertTrue($documents[$run]->example ?? null, 'made by the tests, on test data');
+        self::assertFalse($documents["$root/var/note.json"]->example ?? null, 'only the tries\' folder');
     }
 
     public function testReadsNothingUntilTheDocumentsAreAskedFor(): void

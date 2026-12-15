@@ -14,7 +14,7 @@ use Turnout\Viewer\StepKeyword;
  * row's values put in place of its `<placeholders>`.
  *
  * Gherkin as it is written in English (`Feature:`, `Scenario Outline:`, `Given`, …): tags, comments
- * and descriptions are skipped; a step's table (its rows as written) or its text block (`"""` or
+ * and descriptions are skipped (a line none of these); a step's table (its rows as written) or its text block (`"""` or
  * ```` ``` ````, its indentation taken off) is kept as its argument.
  */
 final class FeatureFile
@@ -51,7 +51,7 @@ final class FeatureFile
 
     private bool $inExamples = false;
 
-    /** @var ?array{delimiter: string, indent: int} the text block being read */
+    /** @var ?array{delimiter: string, indent: int, step: Step} the text block being read, and its step */
     private ?array $textBlock = null;
 
     private function __construct()
@@ -73,57 +73,40 @@ final class FeatureFile
     private function read(string $line): void
     {
         $trimmed = trim($line);
-        if ($this->textBlock !== null) {
-            $this->readText($line, $trimmed);
-
-            return;
-        }
-        if ($trimmed === '' || $trimmed[0] === '#' || $trimmed[0] === '@') {
-            return;
-        }
         $last = $this->steps === [] ? null : $this->steps[array_key_last($this->steps)];
-        if ($trimmed[0] === '|') {
-            if ($this->inExamples && $this->examples !== []) {
-                $this->examples[array_key_last($this->examples)][] = self::cells($trimmed);
+        if ($this->textBlock !== null) {
+            $this->readText($line, $trimmed, $this->textBlock);
+        } elseif (str_starts_with($trimmed, '|')) {
+            if ($this->inExamples) {
+                // a row of the last Examples table
+                $table = array_pop($this->examples) ?? [];
+                $table[] = self::cells($trimmed);
+                $this->examples[] = $table;
             } elseif ($last !== null) {
                 $last->rows[] = $trimmed;
             }
-
-            return;
-        }
-        if ((str_starts_with($trimmed, '"""') || str_starts_with($trimmed, '```')) && $last !== null) {
+        } elseif ((str_starts_with($trimmed, '"""') || str_starts_with($trimmed, '```')) && $last !== null) {
             $indent = strlen($line) - strlen(ltrim($line));
-            $this->textBlock = ['delimiter' => substr($trimmed, 0, 3), 'indent' => $indent];
+            $this->textBlock = ['delimiter' => substr($trimmed, 0, 3), 'indent' => $indent, 'step' => $last];
             $last->block = [];
-
-            return;
-        }
-        if (preg_match(self::SECTION, $trimmed, $section) === 1) {
+        } elseif (preg_match(self::SECTION, $trimmed, $section) === 1) {
             $this->section($section[1], $section[2]);
-
-            return;
-        }
-        if ($this->block !== null && preg_match(self::STEP, $trimmed, $step) === 1) {
+        } elseif ($this->block !== null && preg_match(self::STEP, $trimmed, $step) === 1) {
             $keyword = StepKeyword::tryFrom($step[1]) ?? $last->keyword ?? StepKeyword::Given;
             $this->steps[] = new Step($keyword, $step[2]);
         }
-        // anything else is a description
+        // anything else is a description, a comment or tags
     }
 
-    private function readText(string $line, string $trimmed): void
+    /** @param array{delimiter: string, indent: int, step: Step} $textBlock */
+    private function readText(string $line, string $trimmed, array $textBlock): void
     {
-        $text = $this->textBlock;
-        $last = $this->steps === [] ? null : $this->steps[array_key_last($this->steps)];
-        if ($text === null || $last === null) {
-            return;
-        }
-        if (str_starts_with($trimmed, $text['delimiter'])) {
+        if (str_starts_with($trimmed, $textBlock['delimiter'])) {
             $this->textBlock = null;
-
-            return;
+        } else {
+            // its indentation taken off, as far as the delimiter's
+            $textBlock['step']->block[] = (string) preg_replace('/^[ \t]{0,' . $textBlock['indent'] . '}/', '', $line);
         }
-        // its indentation taken off, as far as the delimiter's
-        $last->block[] = (string) preg_replace('/^[ \t]{0,' . $text['indent'] . '}/', '', $line);
     }
 
     private function section(string $keyword, string $title): void
@@ -230,7 +213,7 @@ final class FeatureFile
     /** @return list<string> a table row's cells, `\|` and `\\` read as `|` and `\` */
     private static function cells(string $row): array
     {
-        $cells = preg_split('/(?<!\\\\)\|/', trim(trim($row), '|')) ?: [];
+        $cells = preg_split('/(?<!\\\\)\|/', trim($row, '|')) ?: [];
 
         return array_map(
             static fn (string $cell): string => strtr(trim($cell), ['\\|' => '|', '\\\\' => '\\']),

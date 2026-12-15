@@ -43,6 +43,7 @@ final class FeaturesTest extends TestCase
               Hello
                 there
                  Given not a step
+              ""quoted""
               """
             Then a note is kept:
               ```
@@ -70,6 +71,18 @@ final class FeaturesTest extends TestCase
             Scenario: A member visits
               When ada visits
               Then it is visit number 1
+              And these are kept:
+                | ada |
+
+          Scenario: Each visit is counted
+            When the same title is used again
+
+          Scenario Outline: A name is refused
+            When the same title is used again for <name>
+
+            Examples:
+              | name | why        |
+              | r2d2 | a \| digit |
         GHERKIN;
 
     public function testReadsEachScenarioWithItsBackgroundsSteps(): void
@@ -86,7 +99,7 @@ final class FeaturesTest extends TestCase
                 new Line(StepKeyword::Then, 'alan has 1 visit counted'),
             ],
             $scenarios['Visit › Each visit is counted'] ?? null,
-            'an And and a But take the keyword before them',
+            'an And and a But take the keyword before them; of two scenarios with a title, the first',
         );
         self::assertEquals(
             [
@@ -94,9 +107,10 @@ final class FeaturesTest extends TestCase
                 new Line(StepKeyword::Given, 'ada is a member'),
                 new Line(StepKeyword::When, 'ada visits'),
                 new Line(StepKeyword::Then, 'it is visit number 1'),
+                new Line(StepKeyword::Then, 'these are kept:', '| ada |'),
             ],
             $scenarios['Visit › A member visits'] ?? null,
-            'the feature\'s Background, then the rule\'s',
+            'the feature\'s Background, then the rule\'s; a table after an outline\'s examples is its step\'s',
         );
     }
 
@@ -110,7 +124,11 @@ final class FeaturesTest extends TestCase
         );
         self::assertEquals(
             [
-                new Line(StepKeyword::Given, '"ada" visits, writing:', "Hello\n  there\n   Given not a step"),
+                new Line(
+                    StepKeyword::Given,
+                    '"ada" visits, writing:',
+                    "Hello\n  there\n   Given not a step\n\"\"quoted\"\"",
+                ),
                 new Line(StepKeyword::Then, 'a note is kept:', 'Bye'),
             ],
             array_slice($scenarios['Visit › A note'] ?? [], 1),

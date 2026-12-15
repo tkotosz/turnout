@@ -106,7 +106,7 @@ final readonly class BehatTries implements Tries
             if ($block !== null) {
                 $block = str_starts_with($trimmed, $block) ? null : $block;
             } elseif (str_starts_with($trimmed, '"""') || str_starts_with($trimmed, '```')) {
-                $block = substr($trimmed, 0, 3);
+                $block = str_starts_with($trimmed, '```') ? '```' : '"""';
             } elseif (preg_match(self::SECTION, $trimmed) === 1 || str_starts_with($trimmed, '@')) {
                 return new TryResult(false, "A try is the steps of one scenario, without this line: $trimmed\n");
             } elseif (preg_match(self::STEP, $trimmed, $step) === 1) {
@@ -241,7 +241,7 @@ final readonly class BehatTries implements Tries
 
     /**
      * The feature files a scenario is looked for in: `features/`, and the tries kept (a try's run
-     * is tried again from its own steps), the newest first.
+     * is tried again from its own steps).
      *
      * @return list<string>
      */
@@ -254,16 +254,14 @@ final readonly class BehatTries implements Tries
             );
             /** @var SplFileInfo $file */
             foreach ($files as $file) {
-                if ($file->isFile() && $file->getExtension() === 'feature') {
+                if ($file->getExtension() === 'feature') {
                     $features[] = $file->getPathname();
                 }
             }
         }
         sort($features);
-        $tries = glob("$this->root/" . self::FOLDER . '/*/try.feature') ?: [];
-        rsort($tries);
 
-        return [...$features, ...$tries];
+        return [...$features, ...glob("$this->root/" . self::FOLDER . '/*/try.feature') ?: []];
     }
 
     /** A try's feature file: its steps, as one scenario. */
