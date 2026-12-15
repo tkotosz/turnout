@@ -343,6 +343,11 @@ code is between 0 and 125; 126 and up are the shell's (130 is Ctrl+C), and are r
 application names its codes, as constants of a class of its own, and says what each means in its
 documentation.
 
+A command whose job is to run another program and give back its result (as `env` and `timeout`
+do) passes that program's exit code on as it is, with `->passingThrough($code)`: any code a process
+can give, 0 to 255, the shell's included (127 not found, 128 + a signal killed by it). A run
+stopped by Ctrl+C still exits with 130.
+
 ### Data, for a person or a program
 
 A command giving data gives a `Table`: column names, and rows of scalars or null.

@@ -89,4 +89,25 @@ final class OutcomeTest extends TestCase
 
         Outcome::failure('x')->exitingWith($code);
     }
+
+    public function testAProgramsExitCodeIsPassedThroughTheShellsIncluded(): void
+    {
+        self::assertEquals(
+            new Outcome(255, [new Message(Tone::Note, ['ssh ended'])]),
+            new Outcome(0, [new Message(Tone::Note, ['ssh ended'])])->passingThrough(255),
+        );
+        self::assertSame(0, Outcome::text()->passingThrough(0)->code);
+        self::assertSame(127, Outcome::text()->passingThrough(127)->code, 'not found');
+        self::assertSame(137, Outcome::text()->passingThrough(137)->code, 'killed by SIGKILL');
+    }
+
+    #[TestWith([-1])]
+    #[TestWith([256])]
+    public function testACodeNoProcessCanGiveIsNotPassedThrough(int $code): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage("A program's exit code is between 0 and 255, not $code");
+
+        Outcome::text()->passingThrough($code);
+    }
 }

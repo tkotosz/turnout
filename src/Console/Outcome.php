@@ -12,7 +12,8 @@ use Tkotosz\NoThrow\NoThrow;
  * and the data it gives, if any (a `Table`, written as `--format` says). A value like any other: a
  * test compares it, a run kept records it. Exit codes follow Symfony's: 0 done, 1 failed, 2 used
  * wrongly (the input not right); an application gives a failure a code of its own with
- * `exitingWith()` (3 to 125). A run stopped by Ctrl+C exits with 130 (INTERRUPTED), one stopped by
+ * `exitingWith()` (3 to 125), and a command running another program passes that program's code
+ * on with `passingThrough()` (0 to 255). A run stopped by Ctrl+C exits with 130 (INTERRUPTED), one stopped by
  * SIGTERM with 143 (TERMINATED), whatever its outcome says.
  */
 final readonly class Outcome
@@ -26,6 +27,9 @@ final readonly class Outcome
 
     /** The highest exit code an application may give: from 126 on, the codes are the shell's. */
     public const int HIGHEST = 125;
+
+    /** The highest exit code a process can give: what `passingThrough()` takes. */
+    public const int HIGHEST_PASSED_THROUGH = 255;
 
     /** Stopped by SIGTERM (128 + SIGTERM: `docker stop`, systemd): set by the command, not an outcome. */
     public const int TERMINATED = 143;
@@ -102,6 +106,22 @@ final readonly class Outcome
             throw new LogicException(
                 "An exit code is between 0 and 125 (126 and up are the shell's, 130 is Ctrl+C), not $code",
             );
+        }
+
+        return new self($code, $this->messages, $this->table);
+    }
+
+    /**
+     * The same, with the exit code of a program the command ran, as it is: for a command whose job
+     * is to run another one (as `env` and `timeout` do), so a script reads the program's code, the
+     * shell's from 126 on included (127 not found, 128 + a signal killed by it).
+     *
+     * @throws LogicException when the code is not between 0 and 255, the codes a process can give
+     */
+    public function passingThrough(int $code): self
+    {
+        if ($code < self::SUCCESS || $code > self::HIGHEST_PASSED_THROUGH) {
+            throw new LogicException("A program's exit code is between 0 and 255, not $code");
         }
 
         return new self($code, $this->messages, $this->table);
