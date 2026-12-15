@@ -72,4 +72,6 @@ use case threw (the users' store was down), and the side panel says where the en
 
 `vendor/bin/turnout export` prints the documents (`turnout.pipeline/1`) of the application and the
 console commands as JSON, by name: for a tool of one's own, or to compare two versions. Outside a
-project it takes `--pipelines` too.
+project it takes `--pipelines` too. `vendor/bin/turnout map` prints them as compact text, and
+`turnout runs` and `turnout run <id>` the runs kept (see
+[Working with a coding agent](coding-agent.md)).

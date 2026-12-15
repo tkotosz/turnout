@@ -226,6 +226,8 @@ The documentation, in `docs/`:
   values, secrets masked), where the files go.
 - [The viewer](docs/viewer.md): the boards, the runs replayed, `turnout view` and its options,
   `turnout export`.
+- [Working with a coding agent](docs/coding-agent.md): the application as compact text
+  (`turnout map`), the runs kept as text (`turnout runs`, `turnout run <id>`).
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
   the terminal (`AnswersQuestions`, `Terminal`, a command's own `--yes`), stopping with Ctrl+C,
@@ -249,10 +251,17 @@ commands beside these tools:
   editor (or `TURNOUT_EDITOR`), a step's file is a link opening it there; with none, no links.
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
+- **`vendor/bin/turnout map [<filter>] [--no-files]`**: the application's routes and console
+  commands as compact text, a block each: the stages in order, the errors they give (`✗`), the
+  stages that may throw (`⚡`), the errors answered, and where each stage is written.
+- **`vendor/bin/turnout runs [--failed] [--examples] [--limit 20]`**: the runs kept, the newest
+  first, one line each: failed or not, the id, the label, how it ended, how long it took.
+- **`vendor/bin/turnout run <id> [--full]`**: one run kept, stage by stage, with the rail each
+  ended on, its time, its values when kept, and where a stage threw.
 
-Outside a project, `view` and `export` take the pipelines a file returns (`--pipelines
-pipelines.php`, `return ['Users' => $pipeline, …];`), and `view` the runs kept in a folder
-(`--traces var/traces`).
+Outside a project, `view`, `export` and `map` take the pipelines a file returns (`--pipelines
+pipelines.php`, `return ['Users' => $pipeline, …];`), and `view`, `runs` and `run` the runs kept in
+a folder (`--traces var/traces`).
 
 The viewer is a package of its own ([tkotosz/turnout-viewer](https://github.com/tkotosz/turnout-viewer)):
 `vendor/bin/turnout-viewer <folder> …` starts it on folders of documents, wherever they come from.

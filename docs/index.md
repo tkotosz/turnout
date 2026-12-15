@@ -77,6 +77,10 @@ Console commands are pipelines too, run by `vendor/bin/turnout` on Symfony Conso
 [Console commands](console.md)), or by an application's own binary, shipped as a phar (see
 [Command-line applications](command-line-apps.md)).
 
+A coding agent finds its way with `vendor/bin/turnout map` (the routes and console commands as
+compact text) and reads what happened with `turnout runs` and `turnout run <id>` (see
+[Working with a coding agent](coding-agent.md)).
+
 The framework hands the application the request as PSR-7 has it. What the application reads from
 it (a body into a typed value, a header), and how, is its own: a step like any other.
 
@@ -94,6 +98,7 @@ edge
 psr-15
 tracing
 viewer
+coding-agent
 console
 command-line-apps
 database

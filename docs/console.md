@@ -7,8 +7,8 @@ with an `Outcome`, the way an HTTP application answers every error with a respon
 
 The framework uses [Symfony Console](https://symfony.com/doc/current/components/console.html) for
 the command line: it reads what was typed, and writes help, the command list, shell completion and
-usage errors. `vendor/bin/turnout` lists the framework's tools (`serve`, `view`, `export`) and,
-run in a project's folder, the application's commands:
+usage errors. `vendor/bin/turnout` lists the framework's tools (`serve`, `view`, `export`, `map`,
+`runs`, `run`) and, run in a project's folder, the application's commands:
 
 ```sh
 vendor/bin/turnout list                       # every command
@@ -456,4 +456,5 @@ When the services define `Traces`, a command's runs are kept like requests: unde
 name, labeled with the command's name, with the input object as data and secrets masked by name (a
 `password` option). A question its steps asked is kept with its answer, and the last progress
 of each step. `vendor/bin/turnout view` shows each command's pipeline beside the application,
-and replays its runs (see [Tracing](tracing.md) and [The viewer](viewer.md)).
+and replays its runs (see [Tracing](tracing.md) and [The viewer](viewer.md)); `vendor/bin/turnout
+runs` and `turnout run <id>` show them as text (see [Working with a coding agent](coding-agent.md)).

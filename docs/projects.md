@@ -365,6 +365,12 @@ console commands (see [Console commands](console.md)). `vendor/bin/turnout list`
   ([The viewer](viewer.md)).
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
+- **`vendor/bin/turnout map [<filter>] [--no-files]`**: the application's routes and console
+  commands as compact text, a block each, with where each stage is written
+  ([Working with a coding agent](coding-agent.md)).
+- **`vendor/bin/turnout runs [--failed]`** and **`vendor/bin/turnout run <id> [--full]`**: the
+  runs its `Traces` kept, one line each, and one run stage by stage
+  ([Working with a coding agent](coding-agent.md#the-runs-kept)).
 
 ## Without a project
 
