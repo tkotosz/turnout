@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Turnout\Tests\Console;
 
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Symfony\Component\Console\Application;
@@ -257,6 +258,38 @@ final class ConsoleTest extends TestCase
         );
 
         new PipelineCommand(new Command('own', ''), Pipeline::for(OwnSteps::class), InputClass::of(OwnSteps::class));
+    }
+
+    /** @return iterable<string, array{class-string, string}> */
+    public static function takenNames(): iterable
+    {
+        yield 'the argument command' => [
+            TakenArgument::class,
+            'taken: the argument "command" is Symfony\'s application\'s (the command\'s name); '
+                . "name the input's argument otherwise",
+        ];
+        yield 'an option' => [
+            TakenOption::class,
+            "taken: --quiet is an option of Symfony's application; name the input's option otherwise",
+        ];
+        yield 'a negation' => [
+            TakenNegation::class,
+            "taken: --no-ansi is an option of Symfony's application; name the input's option otherwise",
+        ];
+        yield 'a shortcut' => [
+            TakenShortcut::class,
+            "taken: -v is a shortcut of Symfony's application; give the input's option another one",
+        ];
+    }
+
+    /** @param class-string $class */
+    #[DataProvider('takenNames')]
+    public function testANameSymfonysApplicationHasIsRefusedWhenTheCommandIsMade(string $class, string $message): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage($message);
+
+        new PipelineCommand(new Command('taken', ''), Pipeline::for($class), InputClass::of($class));
     }
 
     private static function project(?Salutation $salutation = null): Application

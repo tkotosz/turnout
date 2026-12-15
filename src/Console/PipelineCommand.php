@@ -7,7 +7,9 @@ namespace Turnout\Console;
 use Generator;
 use JsonException;
 use LogicException;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command as SymfonyCommand;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -67,7 +69,9 @@ final class PipelineCommand extends SymfonyCommand
      * @param InputClass<object> $input its input class
      * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
      * @param Guard|null $guard the application's, asked before the pipeline runs
-     * @throws LogicException when the input class has a `--steps` or `--format` option of its own
+     * @throws LogicException when the input class has a `--steps` or `--format` option of its own,
+     *                         or an argument, option or shortcut Symfony's application has
+     *                         (`command`, `--help`, `-v`, …)
      */
     public function __construct(
         private readonly Command $command,
@@ -81,6 +85,7 @@ final class PipelineCommand extends SymfonyCommand
         parent::__construct($command->name);
         $this->setDescription($command->described());
         $this->setDefinition($input->definition());
+        self::refuseApplicationNames($command, $this->getDefinition());
         if ($this->getDefinition()->hasOption(self::STEPS)) {
             throw new LogicException(
                 "{$command->name}: --steps is an option every command has (its steps written as they run); "
@@ -117,6 +122,45 @@ final class PipelineCommand extends SymfonyCommand
     {
         if (!Terminal::attached($input)) {
             $input->setInteractive(false);
+        }
+    }
+
+    /**
+     * Symfony's application puts its own argument and options on every command line (`command`,
+     * `--help`, `--quiet`, `-v`, …): an input class naming one again would fail only when the
+     * command runs, so it is refused when the command is made.
+     *
+     * @throws LogicException naming the first one taken
+     */
+    private static function refuseApplicationNames(Command $command, InputDefinition $definition): void
+    {
+        $application = new Application()->getDefinition();
+        foreach ($definition->getArguments() as $argument) {
+            if ($application->hasArgument($argument->getName())) {
+                throw new LogicException(
+                    "{$command->name}: the argument \"{$argument->getName()}\" is Symfony's application's "
+                    . "(the command's name); name the input's argument otherwise",
+                );
+            }
+        }
+        foreach ($definition->getOptions() as $option) {
+            $names = [$option->getName(), ...($option->isNegatable() ? ['no-' . $option->getName()] : [])];
+            foreach ($names as $name) {
+                if ($application->hasOption($name) || $application->hasNegation($name)) {
+                    throw new LogicException(
+                        "{$command->name}: --$name is an option of Symfony's application; "
+                        . "name the input's option otherwise",
+                    );
+                }
+            }
+            foreach (explode('|', $option->getShortcut() ?? '') as $shortcut) {
+                if ($shortcut !== '' && $application->hasShortcut($shortcut)) {
+                    throw new LogicException(
+                        "{$command->name}: -$shortcut is a shortcut of Symfony's application; "
+                        . "give the input's option another one",
+                    );
+                }
+            }
         }
     }
 
