@@ -21,7 +21,8 @@ final class EnvironmentTest extends TestCase
 {
     private const string PROJECT = __DIR__ . '/Fixtures/Project';
 
-    private ?string $folder = null;
+    /** @var list<string> the projects a test made, removed after it */
+    private array $folders = [];
 
     /** @var list<string> the variables a test set, unset after it */
     private array $set = [];
@@ -32,8 +33,8 @@ final class EnvironmentTest extends TestCase
             unset($_ENV[$name], $_SERVER[$name]);
             putenv($name);
         }
-        if ($this->folder !== null) {
-            exec('rm -rf ' . escapeshellarg($this->folder));
+        foreach ($this->folders as $folder) {
+            exec('rm -rf ' . escapeshellarg($folder));
         }
     }
 
@@ -70,6 +71,56 @@ final class EnvironmentTest extends TestCase
                 $environment->variable('DATABASE_PATH'),
                 $environment->variable('COLOR'),
             ],
+        );
+    }
+
+    public function testAVariableSetAfterAnEarlierReadWinsOverTheEnvFile(): void
+    {
+        $this->set = ['APP_ENV', 'VISITS_FILE'];
+        $folder = $this->project(['.env' => "APP_ENV=dev\nVISITS_FILE=var/visits.json\n"]);
+        Environment::of($folder); // an earlier boot in the same process: another test's
+
+        $_SERVER['VISITS_FILE'] = '/tmp/mine.json';
+
+        self::assertSame('/tmp/mine.json', Environment::of($folder)->variable('VISITS_FILE'));
+    }
+
+    public function testAVariablePutAfterAnEarlierReadWinsOverTheEnvFile(): void
+    {
+        $this->set = ['APP_ENV', 'VISITS_FILE'];
+        $folder = $this->project(['.env' => "APP_ENV=dev\nVISITS_FILE=var/visits.json\n"]);
+        Environment::of($folder);
+
+        putenv('VISITS_FILE=/tmp/mine.json');
+
+        self::assertSame('/tmp/mine.json', Environment::of($folder)->variable('VISITS_FILE'));
+    }
+
+    public function testAVariableUnsetAgainIsTheEnvFilesOnceMore(): void
+    {
+        $this->set = ['APP_ENV', 'VISITS_FILE'];
+        $folder = $this->project(['.env' => "APP_ENV=dev\nVISITS_FILE=var/visits.json\n"]);
+        Environment::of($folder);
+        $_SERVER['VISITS_FILE'] = '/tmp/mine.json';
+        Environment::of($folder);
+
+        unset($_SERVER['VISITS_FILE'], $_ENV['VISITS_FILE']);
+
+        self::assertSame('var/visits.json', Environment::of($folder)->variable('VISITS_FILE'));
+    }
+
+    public function testAnotherProjectReadLaterHasItsOwnValuesOnly(): void
+    {
+        $this->set = ['APP_ENV', 'GREETING', 'ONLY_IN_FIRST'];
+        $first = $this->project(['.env' => "APP_ENV=dev\nGREETING=hello\nONLY_IN_FIRST=yes\n"]);
+        Environment::of($first);
+        $second = $this->project(['.env' => "APP_ENV=prod\nGREETING=hi\n"]);
+
+        $environment = Environment::of($second);
+
+        self::assertSame(
+            [Environment::PRODUCTION, 'hi', null],
+            [$environment->name, $environment->variable('GREETING'), $environment->variable('ONLY_IN_FIRST')],
         );
     }
 
@@ -146,12 +197,12 @@ final class EnvironmentTest extends TestCase
     /** @param array<string, string> $files */
     private function project(array $files): string
     {
-        $this->folder = sys_get_temp_dir() . '/turnout-env-' . bin2hex(random_bytes(4));
-        mkdir($this->folder);
+        $folder = $this->folders[] = sys_get_temp_dir() . '/turnout-env-' . bin2hex(random_bytes(4));
+        mkdir($folder);
         foreach ($files as $name => $contents) {
-            file_put_contents("$this->folder/$name", $contents);
+            file_put_contents("$folder/$name", $contents);
         }
 
-        return $this->folder;
+        return $folder;
     }
 }
