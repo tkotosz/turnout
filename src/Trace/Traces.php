@@ -49,6 +49,10 @@ final readonly class Traces
     /**
      * @param string|null $root the project's folder: the documents give files relative to it
      * @param list<string> $secrets words of names whose values are kept as `***`
+     * @param (Closure(): ?string)|null $label the label of a run that brings none of its own (none
+     *                                         given, or its function gave null), asked once the
+     *                                         run has ended: what the code around the runs knows
+     *                                         and they do not (the test scenario running them)
      */
     public function __construct(
         private string $folder,
@@ -57,6 +61,7 @@ final readonly class Traces
         private int $most = 200,
         private ?string $root = null,
         private array $secrets = Recorder::SECRETS,
+        private ?Closure $label = null,
     ) {
     }
 
@@ -64,7 +69,8 @@ final readonly class Traces
      * Runs the pipeline on the input, as `$pipeline($input)` does, and keeps the trace. An
      * exception leaving the run is recorded, then thrown on. The label tells the run apart in the
      * viewer's list (`GET /users/{name}`): the application chooses what it may show; given as a
-     * function, it is asked once the run has ended (what the run went through decides it).
+     * function, it is asked once the run has ended (what the run went through decides it). A run
+     * with no label of its own gets the default one, when the constructor was given one.
      *
      * @template TIn
      * @template TOut
@@ -111,13 +117,15 @@ final readonly class Traces
     }
 
     /**
-     * The run's label (asked, when a function).
+     * The run's label: its own (asked, when a function), else the default one.
      *
      * @param string|(Closure(): ?string)|null $label
      */
     private function labelOf(string|Closure|null $label): ?string
     {
-        return $label instanceof Closure ? $label() : $label;
+        $own = $label instanceof Closure ? $label() : $label;
+
+        return $own ?? ($this->label === null ? null : ($this->label)());
     }
 
     /** The folder the runs are kept in: for the viewer to read. */

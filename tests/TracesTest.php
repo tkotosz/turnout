@@ -173,6 +173,46 @@ final class TracesTest extends TestCase
         rmdir("$this->folder-b");
     }
 
+    public function testARunWithNoLabelOfItsOwnGetsTheDefaultOne(): void
+    {
+        // what a test suite knows of the scenario running, and the runs do not
+        $current = new class {
+            public ?string $scenario = 'Check › A word is kept';
+        };
+        $traces = new Traces($this->folder, Keep::Every, label: static fn (): ?string => $current->scenario);
+
+        $traces->run('Check', self::check(), new Word('one'));
+        $traces->run('Check', self::check(), new Word('two'), 'its own');
+        $traces->run('Check', self::check(), new Word('three'), static fn (): ?string => null);
+        $current->scenario = null;
+        $traces->run('Check', self::check(), new Word('four'));
+
+        self::assertSame(
+            [null, 'Check › A word is kept', 'its own', 'Check › A word is kept'],
+            array_column($traces->runs('Check'), 'label'),
+            'newest first; a function giving no label gets the default one too',
+        );
+    }
+
+    public function testTheDefaultLabelIsAskedOnceTheRunHasEnded(): void
+    {
+        $asked = [];
+        $traces = new Traces($this->folder, Keep::Every, label: static function () use (&$asked): string {
+            $asked[] = 'asked';
+
+            return 'the default';
+        });
+        $pipeline = Pipeline::for(Word::class, 'Check')
+            ->tee(static function (Word $w) use (&$asked): void {
+                $asked[] = 'ran';
+            });
+
+        $traces->run('Check', $pipeline, new Word('word'));
+        $traces->run('Check', $pipeline, new Word('word'), 'its own');
+
+        self::assertSame(['ran', 'asked', 'ran'], $asked, 'not asked for a run with a label of its own');
+    }
+
     public function testNoDocumentForARunNotKept(): void
     {
         new Traces($this->folder, Keep::Failures)->run('Check', self::check(), new Word('fine'));
