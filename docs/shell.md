@@ -202,8 +202,9 @@ Pieces of code are run in its scratchpad, kept in var/scratch/
 
 - **Each run is a new process**: `turnout shell --execute '<code>' --json`, in the project's
   folder. A change to the code is in the next run, no restart; a run longer than 60 seconds is
-  stopped. The code is typed as at the prompt (no `<?php`), with `$container`, `$pipelines`,
-  `run()` and the project's classes by their short names at hand.
+  stopped (SIGTERM, then SIGKILL 2 seconds later). The code is typed as at the prompt (no
+  `<?php`), with `$container`, `$pipelines`, `run()` and the project's classes by their short
+  names at hand.
 - **The services file** laid over the container is picked in the pane: none (the project's
   container, its development data), `tests/services.php`, or another `services*.php` file the
   project has in `config/` or `tests/` (`config/services.demo-data.php`). `config/services.php`

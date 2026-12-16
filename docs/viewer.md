@@ -114,9 +114,11 @@ Pieces of code are run in its scratchpad, kept in var/scratch/
   `tests/services.php` (the in-memory adapters), or another `services*.php` file the project has in
   `config/` or `tests/`.
 - **Run** (or Ctrl+Enter) runs it by `turnout shell --execute '<code>' --json` in a process of its
-  own: a change to the code is in the next run, no restart. Its result shows as var-dumper shows
-  it (values folded and unfolded, Turnout's own as the shell shows them), then what it printed;
-  when it threw, the exception's class, message, file and line. The runs it kept are listed, the
+  own, in the project's folder, with the services file chosen: a change to the code is in the next
+  run, no restart. A run longer than 60 seconds is stopped (killed 2 seconds later if it goes
+  on). Its result shows as var-dumper shows it (values folded and unfolded, Turnout's own as the
+  shell shows them), then what it printed; when it threw, the exception's class, message, file
+  and line. The runs it kept are listed, the
   last one replayed on its board; the bar says **Replaying from the scratchpad**.
 - **Save** (or Ctrl+S) keeps the code under a name, in `var/scratch/<name>.php` (the newest 50);
   **Saved pieces** lists them, and a click picks one up again.
