@@ -348,6 +348,30 @@ final class CommandTest extends TestCase
         );
     }
 
+    public function testPlanWithNoEnvFileSaysHowToStartItForDevelopment(): void
+    {
+        $root = ScratchedProject::make();
+        unlink("$root/.env");
+        exec(
+            sprintf(
+                'cd %s && %s %s plan 2>&1',
+                escapeshellarg($root),
+                escapeshellarg(PHP_BINARY),
+                escapeshellarg(self::bin()),
+            ),
+            $output,
+            $status,
+        );
+        ScratchedProject::remove($root);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString(
+            'this project has no .env and no APP_ENV, which reads as prod: '
+            . 'start it with APP_ENV=dev vendor/bin/turnout plan',
+            (string) preg_replace('/\s+/', ' ', implode("\n", $output)),
+        );
+    }
+
     public function testViewRefusesAnEditorItDoesNotKnow(): void
     {
         exec(
