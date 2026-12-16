@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace Turnout\Tests\Console;
 
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
+use Symfony\Component\Console\Output\ConsoleSectionOutput;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Output\StreamOutput;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Turnout\Console\Console;
 use Turnout\Console\Tools\Shell;
@@ -316,18 +322,47 @@ final class ShellTest extends TestCase
         self::assertSame("= \"ada\"\n", self::execute('"ada"')[1], 'none without');
     }
 
-    public function testInColorsOnTheOutputOfItsOwnAsOnATerminal(): void
+    public function testInColorsOnAConsoleWhoseErrorOutputHasAFormatterOfItsOwn(): void
     {
-        // a console's error output has a formatter of its own: PsySH's styles are given to both
-        $display = (string) shell_exec(sprintf(
-            'cd %s && APP_ENV=dev %s %s shell --execute %s --ansi 2>/dev/null',
-            escapeshellarg(self::PROJECT),
-            escapeshellarg(PHP_BINARY),
-            escapeshellarg(dirname(__DIR__, 2) . '/bin/turnout'),
-            escapeshellarg('"ada"'),
-        ));
+        // a console's error output has a formatter of its own (ConsoleOutput): PsySH's styles are
+        // given to both; the tester's share one
+        $stream = fopen('php://memory', 'w+');
+        $errorStream = fopen('php://memory', 'w+');
+        self::assertIsResource($stream);
+        self::assertIsResource($errorStream);
+        $output = new class ($stream, new StreamOutput($errorStream, decorated: true)) extends StreamOutput implements
+            ConsoleOutputInterface
+        {
+            /** @param resource $stream */
+            public function __construct($stream, private OutputInterface $errorOutput)
+            {
+                parent::__construct($stream, decorated: true);
+            }
 
-        self::assertStringStartsWith("\e[90m= \e[39m\e[32m\"", $display, 'in PsySH\'s styles');
+            public function getErrorOutput(): OutputInterface
+            {
+                return $this->errorOutput;
+            }
+
+            public function setErrorOutput(OutputInterface $error): void
+            {
+                $this->errorOutput = $error;
+            }
+
+            public function section(): ConsoleSectionOutput
+            {
+                throw new LogicException('no sections here');
+            }
+        };
+        $input = new ArrayInput(['command' => 'shell', '--execute' => '"ada"']);
+        $input->setInteractive(false);
+        $application = Console::application(self::PROJECT, self::autoload());
+        $application->setAutoExit(false);
+
+        $application->run($input, $output);
+        rewind($stream);
+
+        self::assertStringStartsWith("\e[90m= \e[39m\e[32m\"", (string) stream_get_contents($stream));
     }
 
     public function testCodeThatThrowsFails(): void
