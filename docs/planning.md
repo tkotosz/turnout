@@ -34,7 +34,7 @@ The planner, on http://127.0.0.1:8071, planning in /home/ada/my-api (Ctrl+C to s
 writes files and runs the project's tools, so it listens on `127.0.0.1`, answers only its own page,
 and is refused when the project's `APP_ENV` is `prod`, read as the application reads it (see
 [The environment](projects.md#the-environment); with no `APP_ENV` anywhere, that is `prod`: the
-skeleton's `.env` says `APP_ENV=dev`). It stops with the command.
+skeleton's `.env` says `APP_ENV=dev`; a project with no `.env` starts it with `APP_ENV=dev vendor/bin/turnout plan`). It stops with the command.
 
 ## The palette
 

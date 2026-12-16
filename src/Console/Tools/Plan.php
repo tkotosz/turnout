@@ -15,7 +15,8 @@ use Turnout\Viewer\Planner\Planner;
  * `turnout plan`: the planner (it comes with tkotosz/turnout-viewer, installed for development),
  * served by PHP's built-in server on the project: a new pipeline planned on a board, its steps
  * picked from the project's components, then its code written once. Refused when the project's
- * `APP_ENV`, read as the kernel reads it (`Environment`), is `prod`.
+ * `APP_ENV`, read as the kernel reads it (`Environment`), is `prod`, as it is with no `.env` and
+ * no `APP_ENV` (the refusal then says how to set it for the command alone).
  */
 #[AsCommand(
     'plan',
@@ -58,8 +59,13 @@ final readonly class Plan
         }
         if (Environment::of($this->folder)->isProduction()) {
             $io->getErrorStyle()->error(
-                'The planner is for development, and this project\'s APP_ENV is prod (or not set): '
-                . 'set it in .env, APP_ENV=dev',
+                is_file("$this->folder/.env")
+                    ? 'The planner is for development, and this project\'s APP_ENV is prod (or not set): '
+                        . 'set it in .env, APP_ENV=dev'
+                    // no .env: nothing to edit, so say how to set it for this command alone too
+                    : 'The planner is for development, and this project has no .env and no APP_ENV, which '
+                        . 'reads as prod: start it with APP_ENV=dev vendor/bin/turnout plan, or add a .env '
+                        . 'with APP_ENV=dev',
             );
 
             return Command::FAILURE;
