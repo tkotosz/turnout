@@ -373,7 +373,7 @@ console commands (see [Console commands](console.md)). `vendor/bin/turnout list`
 - **`vendor/bin/turnout runs [--failed]`** and **`vendor/bin/turnout run <id> [--full]`**: the
   runs its `Traces` kept, one line each, and one run stage by stage
   ([Working with a coding agent](coding-agent.md#the-runs-kept)).
-- **`vendor/bin/turnout shell [--services <file>] [--execute <code> [--json]]`**: a PHP prompt in the
+- **`vendor/bin/turnout shell [--services <file>] [--execute <code>]`**: a PHP prompt in the
   project (`psy/psysh`, a development dependency), its container and pipelines at hand, `run()`
   running a use case ([The shell](shell.md)).
 - **`vendor/bin/turnout plan [--port 8071]`**: the planner (`tkotosz/turnout-viewer`, a

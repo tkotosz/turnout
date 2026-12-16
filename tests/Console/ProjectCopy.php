@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Tests\Console\Scratchpad;
+namespace Turnout\Tests\Console;
 
 use FilesystemIterator;
 use RecursiveDirectoryIterator;
@@ -14,9 +14,9 @@ use SplFileInfo;
  * `vendor/bin/turnout` the framework's, as Composer's proxy runs it, its `.env` saying where it
  * runs, and its development container keeping every run in `var/traces`.
  */
-final class ScratchedProject
+final class ProjectCopy
 {
-    private const string FIXTURE = __DIR__ . '/../../Fixtures/Shell';
+    private const string FIXTURE = __DIR__ . '/../Fixtures/Shell';
 
     private function __construct()
     {
@@ -24,7 +24,7 @@ final class ScratchedProject
 
     public static function make(string $environment = 'dev'): string
     {
-        $root = sys_get_temp_dir() . '/turnout-scratch-' . bin2hex(random_bytes(4));
+        $root = sys_get_temp_dir() . '/turnout-project-' . bin2hex(random_bytes(4));
         $files = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator(self::FIXTURE, FilesystemIterator::SKIP_DOTS),
         );
@@ -54,7 +54,7 @@ final class ScratchedProject
             ];
             PHP);
         mkdir("$root/vendor/bin", 0777, true);
-        $framework = dirname(__DIR__, 3);
+        $framework = dirname(__DIR__, 2);
         file_put_contents("$root/vendor/bin/turnout", sprintf(
             "<?php\n\n\$GLOBALS['_composer_autoload_path'] = %s;\n\ninclude %s;\n",
             var_export("$framework/vendor/autoload.php", true),

@@ -224,8 +224,8 @@ The documentation, in `docs/`:
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): turning it on and off, what is kept (every run or the failures,
   values, secrets masked), where the files go.
-- [The viewer](docs/viewer.md): the boards, the runs replayed, trying a scenario, the scratchpad
-  (a piece of code run beside the boards), `turnout view` and its options, `turnout export`.
+- [The viewer](docs/viewer.md): the boards, the runs replayed, trying a scenario, `turnout view`
+  and its options, `turnout export`.
 - [Planning a pipeline](docs/planning.md): the planner (`turnout plan`), a new pipeline planned on
   a board from the project's components, new components and new types (data classes, domain
   errors) added, then its code and its test stubs written once by Generate, and checked by the
@@ -234,8 +234,7 @@ The documentation, in `docs/`:
   (`turnout map`), the runs kept as text (`turnout runs`, `turnout run <id>`).
 - [The shell](docs/shell.md): a PHP prompt in the project (`turnout shell`, on PsySH), its
   container and pipelines at hand, `run()` summing a run up, a services file laid over the
-  project's (`--services`), one line run with `--execute` (answering JSON with `--json`), the
-  scratchpad in the viewer.
+  project's (`--services`), one line run with `--execute`.
 - [Console commands](docs/console.md): commands as pipelines on Symfony Console, their input
   objects (arguments asked for when not typed), progress bars and a step's questions answered on
   the terminal (`AnswersQuestions`, `Terminal`, a command's own `--yes`), stopping with Ctrl+C,
@@ -257,8 +256,7 @@ commands beside these tools:
   (`tkotosz/turnout-viewer`, a development dependency) on the application and the console
   commands, exported fresh on every request, and on the runs its `Traces` keep, to replay. With an
   editor (or `TURNOUT_EDITOR`), a step's file is a link opening it there; with none, no links.
-  With Behat, a scenario is tried there, run as the application tests run; with PsySH, a piece of
-  code is run in its scratchpad, as `turnout shell --execute` runs it.
+  With Behat, a scenario is tried there, run as the application tests run.
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
 - **`vendor/bin/turnout map [<filter>] [--no-files]`**: the application's routes and console
@@ -268,12 +266,11 @@ commands beside these tools:
   first, one line each: failed or not, the id, the label, how it ended, how long it took.
 - **`vendor/bin/turnout run <id> [--full]`**: one run kept, stage by stage, with the rail each
   ended on, its time, its values when kept, and where a stage threw.
-- **`vendor/bin/turnout shell [--services <file>] [--execute <code> [--json]]`**: a PHP prompt in the
+- **`vendor/bin/turnout shell [--services <file>] [--execute <code>]`**: a PHP prompt in the
   project (`psy/psysh`, a development dependency), its container (`$container`), its `Pipelines`
   (`$pipelines`) and `run(Visit::class, $input)` at hand, the project's classes by their short
   names; a services file laid over `config/services.php` (`tests/services.php`: the in-memory
-  adapters); one piece of code run, its result shown, with `--execute`, or answered as one line
-  of JSON with `--json` (the result as HTML, what it printed and threw, the runs it kept).
+  adapters); one piece of code run, its result shown, with `--execute`.
 - **`vendor/bin/turnout plan [--port 8071]`**: serves the planner (`tkotosz/turnout-viewer`, a
   development dependency) on the project: a new pipeline planned on a board from the project's
   components, then its class, an empty class for each new component, its new types and its test
