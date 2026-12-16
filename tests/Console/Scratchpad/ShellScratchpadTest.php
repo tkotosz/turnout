@@ -147,6 +147,25 @@ final class ShellScratchpadTest extends TestCase
         );
     }
 
+    public function testCodeGoingOnWhenAskedToStopIsKilled(): void
+    {
+        if (!function_exists('pcntl_signal')) {
+            self::markTestSkipped('needs pcntl, to handle SIGTERM in the code');
+        }
+        $started = microtime(true);
+
+        $result = new ShellScratchpad($this->root, seconds: 1)->run(
+            'pcntl_async_signals(true); pcntl_signal(SIGTERM, fn () => null); while (true) { usleep(10_000); }',
+            null,
+        );
+
+        self::assertEquals(
+            new Thrown('RuntimeException', 'Stopped: the code ran longer than 1 seconds', 'scratch', 1),
+            $result->thrown,
+        );
+        self::assertLessThan(1 + ShellScratchpad::GRACE + 3, microtime(true) - $started, 'killed after the grace');
+    }
+
     public function testAServicesFileItDoesNotOfferIsRefused(): void
     {
         $this->expectException(InvalidArgumentException::class);

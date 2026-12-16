@@ -44,6 +44,9 @@ final readonly class ShellScratchpad implements Scratchpad
     /** how many of those folders are kept: the newest */
     public const int RUNS_KEPT = 20;
 
+    /** how many seconds a piece of code stopped for running too long has to end before it is killed */
+    public const int GRACE = 2;
+
     private const string ID = '/^\d{8}-\d{6}-\d{6}-[0-9a-f]{4}$/';
 
     private ScratchPieces $pieces;
@@ -216,10 +219,16 @@ final readonly class ShellScratchpad implements Scratchpad
         fclose($pipes[0]);
         $deadline = microtime(true) + $this->seconds;
         $stopped = false;
+        $killed = false;
         while (proc_get_status($process)['running']) {
-            if (!$stopped && microtime(true) > $deadline) {
+            $late = microtime(true) - $deadline;
+            if (!$stopped && $late > 0) {
+                // asked to stop (SIGTERM); killed (SIGKILL) when it does not, as code handling SIGTERM may
                 proc_terminate($process);
                 $stopped = true;
+            } elseif (!$killed && $late > self::GRACE) {
+                proc_terminate($process, 9);
+                $killed = true;
             }
             usleep(10_000);
         }
