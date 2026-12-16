@@ -71,15 +71,20 @@ final readonly class Definitions
     public static function groupOf(string $class): string
     {
         $name = substr($class, (int) strrpos('\\' . $class, '\\'));
-        $name = str_ends_with($name, 'Context') && $name !== 'Context' ? substr($name, 0, -7) : $name;
-        $words = preg_split('/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/', $name) ?: [$name];
-
+        $name = $name !== 'Context' && str_ends_with($name, 'Context') ? substr($name, 0, -7) : $name;
+        // a space before each word: a capital after a small letter or a digit, the last capital of
+        // an acronym before a word, a digit after a small letter
+        $spaced = (string) preg_replace(
+            '/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z])(?=[0-9])/',
+            ' ',
+            $name,
+        );
         // an acronym (`HTTP`) kept as it is
         $words = array_map(
             static fn (string $word): string => strlen($word) > 1 && strtoupper($word) === $word
                 ? $word
                 : strtolower($word),
-            $words,
+            explode(' ', $spaced),
         );
 
         return ucfirst(implode(' ', $words));

@@ -69,6 +69,17 @@ final class DefinitionsTest extends TestCase
         self::assertContains('App\VisitsContext::theseVisits', $asked);
     }
 
+    public function testNamesAContextsGroupInWordsWithoutContextKeepingAcronyms(): void
+    {
+        self::assertSame('Compare users', Definitions::groupOf('App\\Tests\\CompareUsersContext'));
+        self::assertSame('Users', Definitions::groupOf('UsersContext'));
+        self::assertSame('Context', Definitions::groupOf('App\\Context'), 'a class named Context only');
+        self::assertSame('Steps', Definitions::groupOf('Steps'), 'a class without Context at its end');
+        self::assertSame('HTTP api', Definitions::groupOf('HTTPApiContext'));
+        self::assertSame('Make a wish', Definitions::groupOf('MakeAWishContext'), 'one capital alone is a word');
+        self::assertSame('Visit 2 times', Definitions::groupOf('Visit2TimesContext'));
+    }
+
     public function testReadsWhatAStepTakesFromItsMethod(): void
     {
         $definitions = Definitions::parse(implode("\n", [

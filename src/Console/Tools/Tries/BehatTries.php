@@ -170,20 +170,28 @@ final readonly class BehatTries implements Tries
      */
     public static function outcomes(string $file): array
     {
-        $progress = is_file($file) ? (string) file_get_contents($file) : '';
-        // the characters come before the first empty line (a line of 70, then its count)
-        $steps = preg_replace('/[^.FUP-]/', '', explode("\n\n", $progress, 2)[0]) ?? '';
-
-        return array_map(
-            static fn (string $character): StepOutcome => match ($character) {
+        $progress = @file_get_contents($file);
+        if ($progress === false) {
+            return [];
+        }
+        // the characters come before the first empty line (a line of 70, then its count; the summary after)
+        $head = strstr($progress, "\n\n", true);
+        $outcomes = [];
+        foreach (str_split($head === false ? $progress : $head) as $character) {
+            $outcome = match ($character) {
+                '.' => StepOutcome::Passed,
                 'F' => StepOutcome::Failed,
                 '-' => StepOutcome::Skipped,
                 'U' => StepOutcome::Undefined,
                 'P' => StepOutcome::Pending,
-                default => StepOutcome::Passed,
-            },
-            $steps === '' ? [] : str_split($steps),
-        );
+                default => null,
+            };
+            if ($outcome !== null) {
+                $outcomes[] = $outcome;
+            }
+        }
+
+        return $outcomes;
     }
 
     private function definitions(): Definitions
