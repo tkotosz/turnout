@@ -79,15 +79,20 @@ No example runs yet: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in var/examp
 
 (The last line only until the tests have kept the example runs.)
 
-- **Try**, at the top right, opens the Try panel. **Add a step** picks a `Given`, `When` or
-  `Then` the contexts define (never free text): each placeholder (`:name`, a regex's group) is a
-  field of its own, and a step taking a table or a text block gets a text area.
+- **Try**, at the top right, opens the Try panel (its right edge drags it wider). **Add a step**
+  picks a `Given`, `When` or `Then` the contexts define (never free text), grouped by context
+  (`CompareUsersContext`: `Compare users`): each placeholder (`:name`, a regex's group) is a
+  field of its own, a step taking a table gets a grid, one taking a text block a text area. Steps
+  are dragged into their order by their handle.
 - **Run** runs it, by `vendor/bin/behat` in a process of its own: a change to the code is in the
-  next try, no restart. It says whether it passed, replays the runs it kept on their boards, and
-  shows Behat's output under the steps. A step no context defines fails it.
-- **Try from here**, on an example replayed: the panel filled with the steps of the scenario the
-  example came from (its Background's first, the `Then`s left out), each value in its field.
-  Change a name, a count, a step, and run.
+  next try, no restart. It says, apart, what the last run gave (**Pipeline output**: a value, or
+  an error) and what the `Then`s said (**Scenario expectation**: match, not match, none without a
+  `Then`, or not checked when a step before them broke), marks each step with its outcome, and
+  replays the runs it kept on their boards; Behat's output is folded under them. A step no
+  context defines fails it.
+- **Try from here**, on an example replayed: the panel filled with the whole scenario the
+  example came from (its Background's first, its `Then`s too), each value in its field. Change
+  a name, a count, an expectation, a step, and run.
 - **Copy as scenario**: the try, as a scenario to paste into a feature file. The viewer never
   writes into one: it does not edit code.
 

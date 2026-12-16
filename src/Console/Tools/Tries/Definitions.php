@@ -41,19 +41,53 @@ final readonly class Definitions
         $argumentOf ??= self::argumentOf(...);
         $heads = [];
         $arguments = [];
+        $groups = [];
         foreach (preg_split('/\R/', $listing) ?: [] as $line) {
             if (preg_match(self::HEAD, $line, $head) === 1) {
                 $heads[] = [$head[1], StepKeyword::from($head[2]), $head[3]];
             } elseif ($heads !== [] && preg_match(self::METHOD, $line, $method) === 1) {
                 $arguments[array_key_last($heads)] = $argumentOf($method[1], $method[2]);
+                $groups[array_key_last($heads)] = self::groupOf($method[1]);
             }
         }
         $definitions = [];
         foreach ($heads as $index => [$suite, $keyword, $pattern]) {
-            $definitions[] = Definition::of($suite, $keyword, $pattern, $arguments[$index] ?? null);
+            $definitions[] = Definition::of(
+                $suite,
+                $keyword,
+                $pattern,
+                $arguments[$index] ?? null,
+                $groups[$index] ?? null,
+            );
         }
 
         return new self($definitions);
+    }
+
+    /**
+     * A context's name as the viewer's picker groups its steps under: its class's short name in
+     * words, without `Context` (`App\Tests\CompareUsersContext`: `Compare users`).
+     */
+    public static function groupOf(string $class): string
+    {
+        $name = substr($class, (int) strrpos('\\' . $class, '\\'));
+        $name = $name !== 'Context' && str_ends_with($name, 'Context') ? substr($name, 0, -7) : $name;
+        // a space before each word: a capital after a small letter or a digit, the last capital of
+        // an acronym before a word, a digit after a small letter
+        $spaced = (string) preg_replace(
+            '/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z])(?=[0-9])/',
+            ' ',
+            $name,
+        );
+        // an acronym (`HTTP`) kept as it is
+        $words = array_map(
+            static fn (string $word): string => strlen($word) > 1 && strtoupper($word) === $word
+                ? $word
+                : strtolower($word),
+            explode(' ', $spaced),
+        );
+
+        return ucfirst(implode(' ', $words));
     }
 
     /**

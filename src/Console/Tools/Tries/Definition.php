@@ -37,11 +37,20 @@ final readonly class Definition
     ) {
     }
 
-    public static function of(string $suite, StepKeyword $keyword, string $pattern, ?StepArgument $argument): self
-    {
+    /**
+     * @param ?string $group the part of the tests defining it, for the viewer's picker (a context:
+     *     `Compare users`)
+     */
+    public static function of(
+        string $suite,
+        StepKeyword $keyword,
+        string $pattern,
+        ?StepArgument $argument,
+        ?string $group = null,
+    ): self {
         return preg_match(self::REGEX, $pattern) === 1
-            ? self::regex($suite, $keyword, $pattern, $argument)
-            : self::turnip($suite, $keyword, $pattern, $argument);
+            ? self::regex($suite, $keyword, $pattern, $argument, $group)
+            : self::turnip($suite, $keyword, $pattern, $argument, $group);
     }
 
     /**
@@ -59,8 +68,13 @@ final readonly class Definition
         return array_map(static fn (int|string $group): string => $matches[$group] ?? '', $this->groups);
     }
 
-    private static function turnip(string $suite, StepKeyword $keyword, string $pattern, ?StepArgument $argument): self
-    {
+    private static function turnip(
+        string $suite,
+        StepKeyword $keyword,
+        string $pattern,
+        ?StepArgument $argument,
+        ?string $group,
+    ): self {
         $parts = [];
         $groups = [];
         foreach (preg_split('/:(\w+)/', $pattern, flags: PREG_SPLIT_DELIM_CAPTURE) ?: [] as $index => $piece) {
@@ -86,16 +100,21 @@ final readonly class Definition
 
         return new self(
             $suite,
-            new StepDefinition($keyword, $pattern, $parts === [] ? [''] : $parts, $argument),
+            new StepDefinition($keyword, $pattern, $parts === [] ? [''] : $parts, $argument, $group),
             '/^' . str_replace('\\\/', '/', $regex) . '$/iu',
             $groups,
         );
     }
 
-    private static function regex(string $suite, StepKeyword $keyword, string $pattern, ?StepArgument $argument): self
-    {
+    private static function regex(
+        string $suite,
+        StepKeyword $keyword,
+        string $pattern,
+        ?StepArgument $argument,
+        ?string $group,
+    ): self {
         [$parts, $groups] = RegexPattern::read($pattern);
 
-        return new self($suite, new StepDefinition($keyword, $pattern, $parts, $argument), $pattern, $groups);
+        return new self($suite, new StepDefinition($keyword, $pattern, $parts, $argument, $group), $pattern, $groups);
     }
 }

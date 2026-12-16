@@ -13,6 +13,7 @@ use Turnout\Viewer\ScenarioStep;
 use Turnout\Viewer\StepArgument;
 use Turnout\Viewer\StepDefinition;
 use Turnout\Viewer\StepKeyword;
+use Turnout\Viewer\StepOutcome;
 
 /** Tries run by the real Behat, on a copy of a project with a tiny suite (TriedProject). */
 final class BehatTriesTest extends TestCase
@@ -35,7 +36,7 @@ final class BehatTriesTest extends TestCase
         }
     }
 
-    public function testListsTheStepsTheSuiteDefinesWithTheirPlaceholdersAndArguments(): void
+    public function testListsTheStepsTheSuiteDefinesWithTheirPlaceholdersArgumentsAndGroups(): void
     {
         $steps = new BehatTries($this->root)->steps();
 
@@ -46,31 +47,45 @@ final class BehatTriesTest extends TestCase
                     ' has visited ',
                     new Placeholder('times', true),
                     ' times',
-                ]),
+                ], group: 'Visit'),
                 new StepDefinition(
                     StepKeyword::Given,
                     '/^these visits were counted:$/',
                     ['these visits were counted:'],
                     StepArgument::Table,
+                    'Visit',
                 ),
-                new StepDefinition(StepKeyword::When, ':name visits', [new Placeholder('name', true), ' visits']),
+                new StepDefinition(
+                    StepKeyword::When,
+                    ':name visits',
+                    [new Placeholder('name', true), ' visits'],
+                    group: 'Visit',
+                ),
                 new StepDefinition(
                     StepKeyword::When,
                     '/^"([^"]*)" visits, writing:$/',
                     ['"', new Placeholder('1'), '" visits, writing:'],
                     StepArgument::Text,
+                    'Visit',
                 ),
                 new StepDefinition(
                     StepKeyword::Then,
                     'it is visit/visits number :number',
                     ['it is visit number ', new Placeholder('number', true)],
+                    group: 'Visit',
                 ),
                 new StepDefinition(
                     StepKeyword::Then,
                     '/^(?P<name>[\w ]+) has (\d+) visits? counted$/',
                     [new Placeholder('name'), ' has ', new Placeholder('2'), ' visits counted'],
+                    group: 'Visit',
                 ),
-                new StepDefinition(StepKeyword::When, ':name joins', [new Placeholder('name', true), ' joins']),
+                new StepDefinition(
+                    StepKeyword::When,
+                    ':name joins',
+                    [new Placeholder('name', true), ' joins'],
+                    group: 'Member',
+                ),
             ],
             $steps,
         );
@@ -127,7 +142,9 @@ final class BehatTriesTest extends TestCase
 
         self::assertTrue($result->passed, $result->output);
         self::assertStringContainsString('1 scenario (1 passed)', $result->output);
+        self::assertStringContainsString('Then it is visit number 3', $result->output, 'Behat\'s pretty output');
         self::assertStringNotContainsString("\e[", $result->output, 'no colors');
+        self::assertSame(array_fill(0, 3, StepOutcome::Passed), $result->steps, 'each step\'s outcome');
         $tries = glob("$this->root/var/tries/*", GLOB_ONLYDIR) ?: [];
         self::assertCount(1, $tries);
         $id = basename($tries[0]);
@@ -173,6 +190,7 @@ final class BehatTriesTest extends TestCase
         self::assertFalse($result->passed);
         self::assertStringContainsString('it is visit number 1', $result->output);
         self::assertStringContainsString('1 scenario (1 failed)', $result->output);
+        self::assertSame([StepOutcome::Passed, StepOutcome::Failed], $result->steps);
         self::assertCount(2, $result->documents, 'its run kept as it ran');
     }
 
@@ -182,6 +200,7 @@ final class BehatTriesTest extends TestCase
 
         self::assertFalse($result->passed);
         self::assertStringContainsString('1 undefined', $result->output);
+        self::assertSame([StepOutcome::Undefined], $result->steps);
         self::assertSame([], $result->documents);
     }
 
@@ -246,7 +265,8 @@ final class BehatTriesTest extends TestCase
 
         self::assertTrue($result->passed);
         self::assertSame(
-            "arguments: --no-colors --no-interaction --no-snippets --strict var/tries/$id/try.feature\n"
+            'arguments: --no-colors --no-interaction --no-snippets --strict --format=pretty --out=std '
+                . "--format=progress --out=var/tries/$id/progress.txt var/tries/$id/try.feature\n"
                 . "TURNOUT_EXAMPLES: var/tries/$id\n"
                 . 'BEHAT_PARAMS: {"formatters":{"progress":true},"suites":{"visits":{"paths":["'
                 . str_replace('/', '\/', "$this->root/var/tries/$id") . "\"]}}}\n"
@@ -353,5 +373,24 @@ final class BehatTriesTest extends TestCase
         self::assertFalse($offeredInProduction);
         self::assertFalse($withoutBehat);
         self::assertFalse(BehatTries::offered(__DIR__), 'no behat.php');
+    }
+
+    public function testReadsEachStepsOutcomeFromBehatsProgressFormat(): void
+    {
+        $file = "$this->root/progress.txt";
+        file_put_contents($file, str_repeat('.', 70) . " 70\n.F-UP\n\n--- Failed steps:\n\n    Then 1. F\n");
+
+        self::assertSame(
+            [
+                ...array_fill(0, 71, StepOutcome::Passed),
+                StepOutcome::Failed,
+                StepOutcome::Skipped,
+                StepOutcome::Undefined,
+                StepOutcome::Pending,
+            ],
+            BehatTries::outcomes($file),
+            'a line of 70 and its count, then the rest; the summary after the empty line not read',
+        );
+        self::assertSame([], BehatTries::outcomes("$this->root/none.txt"));
     }
 }
