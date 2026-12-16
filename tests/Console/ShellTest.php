@@ -434,7 +434,7 @@ final class ShellTest extends TestCase
             array_column($answer['runs'], 'file'),
         );
         self::assertSame(
-            ["$folder/_pipelines/visit-{$runs[0]['version']}.json", "$folder/_pipelines/visit-{$runs[0]['version']}.json"],
+            array_fill(0, 2, "$folder/_pipelines/visit-{$runs[0]['version']}.json"),
             array_column($answer['runs'], 'pipelineFile'),
         );
         self::assertFileExists("$folder/_pipelines/visit-{$runs[0]['version']}.json");
@@ -458,7 +458,12 @@ final class ShellTest extends TestCase
         [, $answer] = self::json('$container->get(CountVisit::class)(new Visitor("nobody"))');
 
         self::assertSame(
-            ['class' => 'RuntimeException', 'message' => 'the visits are down', 'file' => 'App/CountVisit.php', 'line' => 19],
+            [
+                'class' => 'RuntimeException',
+                'message' => 'the visits are down',
+                'file' => 'App/CountVisit.php',
+                'line' => 19,
+            ],
             $answer['thrown'],
             'relative to the project',
         );

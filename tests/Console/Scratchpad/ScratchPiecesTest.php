@@ -31,7 +31,10 @@ final class ScratchPiecesTest extends TestCase
 
         $pieces->save('visit', "run(Visit::class, new Visitor('ada'))");
 
-        self::assertSame("<?php\n\nrun(Visit::class, new Visitor('ada'))", file_get_contents("$this->folder/visit.php"));
+        self::assertSame(
+            "<?php\n\nrun(Visit::class, new Visitor('ada'))",
+            file_get_contents("$this->folder/visit.php"),
+        );
         self::assertSame("run(Visit::class, new Visitor('ada'))", $pieces->load('visit'));
         self::assertNull($pieces->load('nothing'));
     }
@@ -58,7 +61,11 @@ final class ScratchPiecesTest extends TestCase
         touch("$this->folder/same-second.php", 3_000);
 
         self::assertEquals(
-            [new ScratchPiece('newer', 3_000), new ScratchPiece('same-second', 3_000), new ScratchPiece('older', 1_000)],
+            [
+                new ScratchPiece('newer', 3_000),
+                new ScratchPiece('same-second', 3_000),
+                new ScratchPiece('older', 1_000),
+            ],
             $pieces->saved(),
             'of two saved in the same second, by name',
         );
