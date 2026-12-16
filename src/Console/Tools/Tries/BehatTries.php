@@ -14,6 +14,7 @@ use Turnout\Environment;
 use Turnout\Viewer\Document;
 use Turnout\Viewer\Folders;
 use Turnout\Viewer\ScenarioStep;
+use Turnout\Viewer\StepOutcome;
 use Turnout\Viewer\Tries;
 use Turnout\Viewer\TryResult;
 
@@ -133,8 +134,15 @@ final readonly class BehatTries implements Tries
 
         $params = json_decode((string) getenv('BEHAT_PARAMS'), true);
         [$passed, $output] = $this->behat(
-            // an undefined or pending step fails it
-            ['--strict', "$folder/try.feature"],
+            // an undefined or pending step fails it; each step's outcome, a character each, in a file
+            [
+                '--strict',
+                '--format=pretty',
+                '--out=std',
+                '--format=progress',
+                "--out=$folder/progress.txt",
+                "$folder/try.feature",
+            ],
             [
                 'TURNOUT_EXAMPLES' => $folder,
                 // the suite's features are the try's
@@ -150,7 +158,32 @@ final readonly class BehatTries implements Tries
                 . "behat.php setting the suite's own paths keeps it from running there.\n";
         }
 
-        return new TryResult($passed, $output, self::documents($path));
+        return new TryResult($passed, $output, self::documents($path), self::outcomes("$path/progress.txt"));
+    }
+
+    /**
+     * Each step's outcome, in order, from Behat's progress format (a character a step, `.`
+     * passed, `F` failed, `-` skipped, `U` undefined, `P` pending, before its summary); none when
+     * it wrote none.
+     *
+     * @return list<StepOutcome>
+     */
+    public static function outcomes(string $file): array
+    {
+        $progress = is_file($file) ? (string) file_get_contents($file) : '';
+        // the characters come before the first empty line (a line of 70, then its count)
+        $steps = preg_replace('/[^.FUP-]/', '', explode("\n\n", $progress, 2)[0]) ?? '';
+
+        return array_map(
+            static fn (string $character): StepOutcome => match ($character) {
+                'F' => StepOutcome::Failed,
+                '-' => StepOutcome::Skipped,
+                'U' => StepOutcome::Undefined,
+                'P' => StepOutcome::Pending,
+                default => StepOutcome::Passed,
+            },
+            $steps === '' ? [] : str_split($steps),
+        );
     }
 
     private function definitions(): Definitions
