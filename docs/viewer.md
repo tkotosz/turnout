@@ -2,9 +2,7 @@
 
 The viewer draws the application and its console commands as boards, a step a chip, the value
 rail above, the error rail below, and replays the runs [Tracing](tracing.md) kept on them. It only
-shows: nothing is edited there, the pipelines are the code. In development it runs things too: a
-scenario put together from the application tests' steps ([a try](#trying-a-scenario)), and a piece
-of code ([the scratchpad](#the-scratchpad)).
+shows: nothing is edited there, the pipelines are the code.
 
 ## Starting it
 
@@ -95,40 +93,6 @@ container keeps the runs in the folder `TURNOUT_EXAMPLES` names, and `APP_ENV` i
 see [Trying a scenario](testing.md#trying-a-scenario). The viewer still listens on `127.0.0.1`
 only, and a try is run only when asked from the viewer's own page: a page of another site, open
 in the same browser, can't start one.
-
-## The scratchpad
-
-In a project with [the shell](shell.md) (PsySH), the viewer runs a piece of PHP too: typed in a
-pane beside the board, run in the application, its result shown under it, and the runs it kept
-replayed at once.
-
-```text
-The viewer, on http://127.0.0.1:8070 (Ctrl+C to stop)
-Pieces of code are run in its scratchpad, kept in var/scratch/
-```
-
-- **Scratchpad**, at the top right, opens the pane. The code is typed as at the shell's prompt (no
-  `<?php`): `run(Visit::class, new Visitor('ada'))`, with `$container`, `$pipelines` and the
-  project's classes by their short names at hand.
-- **The services laid over the container**: none (the project's container, its development data),
-  `tests/services.php` (the in-memory adapters), or another `services*.php` file the project has in
-  `config/` or `tests/`.
-- **Run** (or Ctrl+Enter) runs it by `turnout shell --execute '<code>' --json` in a process of its
-  own, in the project's folder, with the services file chosen: a change to the code is in the next
-  run, no restart. A run longer than 60 seconds is stopped (killed 2 seconds later if it goes
-  on). Its result shows as var-dumper shows it (values folded and unfolded, Turnout's own as the
-  shell shows them), then what it printed; when it threw, the exception's class, message, file
-  and line. The runs it kept are listed, the
-  last one replayed on its board; the bar says **Replaying from the scratchpad**.
-- **Save** (or Ctrl+S) keeps the code under a name, in `var/scratch/<name>.php` (the newest 50);
-  **Saved pieces** lists them, and a click picks one up again.
-
-The runs come from the project's `Traces` (`var/traces/`, listed with the others), or, with a
-services file, from a `Traces` keeping them where `TURNOUT_EXAMPLES` says
-(`var/scratch/runs/<id>/`): see [The scratchpad in the viewer](shell.md#the-scratchpad-in-the-viewer).
-The scratchpad is offered only when the project has PsySH (`psy/psysh`) and `vendor/bin/turnout`,
-and `APP_ENV` is not `prod`. Like a try, a piece of code runs only when asked from the viewer's
-own page, at `127.0.0.1` or `localhost`.
 
 ## Options
 

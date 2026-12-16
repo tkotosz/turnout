@@ -9,5 +9,13 @@
     "source": {
         "directories": ["src"]
     },
+    "mutators": {
+        "@default": true,
+        // turnout shell's project folder, a real path once the kernel has booted from it:
+        // realpath() never gives false there
+        "CastString": {
+            "ignoreSourceCodeByRegex": ["\\$root = \\(string\\) realpath\\(\\$this->folder\\);"]
+        }
+    },
     "minCoveredMsi": 95
 }

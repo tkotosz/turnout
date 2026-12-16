@@ -9,7 +9,7 @@ use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Turnout\Kernel;
-use Turnout\Tests\Console\Scratchpad\ScratchedProject;
+use Turnout\Tests\Console\ProjectCopy;
 use Turnout\Tests\Console\Tries\TriedProject;
 use Turnout\Tests\Fixtures\Shell\App\CountVisit;
 use Turnout\Tests\Fixtures\Shell\App\Visit;
@@ -229,75 +229,9 @@ final class CommandTest extends TestCase
         self::assertSame('{"error":"no tries: this viewer was started without them"}', $steps);
     }
 
-    public function testViewRunsPiecesOfCodeInTheScratchpadOfAProject(): void
-    {
-        $root = ScratchedProject::make();
-        $port = self::freePort();
-        $stop = self::start(['view', '--port', (string) $port], [], $root);
-        $page = "http://127.0.0.1:$port";
-        try {
-            $services = json_decode(self::get($port, '/api/scratch/services'), true);
-            $code = 'run(Visit::class, new Visitor("ada"))';
-            $ran = json_decode(self::post(
-                $port,
-                '/api/scratch',
-                json_encode(['code' => $code, 'services' => 'tests/services.php'], JSON_THROW_ON_ERROR),
-                $page,
-                'application/json',
-            ), true);
-            $pieces = json_decode(self::post(
-                $port,
-                '/api/scratch/piece',
-                json_encode(['name' => 'visit', 'code' => $code], JSON_THROW_ON_ERROR),
-                $page,
-                'application/json',
-            ), true);
-            $piece = json_decode(self::get($port, '/api/scratch/piece?name=visit'), true);
-            $elsewhere = self::post($port, '/api/scratch', '{"code": "1"}', 'https://example.com', 'application/json');
-        } finally {
-            $stop();
-        }
-        $kept = is_file("$root/var/scratch/visit.php");
-        ScratchedProject::remove($root);
-
-        self::assertSame(['tests/services.php'], $services);
-        self::assertIsArray($ran);
-        self::assertArrayHasKey('thrown', $ran);
-        self::assertNull($ran['thrown'], json_encode([$ran['thrown'], $ran['output'] ?? null], JSON_THROW_ON_ERROR));
-        self::assertIsString($ran['html'] ?? null);
-        self::assertStringContainsString('Greeting', $ran['html']);
-        self::assertIsArray($ran['runs'] ?? null);
-        self::assertCount(1, $ran['runs'], 'its run, to replay');
-        self::assertIsArray($ran['pipelines'] ?? null);
-        self::assertCount(1, $ran['pipelines'], 'the pipeline it ran on');
-        self::assertIsArray($pieces);
-        self::assertSame(['visit'], array_column($pieces, 'name'));
-        self::assertSame(['name' => 'visit', 'code' => $code], $piece);
-        self::assertTrue($kept, 'in var/scratch/');
-        self::assertSame(
-            '{"error":"the scratchpad runs code for the viewer\'s own page only, at 127.0.0.1 or localhost"}',
-            $elsewhere,
-        );
-    }
-
-    public function testViewOffersNoScratchpadInProduction(): void
-    {
-        $root = ScratchedProject::make('prod');
-        $port = self::freePort();
-        $stop = self::start(['view', '--port', (string) $port], [], $root);
-        try {
-            $services = self::get($port, '/api/scratch/services');
-        } finally {
-            $stop();
-        }
-        ScratchedProject::remove($root);
-
-        self::assertSame('{"error":"no scratchpad: this viewer was started without one"}', $services);
-    }
-
     public function testPlanServesThePlannerOnTheProjectsComponents(): void
     {
-        $root = ScratchedProject::make();
+        $root = ProjectCopy::make();
         $port = self::freePort();
         $stop = self::start(['plan', '--port', (string) $port], [], $root);
         try {
@@ -312,7 +246,7 @@ final class CommandTest extends TestCase
         }
         $answered = @fsockopen('127.0.0.1', $port, $code, $message, 1.0);
         $folder = realpath($root);
-        ScratchedProject::remove($root);
+        ProjectCopy::remove($root);
 
         self::assertStringContainsString('<title>Turnout planner</title>', $page);
         self::assertIsArray($palette);
@@ -328,7 +262,7 @@ final class CommandTest extends TestCase
 
     public function testPlanIsRefusedInProduction(): void
     {
-        $root = ScratchedProject::make('prod');
+        $root = ProjectCopy::make('prod');
         exec(
             sprintf(
                 'cd %s && %s %s plan 2>&1',
@@ -339,7 +273,7 @@ final class CommandTest extends TestCase
             $output,
             $status,
         );
-        ScratchedProject::remove($root);
+        ProjectCopy::remove($root);
 
         self::assertSame(1, $status);
         self::assertStringContainsString(
@@ -350,7 +284,7 @@ final class CommandTest extends TestCase
 
     public function testPlanWithNoEnvFileSaysHowToStartItForDevelopment(): void
     {
-        $root = ScratchedProject::make();
+        $root = ProjectCopy::make();
         unlink("$root/.env");
         exec(
             sprintf(
@@ -362,7 +296,7 @@ final class CommandTest extends TestCase
             $output,
             $status,
         );
-        ScratchedProject::remove($root);
+        ProjectCopy::remove($root);
 
         self::assertSame(1, $status);
         self::assertStringContainsString(
