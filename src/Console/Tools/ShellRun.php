@@ -41,6 +41,9 @@ final class ShellRun
     /** the shell's, which `run()` hands its calls to */
     private static ?self $current = null;
 
+    /** @var list<array{id: string, pipeline: string, file: string, pipelineFile: string}> */
+    private array $kept = [];
+
     /**
      * @param InputInterface $input the shell's: questions are asked on it when it is a terminal
      * @param OutputInterface $output where the summaries, the questions and the progress go
@@ -102,7 +105,34 @@ final class ShellRun
         } finally {
             $bars->end();
             $this->output->writeln($summary->summary(), OutputInterface::OUTPUT_RAW);
+            $this->keep($name, $summary->keptId(), $traces);
         }
+    }
+
+    /**
+     * The runs kept so far, in the order they ran: each its id, its pipeline's name, its file and
+     * the file of the document of the pipeline's version it ran on (`Traces` writes both).
+     *
+     * @return list<array{id: string, pipeline: string, file: string, pipelineFile: string}>
+     */
+    public function kept(): array
+    {
+        return $this->kept;
+    }
+
+    /** A run kept, noted with its files. */
+    private function keep(string $name, ?string $id, ?Traces $traces): void
+    {
+        $trace = $id === null ? null : $traces?->trace($name, $id);
+        if ($id === null || $traces === null || $trace === null) {
+            return;
+        }
+        $this->kept[] = [
+            'id' => $id,
+            'pipeline' => $name,
+            'file' => $traces->runFile($name, $id),
+            'pipelineFile' => $traces->pipelineFile($name, $trace['version']),
+        ];
     }
 
     /**
