@@ -316,6 +316,20 @@ final class ShellTest extends TestCase
         self::assertSame("= \"ada\"\n", self::execute('"ada"')[1], 'none without');
     }
 
+    public function testInColorsOnTheOutputOfItsOwnAsOnATerminal(): void
+    {
+        // a console's error output has a formatter of its own: PsySH's styles are given to both
+        $display = (string) shell_exec(sprintf(
+            'cd %s && APP_ENV=dev %s %s shell --execute %s --ansi 2>/dev/null',
+            escapeshellarg(self::PROJECT),
+            escapeshellarg(PHP_BINARY),
+            escapeshellarg(dirname(__DIR__, 2) . '/bin/turnout'),
+            escapeshellarg('"ada"'),
+        ));
+
+        self::assertStringStartsWith("\e[90m= \e[39m\e[32m\"", $display, 'in PsySH\'s styles');
+    }
+
     public function testCodeThatThrowsFails(): void
     {
         [$code, $display] = self::execute('throw new RuntimeException("not today")');
