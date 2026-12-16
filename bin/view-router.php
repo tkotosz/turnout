@@ -6,9 +6,13 @@ declare(strict_types=1);
 // the pipelines, exported on every request, and the runs kept. The pipelines are a project's
 // application and console commands (TURNOUT_VIEW_ROOT, its Traces keeping the runs), or those a
 // file lists (TURNOUT_VIEW_FILE); a folder of runs given (TURNOUT_VIEW_TRACES) is read instead. A
-// project's example runs (var/examples/, kept by its tests) are shown as examples.
+// project's example runs (var/examples/, kept by its tests) and tries (var/tries/) are shown as
+// examples. A project with Behat tries scenarios (TURNOUT_VIEW_TRIES), only asked from the
+// viewer's own page.
 
 use Turnout\Console\Tools\ProjectDocuments;
+use Turnout\Console\Tools\Tries\BehatTries;
+use Turnout\Console\Tools\Tries\LocalRequest;
 use Turnout\Viewer\Server;
 
 require (string) getenv('TURNOUT_VIEW_AUTOLOAD');
@@ -17,6 +21,15 @@ $root = (string) getenv('TURNOUT_VIEW_ROOT');
 $file = (string) getenv('TURNOUT_VIEW_FILE');
 $traces = (string) getenv('TURNOUT_VIEW_TRACES');
 $editor = (string) getenv('TURNOUT_VIEW_EDITOR');
+$tries = $root !== '' && getenv('TURNOUT_VIEW_TRIES') === '1';
+$path = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '/';
+if ($tries && str_starts_with($path, '/api/try') && !LocalRequest::allowed($_SERVER)) {
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'a try is run from the viewer\'s own page, at 127.0.0.1 or localhost']);
+
+    return true;
+}
 new Server(
     new ProjectDocuments(
         $root !== '' ? $root : (string) getcwd(),
@@ -24,6 +37,7 @@ new Server(
         $traces !== '' ? $traces : null,
     ),
     $editor === '' ? null : $editor,
+    tries: $tries ? new BehatTries($root) : null,
 )->serve();
 
 return true;

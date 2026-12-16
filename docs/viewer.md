@@ -52,7 +52,8 @@ answering what is left. Beside it, the runs kept, the newest first; the failed o
   [Example runs](testing.md#example-runs)), when the folder is there, under a heading of their
   own below the runs that happened, each marked `example` and labeled with its scenario. One is
   replayed like any run. The folder is read on every request: run the tests again, and the new
-  examples come in.
+  examples come in. The runs of the scenarios tried (`var/tries/`, see
+  [Trying a scenario](#trying-a-scenario)) are listed there too.
 
 ```{figure} pictures/viewer-replay.png
 :alt: A failed run replayed inside the get-a-user endpoint: the use case marked RuntimeException.
@@ -60,6 +61,38 @@ answering what is left. Beside it, the runs kept, the newest first; the failed o
 A failed `GET /users/{name}`, replayed inside its endpoint: the route and the input passed, the
 use case threw (the users' store was down), and the side panel says where the endpoint is written.
 ```
+
+## Trying a scenario
+
+In a project with Behat, the viewer also runs something: a small scenario put together from the
+steps the application tests define, run as the tests run (on the test container and its
+in-memory adapters), and its runs replayed at once. The `Given` steps set the state, a `When`
+gives the input; `Then`s, if any, check.
+
+```text
+The viewer, on http://127.0.0.1:8070 (Ctrl+C to stop)
+Scenarios are tried with Behat, their runs kept in var/tries/
+```
+
+- **Try**, at the top right, opens the Try panel. **Add a step** picks a `Given`, `When` or
+  `Then` the contexts define (never free text): each placeholder (`:name`, a regex's group) is a
+  field of its own, and a step taking a table or a text block gets a text area.
+- **Run** runs it, by `vendor/bin/behat` in a process of its own: a change to the code is in the
+  next try, no restart. It says whether it passed, replays the runs it kept on their boards, and
+  shows Behat's output under the steps. A step no context defines fails it.
+- **Try from here**, on an example replayed: the panel filled with the steps of the scenario the
+  example came from (its Background's first, the `Then`s left out), each value in its field.
+  Change a name, a count, a step, and run.
+- **Copy as scenario**: the try, as a scenario to paste into a feature file. The viewer never
+  writes into one: it does not edit code.
+
+A try's runs are kept in `var/tries/<id>/`, beside the scenario Behat ran (`try.feature`) and its
+output, and listed with the examples, labeled `Tries › Try <id>`; the newest 20 tries are kept.
+It is offered only when the project has Behat (`vendor/bin/behat` and `behat.php`), its test
+container keeps the runs in the folder `TURNOUT_EXAMPLES` names, and `APP_ENV` is not `prod`:
+see [Trying a scenario](testing.md#trying-a-scenario). The viewer still listens on `127.0.0.1`
+only, and a try is run only when asked from the viewer's own page: a page of another site, open
+in the same browser, can't start one.
 
 ## Options
 

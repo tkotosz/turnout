@@ -224,8 +224,8 @@ The documentation, in `docs/`:
   PSR-7/17 implementation.
 - [Tracing](docs/tracing.md): turning it on and off, what is kept (every run or the failures,
   values, secrets masked), where the files go.
-- [The viewer](docs/viewer.md): the boards, the runs replayed, `turnout view` and its options,
-  `turnout export`.
+- [The viewer](docs/viewer.md): the boards, the runs replayed, trying a scenario, `turnout view`
+  and its options, `turnout export`.
 - [Working with a coding agent](docs/coding-agent.md): the application as compact text
   (`turnout map`), the runs kept as text (`turnout runs`, `turnout run <id>`).
 - [The shell](docs/shell.md): a PHP prompt in the project (`turnout shell`, on PsySH), its
@@ -252,6 +252,7 @@ commands beside these tools:
   (`tkotosz/turnout-viewer`, a development dependency) on the application and the console
   commands, exported fresh on every request, and on the runs its `Traces` keep, to replay. With an
   editor (or `TURNOUT_EDITOR`), a step's file is a link opening it there; with none, no links.
+  With Behat, a scenario is tried there, run as the application tests run.
 - **`vendor/bin/turnout export`**: prints the documents (`turnout.pipeline/1`) of the application
   and the console commands as JSON, by name.
 - **`vendor/bin/turnout map [<filter>] [--no-files]`**: the application's routes and console
