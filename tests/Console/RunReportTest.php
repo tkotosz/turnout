@@ -30,6 +30,7 @@ final class RunReportTest extends TestCase
                         ✓ CheckEmail  0.10 ms  EmailAddress
                         ✓ Normalize  0.10 ms  EmailAddress
                     ⚡ SaveAccount  0.50 ms  RuntimeException: the store is down  src/SaveAccount.php:20
+                      thrown at vendor/acme/store/src/Store.php:31, from src/SaveAccount.php:24
                       ? Sure(name: "ada") → true
                       … 2/3 Saving
               ✓ Something broke  0.20 ms  BrokenPipe: RuntimeException: the store is down → Response(status: 500)
@@ -225,10 +226,16 @@ final class RunReportTest extends TestCase
     private static function failedRun(): array
     {
         $request = ['type' => 'ServerRequest', 'text' => 'ServerRequest(method: "POST", path: "/users")'];
+        $at = [
+            'file' => 'vendor/acme/store/src/Store.php',
+            'line' => 31,
+            'from' => ['file' => 'src/SaveAccount.php', 'line' => 24],
+        ];
         $broken = [
             'type' => 'BrokenPipe: RuntimeException',
             'error' => true,
             'broken' => true,
+            'at' => $at,
             'text' => 'the store is down',
         ];
         $email = ['type' => 'EmailAddress', 'text' => 'EmailAddress'];
@@ -274,7 +281,12 @@ final class RunReportTest extends TestCase
                 ],
                 // an event of a stage not open is left out
                 self::event('9', 'progress', ['type' => 'null'], 2.3),
-                self::event('1.1.1.0.1', 'failed', ['type' => 'RuntimeException', 'text' => 'the store is down'], 2.5),
+                self::event(
+                    '1.1.1.0.1',
+                    'failed',
+                    ['type' => 'RuntimeException', 'at' => $at, 'text' => 'the store is down'],
+                    2.5,
+                ),
                 self::event('1.1.1', 'out', $broken, 2.6),
                 self::event('1', 'out', $broken, 2.7),
                 self::event('2', 'in', $broken, 2.8),
