@@ -376,9 +376,6 @@ console commands (see [Console commands](console.md)). `vendor/bin/turnout list`
 - **`vendor/bin/turnout shell [--services <file>] [--execute <code>]`**: a PHP prompt in the
   project (`psy/psysh`, a development dependency), its container and pipelines at hand, `run()`
   running a use case ([The shell](shell.md)).
-- **`vendor/bin/turnout plan [--port 8071]`**: the planner (`tkotosz/turnout-viewer`, a
-  development dependency): a new pipeline planned on a board, then its code written once
-  ([Planning a pipeline](planning.md)).
 
 ## Without a project
 

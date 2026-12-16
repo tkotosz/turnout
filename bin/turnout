@@ -6,7 +6,7 @@ declare(strict_types=1);
 use Turnout\Console\Console;
 
 // The turnout command, run in a project's folder (one with config/services.php): the framework's
-// tools (serve, view, export, map, runs, run, shell, plan) and the application's console commands.
+// tools (serve, view, export, map, runs, run, shell) and the application's console commands.
 // `turnout list` lists them, `turnout help <command>` tells about one. Outside a project, view,
 // export and map take the pipelines a file returns (--pipelines pipelines.php), runs and run a
 // folder of runs (--traces var/traces).
