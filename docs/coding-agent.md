@@ -91,7 +91,8 @@ it ended (the stage that broke and its exception, the error it ended with, or it
 long it took. A request answered with a 422 did not fail: its error was answered.
 
 - **`--failed`**: only the runs that failed.
-- **`--examples`**: only the example runs the application's tests keep (`var/examples/`).
+- **`--examples`**: only the example runs the application's tests keep (`var/examples/`), when run
+  as `TURNOUT_EXAMPLES=1 vendor/bin/behat`.
 - **`--limit 20`**: at most this many, 20 unless told; `0` for all.
 - **`--traces <folder>`**: the runs in another folder instead of the project's (runs copied from a
   server, say), as `turnout view` takes it.

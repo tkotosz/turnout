@@ -147,8 +147,15 @@ final class RunsTest extends TestCase
         $failed = self::tester($this->project);
         $failed->run(['command' => 'runs', '--failed' => true]);
 
+        $examples = self::tester($this->project);
+        $examples->run(['command' => 'runs', '--examples' => true]);
+
         self::assertSame("No runs kept.\n", $tester->getDisplay());
         self::assertSame("No failed runs kept.\n", $failed->getDisplay());
+        self::assertSame(
+            "No example runs kept: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in var/examples/.\n",
+            $examples->getDisplay(),
+        );
     }
 
     public function testOutsideAProjectTheFolderIsAskedFor(): void
