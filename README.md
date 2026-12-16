@@ -198,7 +198,7 @@ In an existing project:
 composer require tkotosz/turnout
 composer require nyholm/psr7                        # a PSR-7/17 implementation: this one, or any other
 composer require --dev tkotosz/turnout-phpstan   # Turnout's PHPStan support: errors left, routes' parameters
-composer require --dev tkotosz/turnout-viewer    # the viewer, for `vendor/bin/turnout view`
+composer require --dev tkotosz/turnout-viewer    # the viewer and the planner, for `turnout view` and `turnout plan`
 ```
 
 The framework uses only the PSR-7/17 interfaces, and finds the implementation installed
@@ -226,6 +226,9 @@ The documentation, in `docs/`:
   values, secrets masked), where the files go.
 - [The viewer](docs/viewer.md): the boards, the runs replayed, trying a scenario, the scratchpad
   (a piece of code run beside the boards), `turnout view` and its options, `turnout export`.
+- [Planning a pipeline](docs/planning.md): the planner (`turnout plan`), a new pipeline planned on
+  a board from the project's components, new components added by name and types, then its code
+  written once by Generate, and checked by the project's PHPCS and PHPStan.
 - [Working with a coding agent](docs/coding-agent.md): the application as compact text
   (`turnout map`), the runs kept as text (`turnout runs`, `turnout run <id>`).
 - [The shell](docs/shell.md): a PHP prompt in the project (`turnout shell`, on PsySH), its
@@ -270,6 +273,10 @@ commands beside these tools:
   names; a services file laid over `config/services.php` (`tests/services.php`: the in-memory
   adapters); one piece of code run, its result shown, with `--execute`, or answered as one line
   of JSON with `--json` (the result as HTML, what it printed and threw, the runs it kept).
+- **`vendor/bin/turnout plan [--port 8071]`**: serves the planner (`tkotosz/turnout-viewer`, a
+  development dependency) on the project: a new pipeline planned on a board from the project's
+  components, then its class and an empty class for each new component written once. Refused when
+  `APP_ENV` is `prod`.
 
 Outside a project, `view`, `export` and `map` take the pipelines a file returns (`--pipelines
 pipelines.php`, `return ['Users' => $pipeline, …];`), and `view`, `runs` and `run` the runs kept in
