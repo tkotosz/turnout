@@ -214,6 +214,39 @@ final class CommandTest extends TestCase
         self::assertSame([true], array_column($runs, 'example'));
     }
 
+    public function testViewSaysHowTheExampleRunsAreKeptWhenThereAreNone(): void
+    {
+        $root = TriedProject::make();
+        $output = tempnam(sys_get_temp_dir(), 'turnout-view');
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], [], $root, $output);
+        try {
+            // up: what it says first is written
+            self::get($port, '/api/runs?name=Visit');
+        } finally {
+            $stop();
+        }
+        mkdir("$root/var/examples", recursive: true);
+        $port = self::freePort();
+        $stop = self::start(['view', '--port', (string) $port], [], $root, "$output-kept");
+        try {
+            self::get($port, '/api/runs?name=Visit');
+        } finally {
+            $stop();
+        }
+        TriedProject::remove($root);
+        $none = (string) file_get_contents($output);
+        $kept = (string) file_get_contents("$output-kept");
+        unlink($output);
+        unlink("$output-kept");
+
+        self::assertStringContainsString(
+            "No example runs yet: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in var/examples/",
+            $none,
+        );
+        self::assertStringNotContainsString('No example runs', $kept, 'the examples are there');
+    }
+
     public function testViewOffersNoTriesInProduction(): void
     {
         $root = TriedProject::make('prod');
@@ -257,11 +290,15 @@ final class CommandTest extends TestCase
      * @param array<string, string> $environment
      * @return Closure(): void
      */
-    private static function start(array $arguments, array $environment, string $folder = self::PROJECT): Closure
-    {
+    private static function start(
+        array $arguments,
+        array $environment,
+        string $folder = self::PROJECT,
+        string $output = '/dev/null',
+    ): Closure {
         $process = proc_open(
             [PHP_BINARY, self::bin(), ...$arguments],
-            [['pipe', 'r'], ['file', '/dev/null', 'w'], ['file', '/dev/null', 'w']],
+            [['pipe', 'r'], ['file', $output, 'w'], ['file', '/dev/null', 'w']],
             $pipes,
             $folder,
             $environment + getenv(),

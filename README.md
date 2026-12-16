@@ -260,6 +260,7 @@ commands beside these tools:
   stages that may throw (`⚡`), the errors answered, and where each stage is written.
 - **`vendor/bin/turnout runs [--failed] [--examples] [--limit 20]`**: the runs kept, the newest
   first, one line each: failed or not, the id, the label, how it ended, how long it took.
+  `--examples`: only the example runs, which the tests keep with `TURNOUT_EXAMPLES=1 vendor/bin/behat`.
 - **`vendor/bin/turnout run <id> [--full]`**: one run kept, stage by stage, with the rail each
   ended on, its time, its values when kept, and where a stage threw.
 - **`vendor/bin/turnout shell [--services <file>] [--execute <code>]`**: a PHP prompt in the

@@ -53,7 +53,9 @@ answering what is left. Beside it, the runs kept, the newest first; the failed o
   own below the runs that happened, each marked `example` and labeled with its scenario. One is
   replayed like any run. The folder is read on every request: run the tests again, and the new
   examples come in. The runs of the scenarios tried (`var/tries/`, see
-  [Trying a scenario](#trying-a-scenario)) are listed there too.
+  [Trying a scenario](#trying-a-scenario)) are listed there too. The tests keep them only when
+  asked, `TURNOUT_EXAMPLES=1 vendor/bin/behat`: with no `var/examples/` yet, `turnout view` says
+  so when it starts.
 
 ```{figure} pictures/viewer-replay.png
 :alt: A failed run replayed inside the get-a-user endpoint: the use case marked RuntimeException.
@@ -72,7 +74,10 @@ gives the input; `Then`s, if any, check.
 ```text
 The viewer, on http://127.0.0.1:8070 (Ctrl+C to stop)
 Scenarios are tried with Behat, their runs kept in var/tries/
+No example runs yet: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in var/examples/ (the viewer picks them up)
 ```
+
+(The last line only until the tests have kept the example runs.)
 
 - **Try**, at the top right, opens the Try panel. **Add a step** picks a `Given`, `When` or
   `Then` the contexts define (never free text): each placeholder (`:name`, a regex's group) is a
