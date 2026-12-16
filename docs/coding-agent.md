@@ -138,7 +138,9 @@ value: Response(status: 500, headers: array(1), body: array(2))
 `vendor/bin/turnout shell --execute '<code>'` runs a piece of code in the project and shows its
 result, the run summed up before it: a use case tried without a request or a command
 (`run(Visit::class, new Visitor("ada"))`), with the in-memory adapters when
-`--services tests/services.php` is given. See [The shell](shell.md#one-line-execute).
+`--services tests/services.php` is given. With `--json`, the answer is one line of JSON: the
+result, what the code printed and threw, and the runs it kept, with their files. See
+[The shell](shell.md#one-line-execute).
 
 ## Telling an agent about them
 

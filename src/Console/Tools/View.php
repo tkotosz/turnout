@@ -8,6 +8,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Turnout\Console\Tools\Scratchpad\ShellScratchpad;
 use Turnout\Console\Tools\Tries\BehatTries;
 use Turnout\Viewer\EditorLink;
 use Turnout\Viewer\Server;
@@ -16,7 +17,9 @@ use Turnout\Viewer\Server;
  * `turnout view`: the viewer (tkotosz/turnout-viewer, installed for development), served by PHP's
  * built-in server (`bin/view-router.php`) on the project's pipelines, exported fresh on every
  * request, the runs its `Traces` keep, and the example runs its tests keep in `var/examples/`.
- * In a project with Behat, not in production, scenarios are tried from the viewer (`BehatTries`).
+ * In a project with Behat, not in production, scenarios are tried from the viewer (`BehatTries`);
+ * in a project with PsySH, not in production, pieces of code are run from its scratchpad
+ * (`ShellScratchpad`).
  */
 #[AsCommand(
     'view',
@@ -25,6 +28,8 @@ use Turnout\Viewer\Server;
         . 'and the example runs its tests keep in var/examples/, when there are any. '
         . 'With Behat (vendor/bin/behat and behat.php), unless APP_ENV is prod, a scenario is tried there: '
         . 'run by Behat as the application tests run, its runs kept in var/tries/. '
+        . 'With PsySH (psy/psysh), unless APP_ENV is prod, a piece of code is run there, as turnout shell '
+        . '--execute runs it, the pieces kept in var/scratch/. '
         . 'Elsewhere: the pipelines a file returns (--pipelines), and the runs in a folder (--traces). '
         . 'With an editor (or TURNOUT_EDITOR), a step\'s file is a link opening it there.',
 )]
@@ -71,9 +76,13 @@ final readonly class View
             return Command::FAILURE;
         }
         $tries = $project && BehatTries::offered($this->folder);
+        $scratchpad = $project && ShellScratchpad::offered($this->folder);
         $io->writeln("The viewer, on http://127.0.0.1:$port (Ctrl+C to stop)");
         if ($tries) {
             $io->writeln('Scenarios are tried with Behat, their runs kept in ' . BehatTries::FOLDER . '/');
+        }
+        if ($scratchpad) {
+            $io->writeln('Pieces of code are run in its scratchpad, kept in ' . ShellScratchpad::FOLDER . '/');
         }
         putenv('TURNOUT_VIEW_EDITOR=' . ($link ?? ''));
         putenv("TURNOUT_VIEW_AUTOLOAD=$this->autoload");
@@ -81,6 +90,7 @@ final readonly class View
         putenv('TURNOUT_VIEW_FILE=' . ($file ?? ''));
         putenv('TURNOUT_VIEW_TRACES=' . ($traces === '' ? '' : (realpath($traces) ?: $traces)));
         putenv('TURNOUT_VIEW_TRIES=' . ($tries ? '1' : ''));
+        putenv('TURNOUT_VIEW_SCRATCHPAD=' . ($scratchpad ? '1' : ''));
 
         // stopped with this command, never left running on its own
         $router = dirname(__DIR__, 3) . '/bin/view-router.php';

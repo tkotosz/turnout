@@ -381,6 +381,139 @@ final class ShellTest extends TestCase
         self::assertStringContainsString('composer require --dev psy/psysh', self::oneLine($tester->getDisplay()));
     }
 
+    public function testJsonGivesTheResultAsHtmlWithWhatWasPrinted(): void
+    {
+        [$exit, $answer] = self::json('echo "counting\\n"; run(Visit::class, new Visitor("r2d2"))');
+
+        self::assertSame(0, $exit);
+        self::assertSame(['html', 'output', 'thrown', 'runs', 'exit'], array_keys($answer));
+        self::assertIsString($answer['html']);
+        self::assertStringContainsString('<pre class=sf-dump', $answer['html'], 'var-dumper\'s HtmlDumper');
+        self::assertStringContainsString('Sfdump = window.Sfdump', $answer['html'], 'a page of its own: its script');
+        self::assertStringContainsString(
+            '&#10007; Turnout\Tests\Fixtures\Shell\App\InvalidName',
+            $answer['html'],
+            'with the shell\'s casters',
+        );
+        self::assertIsString($answer['output']);
+        self::assertSame(
+            "counting\nVisit  CheckName ✗  % ms\n",
+            preg_replace('/\d+\.\d\d ms/', '% ms', $answer['output']),
+            'what the code printed and run()\'s summary, in the order they came',
+        );
+        self::assertNull($answer['thrown']);
+        self::assertSame([], $answer['runs'], 'the project keeps no runs');
+        self::assertSame(0, $answer['exit']);
+    }
+
+    public function testJsonGivesTheRunsKeptWithTheirFiles(): void
+    {
+        $folder = sys_get_temp_dir() . '/turnout-shell-' . bin2hex(random_bytes(4));
+        $services = $this->servicesFile(
+            '[' . Traces::class . '::class => new ' . Traces::class . '("' . $folder . '", '
+            . Keep::class . '::Every, values: true)]',
+        );
+        $this->made[] = $folder;
+
+        [, $answer] = self::json(
+            'run(Visit::class, new Visitor("ada")); run(Visit::class, new Visitor("grace"))',
+            ['--services' => $services],
+        );
+        $runs = new Traces($folder)->runs('Visit');
+
+        self::assertCount(2, $runs);
+        self::assertIsArray($answer['runs']);
+        self::assertSame(
+            [$runs[1]['id'], $runs[0]['id']],
+            array_column($answer['runs'], 'id'),
+            'in the order they ran',
+        );
+        self::assertSame(['Visit', 'Visit'], array_column($answer['runs'], 'pipeline'));
+        self::assertSame(
+            ["$folder/visit/{$runs[1]['id']}.json", "$folder/visit/{$runs[0]['id']}.json"],
+            array_column($answer['runs'], 'file'),
+        );
+        self::assertSame(
+            array_fill(0, 2, "$folder/_pipelines/visit-{$runs[0]['version']}.json"),
+            array_column($answer['runs'], 'pipelineFile'),
+        );
+        self::assertFileExists("$folder/_pipelines/visit-{$runs[0]['version']}.json");
+    }
+
+    public function testJsonGivesWhatTheCodeThrewOnItsOwnLine(): void
+    {
+        [$exit, $answer] = self::json("\$visits = 2;\nthrow new LogicException('not today');");
+
+        self::assertSame(1, $exit);
+        self::assertNull($answer['html']);
+        self::assertSame(
+            ['class' => 'LogicException', 'message' => 'not today', 'file' => 'scratch', 'line' => 2],
+            $answer['thrown'],
+        );
+        self::assertSame(1, $answer['exit']);
+    }
+
+    public function testJsonGivesWhereTheProjectThrew(): void
+    {
+        [, $answer] = self::json('$container->get(CountVisit::class)(new Visitor("nobody"))');
+
+        self::assertSame(
+            [
+                'class' => 'RuntimeException',
+                'message' => 'the visits are down',
+                'file' => 'App/CountVisit.php',
+                'line' => 19,
+            ],
+            $answer['thrown'],
+            'relative to the project',
+        );
+    }
+
+    public function testJsonGivesAParseErrorOnTheLineOfTheCode(): void
+    {
+        [$exit, $answer] = self::json("1;\n\$visits = ;");
+
+        self::assertSame(1, $exit);
+        self::assertIsArray($answer['thrown']);
+        self::assertSame(['scratch', 2], [$answer['thrown']['file'] ?? null, $answer['thrown']['line'] ?? null]);
+        self::assertIsString($answer['thrown']['message'] ?? null);
+        self::assertStringContainsString('Syntax error', $answer['thrown']['message']);
+    }
+
+    public function testJsonGivesNoHtmlForAStatementOrAnExit(): void
+    {
+        [$ended, $statement] = self::json('unset($visits);');
+        [$exited, $exit] = self::json('echo "bye\\n"; exit(3)');
+
+        self::assertSame(0, $ended);
+        self::assertNull($statement['html']);
+        self::assertNull($statement['thrown']);
+        self::assertSame(3, $exited);
+        self::assertSame(['html' => null, 'output' => "bye\n", 'thrown' => null, 'runs' => [], 'exit' => 3], $exit);
+    }
+
+    public function testJsonGivesWhyTheProjectCouldNotBeBooted(): void
+    {
+        [$exit, $answer] = self::json('1', ['--services' => 'tests/nothing.php']);
+
+        self::assertSame(1, $exit);
+        self::assertIsArray($answer['thrown']);
+        self::assertSame(
+            ['LogicException', '--services: there is no file tests/nothing.php'],
+            [$answer['thrown']['class'] ?? null, $answer['thrown']['message'] ?? null],
+        );
+    }
+
+    public function testJsonAnswersWhatExecuteRuns(): void
+    {
+        $tester = self::tester();
+
+        $exit = $tester->run(['command' => 'shell', '--json' => true], ['interactive' => false, 'decorated' => false]);
+
+        self::assertSame(2, $exit);
+        self::assertStringContainsString('--json answers what --execute runs', $tester->getDisplay());
+    }
+
     /** A services file of the test's: it returns what is given. */
     private function servicesFile(string $returns): string
     {
@@ -407,6 +540,27 @@ final class ShellTest extends TestCase
         $display = (string) preg_replace(['/\d+\.\d\d ms/', '/\{#\d+/'], ['% ms', '{#'], $tester->getDisplay());
 
         return [$exit, $display];
+    }
+
+    /**
+     * The code run with --execute and --json: the exit code, and the answer, one line of JSON.
+     *
+     * @param array<string, string> $options
+     * @return array{int, array<mixed>}
+     */
+    private static function json(string $code, array $options = []): array
+    {
+        $tester = self::tester();
+        $exit = $tester->run(
+            ['command' => 'shell', '--execute' => $code, '--json' => true, ...$options],
+            ['interactive' => false, 'decorated' => false],
+        );
+        $display = $tester->getDisplay();
+        self::assertSame(1, substr_count($display, "\n"), "one line: $display");
+        $answer = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+
+        return [$exit, $answer];
     }
 
     /** The code run with --execute: what was shown, as it was. */

@@ -82,12 +82,18 @@ final class RunSummary implements ObservesRuns
         $this->ended($step, '⚡');
     }
 
+    /** The run's id, when its trace was kept; null otherwise. */
+    public function keptId(): ?string
+    {
+        return $this->kept ? $this->id : null;
+    }
+
     /** The run, summed up. */
     public function summary(): string
     {
         $line = $this->name . '  ' . ($this->stages === [] ? '(no stage ran)' : implode(' › ', $this->stages))
             . sprintf('  %.2f ms', (hrtime(true) - $this->started) / 1e6)
-            . ($this->kept && $this->id !== null ? "  run $this->id" : '');
+            . ($this->keptId() === null ? '' : "  run {$this->keptId()}");
 
         return $this->threw === null ? $line : "$line\n  $this->threw";
     }

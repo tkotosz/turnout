@@ -174,7 +174,24 @@ final readonly class Traces
             return null;
         }
 
-        return self::read($this->folderOf($name) . "/$id.json");
+        return self::read($this->runFile($name, $id));
+    }
+
+    /** Where a run of a pipeline is kept: its file, in the pipeline's folder. */
+    public function runFile(string $name, string $id): string
+    {
+        return $this->folderOf($name) . "/$id.json";
+    }
+
+    /**
+     * Where the document of a version of a pipeline is kept (`turnout.pipeline/1`), written with the
+     * first run kept that ran on it: in `_pipelines/`, a name no pipeline's folder has (theirs are
+     * letters, digits and `-`).
+     */
+    public function pipelineFile(string $name, string $version): string
+    {
+        return rtrim($this->folder, '/') . '/' . self::DOCUMENTS . '/' . basename($this->folderOf($name))
+            . "-$version.json";
     }
 
     /**
@@ -192,7 +209,7 @@ final readonly class Traces
         if (!self::folderMade($folder)) {
             return false;
         }
-        if (file_put_contents("$folder/{$trace['id']}.json", self::json($trace)) === false) {
+        if (file_put_contents($this->runFile($name, $trace['id']), self::json($trace)) === false) {
             return false;
         }
         $this->prune($folder);
@@ -202,16 +219,14 @@ final readonly class Traces
     }
 
     /**
-     * The document of the version of the pipeline a run kept ran on, once: in `_pipelines/` (a
-     * name no pipeline's folder has: theirs are letters, digits and `-`).
+     * The document of the version of the pipeline a run kept ran on, once (see `pipelineFile()`).
      *
      * @param Pipeline<mixed, mixed, DomainError> $pipeline
      */
     private function keepDocument(string $name, Pipeline $pipeline, string $version): void
     {
-        $folder = rtrim($this->folder, '/') . '/' . self::DOCUMENTS;
-        $file = $folder . '/' . basename($this->folderOf($name)) . "-$version.json";
-        if (is_file($file) || !self::folderMade($folder)) {
+        $file = $this->pipelineFile($name, $version);
+        if (is_file($file) || !self::folderMade(dirname($file))) {
             return;
         }
         file_put_contents($file, self::json(PipelineExport::of($pipeline->describe(), $this->root)));

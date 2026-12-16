@@ -30,7 +30,12 @@ final readonly class ShellCasters
     {
     }
 
-    /** @return array<class-string, Closure(object, array<mixed>, Stub, bool): array<mixed>> each class → its caster */
+    /**
+     * Each caster takes the arguments it uses, of those var-dumper gives (the object, its fields,
+     * its stub, whether it is nested): PHP leaves the others out.
+     *
+     * @return array<class-string, Closure(object, array<mixed>, Stub, bool): array<mixed>> each class → its caster
+     */
     public function casters(): array
     {
         return [
@@ -45,7 +50,7 @@ final readonly class ShellCasters
      * @param array<mixed> $fields
      * @return array<mixed>
      */
-    private static function domainError(object $error, array $fields, Stub $stub, bool $isNested): array
+    private static function domainError(object $error, array $fields, Stub $stub): array
     {
         $stub->class = '✗ ' . get_debug_type($error);
 
@@ -56,7 +61,7 @@ final readonly class ShellCasters
      * @param array<mixed> $fields
      * @return array<mixed>
      */
-    private function brokenPipe(object $pipe, array $fields, Stub $stub, bool $isNested): array
+    private function brokenPipe(object $pipe, array $fields, Stub $stub): array
     {
         if (!$pipe instanceof BrokenPipe) {
             return $fields;
@@ -76,7 +81,7 @@ final readonly class ShellCasters
      * @param array<mixed> $fields
      * @return array<mixed>
      */
-    private static function pipeline(object $pipeline, array $fields, Stub $stub, bool $isNested): array
+    private static function pipeline(object $pipeline, array $fields): array
     {
         if (!$pipeline instanceof Pipeline) {
             return $fields;
@@ -94,7 +99,7 @@ final readonly class ShellCasters
      * @param array<mixed> $fields
      * @return array<mixed>
      */
-    private static function invalid(object $invalid, array $fields, Stub $stub, bool $isNested): array
+    private static function invalid(object $invalid, array $fields): array
     {
         if (!$invalid instanceof Invalid) {
             return $fields;

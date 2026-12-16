@@ -34,12 +34,12 @@
         "symfony/var-dumper": "^5.4.40 || ^6.4.8 || ^7.0.8 || ^8.0",
         "tkotosz/turnout-phpstan": "^0.4",
         "tkotosz/turnout-schemas": "^0.2",
-        "tkotosz/turnout-viewer": "^0.3"
+        "tkotosz/turnout-viewer": "^0.4"
     },
     "suggest": {
         "nyholm/psr7": "A PSR-7/17 implementation, found by php-http/discovery (or guzzlehttp/psr7, laminas/laminas-diactoros)",
-        "psy/psysh": "The PHP prompt `turnout shell` opens in a project (for development: composer require --dev), with symfony/var-dumper 5.4.40, 6.4.8, 7.0.8 or later on PHP 8.4",
-        "tkotosz/turnout-viewer": "The viewer of the pipelines and their runs, which `turnout view` starts, trying scenarios with Behat too (^0.3, for development: composer require --dev)"
+        "psy/psysh": "The PHP prompt `turnout shell` opens in a project, and the viewer's scratchpad runs code with (for development: composer require --dev), with symfony/var-dumper 5.4.40, 6.4.8, 7.0.8 or later on PHP 8.4",
+        "tkotosz/turnout-viewer": "The viewer of the pipelines and their runs, which `turnout view` starts, trying scenarios with Behat and running pieces of code in its scratchpad too (^0.4, for development: composer require --dev)"
     },
     "autoload": {
         "psr-4": {

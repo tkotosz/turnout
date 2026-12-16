@@ -155,6 +155,31 @@ The exit code is 0, or 1 when the code threw (the exception is shown), or the co
 (`exit(3)`). Colors only on a terminal. Nobody answers a step's questions: there is no terminal to
 ask on.
 
+### As JSON: `--json`
+
+With `--json`, `--execute` answers as one line of JSON instead, for a tool, and for
+[the scratchpad in the viewer](#the-scratchpad-in-the-viewer), which runs its code this way:
+
+```text
+$ vendor/bin/turnout shell --execute 'run(Visit::class, new Visitor("ada"))' --json
+{"html":"<script> Sfdump = …</style><pre class=sf-dump …>…</pre>…","output":"Visit  CheckName ✓ › CountVisit ✓  3.12 ms  run 20261216-101500-120004-5c1e\n","thrown":null,"runs":[{"id":"20261216-101500-120004-5c1e","pipeline":"Visit","file":"var/traces/visit/20261216-101500-120004-5c1e.json","pipelineFile":"var/traces/_pipelines/visit-345a3b6b0743.json"}],"exit":0}
+```
+
+- **`html`**: the result, as var-dumper's `HtmlDumper` shows it (values folded and unfolded), with
+  the shell's casters: a page of its own, its style and script in it. Null when the code gave no
+  value: it threw, it exited, or it ended with a statement (`unset($user);`).
+- **`output`**: what the code printed, `run()`'s summaries and PsySH's warnings among it, in the
+  order they came. What the code writes to `STDOUT` itself (`fwrite(STDOUT, …)`) goes before the
+  line of JSON: the answer is always the last thing written.
+- **`thrown`**: what the code threw, `{"class", "message", "file", "line"}`, or null. Thrown by the
+  code itself, or a parse error in it, its file is `scratch` and its line the code's (PsySH runs
+  the code as it prints it again: a statement written over several lines may move the line); thrown
+  in the project, its file is relative to the project.
+- **`runs`**: the runs `run()` kept, in the order they ran: each its id, its pipeline, its file and
+  the file of the document of the pipeline it ran on, relative to the project when they are in it.
+- **`exit`**: the exit code, as without `--json`. A project that can't be booted (a services file
+  that is not there) answers what was thrown too.
+
 ## One line after another
 
 With PHP's `pcntl` extension, PsySH runs each line in a fork of the session's process, so that it
@@ -162,3 +187,72 @@ can come back from a fatal error. What a line changes is there in the next one, 
 included. A fatal error (memory exhausted, a function declared twice) takes the session back to
 where it was before the line: what the line changed in memory is gone, what it wrote to a database
 or a file is not.
+
+## The scratchpad in the viewer
+
+[The viewer](viewer.md) has the shell's prompt as a pane beside the boards: a piece of code typed
+there runs in the project, its result shows under it, and the runs it kept are replayed on their
+boards at once.
+
+```text
+$ vendor/bin/turnout view
+The viewer, on http://127.0.0.1:8070 (Ctrl+C to stop)
+Pieces of code are run in its scratchpad, kept in var/scratch/
+```
+
+- **Each run is a new process**: `turnout shell --execute '<code>' --json`, in the project's
+  folder. A change to the code is in the next run, no restart; a run longer than 60 seconds is
+  stopped (SIGTERM, then SIGKILL 2 seconds later). The code is typed as at the prompt (no
+  `<?php`), with `$container`, `$pipelines`, `run()` and the project's classes by their short
+  names at hand.
+- **The services file** laid over the container is picked in the pane: none (the project's
+  container, its development data), `tests/services.php`, or another `services*.php` file the
+  project has in `config/` or `tests/` (`config/services.demo-data.php`). `config/services.php`
+  itself is the container they are laid over.
+- **The runs replayed** are those `run()` kept. The project's container keeps them where its
+  `Traces` says (`var/traces/`, listed with the other runs). A run gets
+  `TURNOUT_EXAMPLES=var/scratch/runs/<id>` in its environment: a services file keeping runs on
+  demand, as the test container keeps [example runs](testing.md#example-runs), keeps them there
+  (the newest 20 folders kept); one setting `Traces::class => null` keeps none, and nothing is
+  replayed.
+
+  ```{code-block} php
+  :caption: tests/services.php
+
+  <?php
+
+  declare(strict_types=1);
+
+  use App\Application\VisitsOf\ReadModel\VisitCounts;
+  use App\Domain\Visits;
+  use App\Infrastructure\InMemoryVisits;
+  use Turnout\Trace\Keep;
+  use Turnout\Trace\Traces;
+
+  $visits = new InMemoryVisits();
+  $examples = (string) getenv('TURNOUT_EXAMPLES');   // '1', or a folder of its own
+
+  return [
+      Visits::class => $visits,
+      VisitCounts::class => $visits,
+      // no runs kept, unless asked for: the example runs, a try, the scratchpad
+      Traces::class => $examples === ''
+          ? null
+          : new Traces(
+              dirname(__DIR__) . '/' . ($examples === '1' ? 'var/examples' : $examples),
+              Keep::Every,
+              values: true,
+              root: dirname(__DIR__),
+          ),
+  ];
+  ```
+
+- **The pieces of code saved** in the pane are kept in `var/scratch/<name>.php` (the newest 50),
+  the code after `<?php`: open one in the editor, and pick it up again in the pane. `var/` is
+  git-ignored.
+
+The scratchpad is there when the project has PsySH and `vendor/bin/turnout`, and `APP_ENV` is not
+`prod`: a project in production never runs code from the viewer. The viewer listens on `127.0.0.1`
+only, and runs a piece of code only when asked from its own page, at `127.0.0.1` or `localhost`: a
+page of another site, open in the same browser, can't run one. A step's questions are not asked
+there: nobody answers them.
