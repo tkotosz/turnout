@@ -1,6 +1,6 @@
 {
     "name": "tkotosz/turnout",
-    "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, console commands as pipelines (Symfony Console) and command-line applications of their own, a kernel and a container for projects, and its tools: serve, export, view (with tkotosz/turnout-viewer), map, runs and run, the application and its runs as text, and shell, a PHP prompt in the project (with psy/psysh)",
+    "description": "A web framework on Turnout's typed two-track pipelines: an application as one pipeline from request to response, console commands as pipelines (Symfony Console) and command-line applications of their own, a kernel and a container for projects, and its tools: serve, export, view (with tkotosz/turnout-viewer), map, runs and run, the application and its runs as text, shell, a PHP prompt in the project (with psy/psysh), and plan, the planner of new pipelines (with tkotosz/turnout-viewer)",
     "type": "library",
     "license": "MIT",
     "require": {
@@ -39,7 +39,7 @@
     "suggest": {
         "nyholm/psr7": "A PSR-7/17 implementation, found by php-http/discovery (or guzzlehttp/psr7, laminas/laminas-diactoros)",
         "psy/psysh": "The PHP prompt `turnout shell` opens in a project, and the viewer's scratchpad runs code with (for development: composer require --dev), with symfony/var-dumper 5.4.40, 6.4.8, 7.0.8 or later on PHP 8.4",
-        "tkotosz/turnout-viewer": "The viewer of the pipelines and their runs, which `turnout view` starts, trying scenarios with Behat and running pieces of code in its scratchpad too (^0.4, for development: composer require --dev)"
+        "tkotosz/turnout-viewer": "The viewer of the pipelines and their runs, which `turnout view` starts, trying scenarios with Behat and running pieces of code in its scratchpad too, and the planner, which `turnout plan` starts (^0.5, for development: composer require --dev)"
     },
     "autoload": {
         "psr-4": {

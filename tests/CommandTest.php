@@ -11,12 +11,14 @@ use stdClass;
 use Turnout\Kernel;
 use Turnout\Tests\Console\Scratchpad\ScratchedProject;
 use Turnout\Tests\Console\Tries\TriedProject;
+use Turnout\Tests\Fixtures\Shell\App\CountVisit;
+use Turnout\Tests\Fixtures\Shell\App\Visit;
 use Turnout\Trace\Keep;
 use Turnout\Trace\Traces;
 
 /**
- * `turnout serve`, `turnout export` and `turnout view`, run as an application runs them: in a project's folder, or
- * on a file listing pipelines.
+ * `turnout serve`, `turnout export`, `turnout view` and `turnout plan`, run as an application runs them: in a
+ * project's folder, or on a file listing pipelines.
  */
 final class CommandTest extends TestCase
 {
@@ -291,6 +293,59 @@ final class CommandTest extends TestCase
         ScratchedProject::remove($root);
 
         self::assertSame('{"error":"no scratchpad: this viewer was started without one"}', $services);
+    }
+
+    public function testPlanServesThePlannerOnTheProjectsComponents(): void
+    {
+        $root = ScratchedProject::make();
+        $port = self::freePort();
+        $stop = self::start(['plan', '--port', (string) $port], [], $root);
+        try {
+            $page = self::get($port, '/');
+            $palette = json_decode(self::get($port, '/api/palette'), true);
+            $project = json_decode(self::get($port, '/api/project'), true);
+            $draft = '{"name": "visit", "draft": {}}';
+            $elsewhere = self::post($port, '/api/draft', $draft, 'https://example.com', 'application/json');
+        } finally {
+            // stopping the command stops the planner's server too
+            $stop();
+        }
+        $answered = @fsockopen('127.0.0.1', $port, $code, $message, 1.0);
+        $folder = realpath($root);
+        ScratchedProject::remove($root);
+
+        self::assertStringContainsString('<title>Turnout planner</title>', $page);
+        self::assertIsArray($palette);
+        self::assertIsArray($palette['components'] ?? null);
+        $components = array_column($palette['components'], 'kind', 'class');
+        self::assertSame('component', $components[CountVisit::class] ?? null, 'a step of the project\'s own');
+        self::assertSame('pipeline', $components[Visit::class] ?? null, 'a class making a pipeline');
+        self::assertIsArray($project);
+        self::assertSame($folder, $project['root'] ?? null, 'planning in the project\'s folder');
+        self::assertSame('{"error":"the planner answers only the planner\'s own page"}', $elsewhere);
+        self::assertFalse($answered, 'nothing listens on the port any more');
+    }
+
+    public function testPlanIsRefusedInProduction(): void
+    {
+        $root = ScratchedProject::make('prod');
+        exec(
+            sprintf(
+                'cd %s && %s %s plan 2>&1',
+                escapeshellarg($root),
+                escapeshellarg(PHP_BINARY),
+                escapeshellarg(self::bin()),
+            ),
+            $output,
+            $status,
+        );
+        ScratchedProject::remove($root);
+
+        self::assertSame(1, $status);
+        self::assertStringContainsString(
+            'The planner is for development, and this project\'s APP_ENV is prod',
+            (string) preg_replace('/\s+/', ' ', implode("\n", $output)),
+        );
     }
 
     public function testViewRefusesAnEditorItDoesNotKnow(): void
