@@ -24,7 +24,8 @@ use Turnout\Pipeline\Trace\Recorder;
  * Values are kept only when asked for (`values: true`): requests and responses as data (method,
  * path, headers, body: see HttpMessages), and anything named like a secret as `***` (the
  * library's `Recorder::SECRETS`, or the words given). The pipeline's documents give where its
- * steps are written relative to the project's root (`root`), never from the machine's.
+ * steps are written relative to the project's root (`root`), never from the machine's, and so do
+ * the runs where an exception was thrown (with no root, both give the files' names only).
  *
  * An observer given to a run that observes runs (`ObservesRuns`) is told of the run as a whole:
  * its name and id when it starts, how it ended and whether its file was kept when it ends.
@@ -96,7 +97,7 @@ final readonly class Traces
         ?Closure $keepIf = null,
         ?Answers $answers = null,
     ): mixed {
-        $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets);
+        $recorder = new Recorder($pipeline, $this->values, [new HttpMessages()], $this->secrets, $this->root ?? '');
         $run = ObservedRun::started($observer, $name, $recorder->id());
         try {
             $result = $pipeline->run(

@@ -149,6 +149,34 @@ final class TracesTest extends TestCase
         rmdir("$this->folder/elsewhere");
     }
 
+    public function testWhereAStepThrewIsKeptRelativeToTheProject(): void
+    {
+        $line = __LINE__ + 2;
+        $pipeline = Pipeline::for(Word::class, 'Store')
+            ->pipe(static fn (Word $w): string => throw new RuntimeException('the store is down'))
+            ->pipeError(#[NoThrow] static fn (BrokenPipe $e): string => 'broken');
+
+        new Traces($this->folder, Keep::Every, root: dirname(__DIR__))->run('Store', $pipeline, new Word('x'));
+        new Traces("$this->folder/elsewhere", Keep::Every)->run('Store', $pipeline, new Word('x'));
+
+        $kept = (string) file_get_contents((glob("$this->folder/store/*.json") ?: [''])[0]);
+        self::assertSame(['file' => 'tests/TracesTest.php', 'line' => $line], self::firstThrownAt($kept));
+        self::assertStringNotContainsString(dirname(__DIR__), $kept, 'no path from the machine\'s root');
+        $named = (string) file_get_contents((glob("$this->folder/elsewhere/store/*.json") ?: [''])[0]);
+        self::assertSame(
+            ['file' => 'TracesTest.php', 'line' => $line],
+            self::firstThrownAt($named),
+            'with no root: the name only, as the pipeline\'s document gives its files',
+        );
+        foreach (glob("$this->folder/elsewhere/*/*.json") ?: [] as $file) {
+            unlink($file);
+        }
+        foreach (glob("$this->folder/elsewhere/*") ?: [] as $folder) {
+            rmdir($folder);
+        }
+        rmdir("$this->folder/elsewhere");
+    }
+
     public function testValuesKeptAreMaskedWhereNamedLikeASecret(): void
     {
         $traces = new Traces($this->folder, Keep::Every, values: true, secrets: ['word']);
@@ -238,6 +266,19 @@ final class TracesTest extends TestCase
         return is_array($read) && is_array($read['stages'] ?? null) && is_array($read['stages'][0] ?? null)
             ? $read['stages'][0]['file'] ?? null
             : null;
+    }
+
+    /** Where the exception of a kept run's first `failed` event was thrown. */
+    private static function firstThrownAt(string $trace): mixed
+    {
+        $read = json_decode($trace, true);
+        foreach (is_array($read) && is_array($read['events'] ?? null) ? $read['events'] : [] as $event) {
+            if (is_array($event) && ($event['event'] ?? null) === 'failed' && is_array($event['value'] ?? null)) {
+                return $event['value']['at'] ?? null;
+            }
+        }
+
+        return null;
     }
 
     /** @return Pipeline<Word, string, never> */

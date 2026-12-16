@@ -16,11 +16,13 @@ namespace Turnout\Console\Tools;
  *         · Sign up endpoint
  *           …
  *           ⚡ SaveAccount  0.01 ms  RuntimeException: the user store is down  src/…/SaveAccount.php:20
+ *             thrown at vendor/…/Connection.php:88, from src/…/Users.php:42
  *
  * Each stage is marked with the rail it ended on: `✓` a value, `✗` a domain error, `⚡` it threw
  * (or an exception it let through). Its values are shown when the run kept them, long ones cut
  * (whole with `full`); a handler with what it took. Where a stage threw, the file and line of the
- * stage. A choice of `choose`, a part of `all`, is named before its stages.
+ * stage, and under it where the exception was thrown (and, thrown in a package, where the
+ * project's code called it), when the run kept it. A choice of `choose`, a part of `all`, is named before its stages.
  */
 final class RunReport
 {
@@ -169,6 +171,10 @@ final class RunReport
             $text .= $file === '' ? '' : "  $file" . ($line === null ? '' : ":$line");
         }
         $text .= "\n";
+        $thrown = Fields::string($end, 'event') === 'failed' ? self::thrownAt($value) : null;
+        if ($thrown !== null) {
+            $text .= "$indent  $thrown\n";
+        }
         foreach ($stage->notes as $note) {
             $text .= "$indent  " . $this->note($note) . "\n";
         }
@@ -200,6 +206,33 @@ final class RunReport
         }
 
         return $text;
+    }
+
+    /**
+     * Where the exception was thrown (`thrown at src/Users.php:42`), and where the project's code
+     * called the package it was thrown in (`, from src/Save.php:17`); null when the run did not keep it.
+     *
+     * @param array<mixed> $value
+     */
+    private static function thrownAt(array $value): ?string
+    {
+        $at = Fields::map($value, 'at');
+        $place = $at === null ? '' : self::place($at);
+        if ($at === null || $place === '') {
+            return null;
+        }
+        $from = self::place(Fields::map($at, 'from') ?? []);
+
+        return "thrown at $place" . ($from === '' ? '' : ", from $from");
+    }
+
+    /** @param array<mixed> $place a file and a line: `src/Users.php:42`; '' with no file */
+    private static function place(array $place): string
+    {
+        $file = Fields::string($place, 'file');
+        $line = Fields::line($place, 'line');
+
+        return $file === '' ? '' : $file . ($line === null ? '' : ":$line");
     }
 
     /** @param array<mixed> $event */

@@ -115,6 +115,7 @@ in: ServerRequest(method: "POST", path: "/visits", headers: array(1), …)
       ⚡ Visit  0.20 ms  BrokenPipe: RuntimeException: Visits can't be counted in /proc/nope/visits.json: mkdir(): No such file or directory
         ✓ CheckName  0.01 ms  VisitorName
         ⚡ CountVisit  0.10 ms  RuntimeException: Visits can't be counted in /proc/nope/visits.json: mkdir(): No such file or directory  src/Application/Visit/Component/CountVisit.php:18
+          thrown at src/Infrastructure/FileVisits.php:59
   ✓ Something broke  0.03 ms  BrokenPipe: RuntimeException: Visits can't be counted in /proc/nope/visits.json: mkdir(): No such file or directory → Response(status: 500, headers: array(1), body: array(2))
 value: Response(status: 500, headers: array(1), body: array(2))
 ```
@@ -127,9 +128,11 @@ value: Response(status: 500, headers: array(1), body: array(2))
 - **Its time**, and **its value** when the run kept values (`Traces` with `values: true`, as the
   skeleton keeps them in development); without, the value's type. Long values are cut at 120
   characters: **`--full`** gives them whole, as kept.
-- **Where a stage threw**: the exception, and the file and line of the stage. The run does not keep
-  the line the exception was thrown on; the logger's line for it does (see
-  [A project](projects.md#the-services)).
+- **Where a stage threw**: the exception, the file and line of the stage, and under it where the
+  exception was thrown (`thrown at`). Thrown in an installed package, also where the project's own
+  code called into it: `thrown at vendor/doctrine/dbal/src/Connection.php:1950, from
+  src/Infrastructure/Users.php:42`. Kept whether values are or not; the message is a value, and
+  the stack trace is in the logger's line (see [A project](projects.md#the-services)).
 - A question a step asked (`?`, with its answer) and its last progress (`…`) under the step.
 - **`--traces <folder>`**: as for `runs`.
 
