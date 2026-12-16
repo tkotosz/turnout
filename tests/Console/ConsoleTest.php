@@ -35,7 +35,7 @@ final class ConsoleTest extends TestCase
         $tester = self::tester(Console::application(self::PROJECT, self::autoload()));
 
         self::assertSame(0, $tester->run(['command' => 'list']));
-        foreach (['serve', 'view', 'export', 'plan', 'hello:greet'] as $command) {
+        foreach (['serve', 'view', 'export', 'shell', 'hello:greet'] as $command) {
             self::assertStringContainsString($command, $tester->getDisplay());
         }
         self::assertStringContainsString('Greets someone', $tester->getDisplay(), 'the description of #[Command]');
@@ -182,7 +182,7 @@ final class ConsoleTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(
             "The console command list: the name is taken (Symfony's own take help, list, completion; "
-            . "the turnout tool's serve, view, export, map, runs, run, shell, plan); give it a group, app:list",
+            . "the turnout tool's serve, view, export, map, runs, run, shell); give it a group, app:list",
         );
 
         Console::application(self::MISTAKES, self::autoload());

@@ -8,7 +8,6 @@ use LogicException;
 use Symfony\Component\Console\Application;
 use Turnout\Console\Tools\Export;
 use Turnout\Console\Tools\Map;
-use Turnout\Console\Tools\Plan;
 use Turnout\Console\Tools\Run;
 use Turnout\Console\Tools\Runs;
 use Turnout\Console\Tools\Serve;
@@ -18,7 +17,7 @@ use Turnout\Kernel;
 
 /**
  * The consoles: the `turnout` command (`vendor/bin/turnout`), Symfony's console with the
- * framework's tools (`serve`, `view`, `export`, `map`, `runs`, `run`, `shell`, `plan`) and, run in
+ * framework's tools (`serve`, `view`, `export`, `map`, `runs`, `run`, `shell`) and, run in
  * a project's folder (one with `config/services.php`), the application's commands (see
  * `Commands`); and a standalone application's own binary, with only its commands (`standalone()`).
  */
@@ -26,7 +25,7 @@ final readonly class Console
 {
     /**
      * @param string $folder where it runs: a project's folder, or one with a file of pipelines
-     * @param string $autoload Composer's autoloader (the viewer's and the planner's servers load it)
+     * @param string $autoload Composer's autoloader (the viewer's server loads it)
      * @throws LogicException when an application's command takes the name of another
      */
     public static function application(string $folder, string $autoload): Application
@@ -39,7 +38,6 @@ final readonly class Console
         $application->addCommand(new Runs($folder));
         $application->addCommand(new Run($folder));
         $application->addCommand(new Shell($folder));
-        $application->addCommand(new Plan($folder, $autoload));
         if (is_file("$folder/config/services.php")) {
             self::add(Kernel::boot($folder), $application);
         }
@@ -73,7 +71,7 @@ final readonly class Console
             if ($application->has($name)) {
                 throw new LogicException(
                     "The console command $name: the name is taken (Symfony's own take help, list, completion; "
-                    . "the turnout tool's serve, view, export, map, runs, run, shell, plan); "
+                    . "the turnout tool's serve, view, export, map, runs, run, shell); "
                     . "give it a group, app:$name",
                 );
             }

@@ -85,9 +85,6 @@ compact text) and reads what happened with `turnout runs` and `turnout run <id>`
 hand: `run(Visit::class, new Visitor('ada'))` runs a use case and sums the run up (see
 [The shell](shell.md)).
 
-`vendor/bin/turnout plan` opens the planner: a new pipeline planned on a board, its steps picked
-from the project's components, then its code written once (see [Planning a pipeline](planning.md)).
-
 The framework hands the application the request as PSR-7 has it. What the application reads from
 it (a body into a typed value, a header), and how, is its own: a step like any other.
 
@@ -105,7 +102,6 @@ edge
 psr-15
 tracing
 viewer
-planning
 coding-agent
 shell
 console
