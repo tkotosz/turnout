@@ -3,9 +3,10 @@
 The planner is where a new pipeline is planned before it is written: on a board like the
 [viewer's](viewer.md), its steps picked from the components the project has, new components added by
 name and types where none fits, the constructs (`choose`, `all`, `each`, …) and the error handlers
-placed on the rails. **Generate** then writes the code: the class making the pipeline, and an empty
-class for each new component. Implementing those is the developer's work; PHPStan and the tests
-take it from there.
+placed on the rails, the new data classes and domain errors defined. **Generate** then writes the
+code: the class making the pipeline, an empty class for each new component, each new type, and the
+test stubs (the use case's feature and context, a unit test for each new component). Implementing
+those is the developer's work; PHPStan and the tests take it from there.
 
 A plan is a draft, not code. The planner writes the code once and never edits it: once generated,
 the code is the pipeline, and the viewer shows it as it shows any other. Changing a pipeline is
@@ -77,11 +78,70 @@ shown). The types are the project's classes and PHP's own, written with their fu
 (`list<App\Domain\Item>`, `?string`). It is placed on the board at once and listed in the palette
 under **New in this plan**.
 
+## New types
+
+A plan can define the types it needs: **New type…** in the plan's panel adds a **data class** or a
+**domain error**, given its name, its fields (a name and a type each, in order) and its namespace
+(the plan's `Data` or `Error` namespace at first: `App\Application\PlaceOrder\Data`, the folder it
+goes in shown; `App\Domain` is a namespace like any other). From then on it is a class like the
+project's: offered wherever a type is asked (the plan's input, a part's, a new component's types,
+another new type's fields), and a domain error among a new component's errors and on the error
+rail. The new types are listed in the plan's panel; one the plan names nowhere can be removed.
+
+## Test stubs
+
+**Write test stubs** in the plan's panel (on for a new plan) has Generate write the tests to fill
+in, as far as the project's layout allows them; the panel says which, and why not the others.
+
+- **A use case's feature and context**, for a plan whose class is a use case (named as its
+  namespace's last part: `App\Application\PlaceOrder\PlaceOrder`) in a project laid out as the
+  skeleton is (a `behat.php`, and a `LastResult` in `tests/Application/`): the feature, with its
+  title, an empty "Rules:" and one scenario to fill,
+
+  ```{code-block} gherkin
+  :caption: features/place_order.feature
+
+  Feature: Place order
+    In order to …
+    As …
+    I want …
+
+    Rules:
+      - …
+
+    Scenario: …
+      When place order with "customer" and 1
+      # Then …: what it gives, or the domain error it refuses with
+  ```
+
+  and its context, whose `When` runs the use case on its input made from the step's words, its
+  result kept in the scenario's `LastResult` for the `Then`s to write (see
+  [Application tests](testing.md#application-tests-the-business-rules-in-gherkin)):
+
+  ```{code-block} php
+  :caption: tests/Application/PlaceOrderContext.php
+
+  #[When('place order with :customer and :items')]
+  public function placeOrder(string $customer, int $items): void
+  {
+      $this->lastResult->value = $this->pipelines->run(PlaceOrder::class, new NewOrder($customer, $items));
+  }
+  ```
+
+  The context is added to `behat.php`'s `withContexts(…)`, the one change the planner makes to a
+  file that is there. An input the step's words cannot give (a class, a list or a bool among its
+  constructor's parameters) is left to be made by hand: the step throws until it is. The
+  scenario passes as soon as the use case runs, and checks nothing until its `Then` is written;
+  its `When` can be tried from the viewer at once.
+- **A unit test for each new component**, in a project with PHPUnit and a namespace for its tests
+  (`autoload-dev`), in `tests/Unit/` as the component is in `src/` (a last `Component` left out:
+  `tests/Unit/Application/PlaceOrder/WriteReceiptTest.php`), marked incomplete until written.
+
 ## What Generate writes
 
-**Generate** writes the pipeline's class and the class of each new component the plan places, then
-removes the draft. It never overwrites a file: when one of the classes is there already, nothing is
-written and the panel says which.
+**Generate** writes the pipeline's class, the class of each new component the plan places and of
+each new type, and the test stubs, then removes the draft. It never overwrites a file: when one of
+the classes or files is there already, nothing is written and the panel says which.
 
 For a plan of two steps from the palette, a new step and a handler, the pipeline's class:
 
@@ -124,22 +184,37 @@ that is not a class is written as a `Type` (`Type::string()`, `Type::listOf(Item
 component marked `#[NoThrow]` is written with the attribute: its stub's throw is reported by
 PHPStan until the component is written, which is the reminder.
 
+A new type is written as the project's own are, its fields promoted in a `#[NoThrow]` constructor,
+a domain error implementing `DomainError`:
+
+```{code-block} php
+:caption: src/Application/PlaceOrder/Data/Placed.php
+
+final readonly class Placed
+{
+    /** @param non-empty-list<Item> $items */
+    #[NoThrow]
+    public function __construct(public OrderId $id, public array $items)
+    {
+    }
+}
+```
+
 ## After generating
 
-Then the project's own tools run on the new files, when it has them: `vendor/bin/phpcbf` (with its
-PHPCS configuration), then `vendor/bin/phpstan analyse`. PHPStan's errors are shown on the board's
+Then the project's own tools run on the new PHP files (the test stubs too), when it has them:
+`vendor/bin/phpcbf` (with its PHPCS configuration), then `vendor/bin/phpstan analyse`. PHPStan's errors are shown on the board's
 chips by file and line; the files stay written, for the developer to fix. From then on the pipeline
-is code: list it where the application or a command uses it, write the new components and their
-tests, and `vendor/bin/turnout view` shows it like any other.
+is code: list it where the application or a command uses it, write the new components, fill in
+the feature's scenarios and the tests, and `vendor/bin/turnout view` shows it like any other.
 
 ## What it does not do yet
 
 - **An existing pipeline class as a construct's part**: a part of a `choose` or an `all` is built
   inside it, step by step; a pipeline class is placed inside the part instead.
-- **Editing a new component after adding it**: remove it and add it again, given what it should be.
+- **Editing a new component or a new type after adding it**: remove it and add it again, given
+  what it should be.
 - **Generics' type arguments on the rails**: a generic component whose input is a template type
   (`T`) gives the rail's value where it gives `T`; any other template type (one taken as
   `list<T>`, say) is `mixed` on the rails. PHPStan, after generating, works them out.
-- **New types**: the types a plan names are the project's classes and PHP's own; a new data class
-  or domain error is written first, then **Scan again**.
 - **Changing an existing pipeline**: the planner writes new code only.
