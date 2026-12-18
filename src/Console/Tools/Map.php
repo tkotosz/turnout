@@ -13,11 +13,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Turnout\Application;
 use Turnout\Console\Command;
-use Turnout\Console\Commands;
 use Turnout\Kernel;
 use Turnout\Pipeline\Export\PipelineExport;
-use Turnout\Pipeline\Pipeline;
-use Turnout\Pipelines;
 
 /**
  * `turnout map`: the application's routes and its console commands as compact text (see
@@ -86,19 +83,12 @@ final readonly class Map
                 new ReflectionMethod($application, 'pipeline'),
             );
         }
-        $classes = $container->has(Commands::class) ? $container->get(Commands::class)->commands() : [];
-        foreach ($classes as $class) {
-            $made = $container->get($class);
-            $pipeline = is_callable($made) ? $made() : null;
-            if ($pipeline instanceof Pipeline) {
-                // resolved as the kernel resolves a command's
-                $resolved = $container->get(Pipelines::class)->resolve($pipeline);
-                $entries[] = $this->entry(
-                    PipelineExport::of($resolved->describe(), $this->folder),
-                    Command::of($class)->name,
-                    new ReflectionMethod($class, '__invoke'),
-                );
-            }
+        foreach ($kernel->commandPipelines() as $class => $pipeline) {
+            $entries[] = $this->entry(
+                PipelineExport::of($pipeline->describe(), $this->folder),
+                Command::of($class)->name,
+                new ReflectionMethod($class, '__invoke'),
+            );
         }
 
         return $entries;

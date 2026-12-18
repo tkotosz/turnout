@@ -80,7 +80,7 @@ $ vendor/bin/turnout users:create ada
 
   Not enough arguments (missing: "email").
 
-users:create [--steps] [--format FORMAT] [--] <name> <email>
+users:create [--pipeline] [--steps] [--format FORMAT] [--] <name> <email>
 ```
 
 The problems go to the error output. A required argument missing is Symfony's own usage error,
@@ -157,7 +157,7 @@ shortcut. The rest comes from the parameter:
 
 An option has a default, and a flag's default is false. A parameter a command line cannot give (one
 not marked, a flag as an argument, a union) is refused when the command is made, with its name. So
-is a name already taken on every command line: `--steps` and `--format` (the framework's), and
+is a name already taken on every command line: `--pipeline`, `--steps` and `--format` (the framework's), and
 Symfony's application's argument `command`, its options (`--help`, `--quiet`, `--verbose`,
 `--no-interaction`, …) and their shortcuts (`-h`, `-q`, `-v`, `-n`, …).
 
@@ -387,12 +387,30 @@ tells how the command ended.
 With `csv` and `json` the output holds only the data, so a program reads it whole, and tells how the
 command ended by its exit code; a command giving no data (`[OK] Created ada`) leaves it empty. A
 `--format` not known is a usage error (exit code 2). An input class cannot have an option named
-`format`, nor one named `steps`.
+`format`, `pipeline` or `steps`.
 
 `SomethingBroke` is a command's last handler, the counterpart of `ServerError`. It answers a
 `BrokenPipe` (an exception a step threw) with a failure that says where and what:
 `Something broke in SaveAccount: the database is not there`. The person typing the command runs
 the application, so they are told what an HTTP client is not.
+
+## Inspecting a pipeline
+
+Use `--pipeline` before or after a command name to inspect its structure without running
+the command. No arguments, answers or viewer package are needed.
+
+```sh
+vendor/bin/turnout users:sign-up --pipeline
+vendor/bin/turnout --pipeline users:sign-up
+```
+
+The output is the command’s block from [the map](coding-agent.md#the-map), without
+source locations. Read the stages in order. A ✗ marks a possible domain error, ⚡ marks
+a step that can throw, and `answered:` pairs errors with their handlers.
+
+Like `--help`, inspection happens before input validation. The command’s pipeline is
+built, but its steps and execution guard never run. Use `--` before a literal
+`--pipeline` argument. For a live trace during execution, use `--steps` instead.
 
 ## Seeing the steps
 

@@ -17,6 +17,10 @@ The viewer shows the same on boards, for a person (see [The viewer](viewer.md)).
 
 ## The map
 
+For just one command, try `vendor/bin/turnout app:visit --pipeline`. This prints the
+structure without executing the command, even when it requires arguments.
+[Standalone tools](command-line-apps.md#inspecting-commands) support the same flag.
+
 `vendor/bin/turnout map`, in the skeleton:
 
 ```text

@@ -18,11 +18,14 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\SignalRegistry\SignalRegistry;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Turnout\Console\Tools\MapEntry;
+use Turnout\Console\Tools\PipelineMap;
 use Turnout\Pipeline\Answer;
 use Turnout\Pipeline\Answers;
 use Turnout\Pipeline\AnswersBy;
 use Turnout\Pipeline\Description\PipelineDescription;
 use Turnout\Pipeline\DomainError;
+use Turnout\Pipeline\Export\PipelineExport;
 use Turnout\Pipeline\Observer;
 use Turnout\Pipeline\Pipeline;
 use Turnout\Pipeline\Progress;
@@ -52,6 +55,8 @@ use Turnout\Trace\Traces;
  */
 final class PipelineCommand extends SymfonyCommand
 {
+    public const string PIPELINE = 'pipeline';
+
     /** The option every command has: its steps written as they run. */
     public const string STEPS = 'steps';
 
@@ -80,7 +85,8 @@ final class PipelineCommand extends SymfonyCommand
      * @param InputClass<object> $input its input class
      * @param AnswersQuestions|null $questions the command's class, when its steps ask questions
      * @param Guard|null $guard the application's, asked before the pipeline runs
-     * @throws LogicException when the input class has a `--steps` or `--format` option of its own,
+     * @param class-string|null $commandClass the class making the pipeline
+     * @throws LogicException when the input class has a `--pipeline`, `--steps` or `--format` option of its own,
      *                         or an argument, option or shortcut Symfony's application has
      *                         (`command`, `--help`, `-v`, …)
      */
@@ -92,11 +98,17 @@ final class PipelineCommand extends SymfonyCommand
         private readonly ?Observer $observer = null,
         private readonly ?AnswersQuestions $questions = null,
         private readonly ?Guard $guard = null,
+        private readonly ?string $commandClass = null,
     ) {
         parent::__construct($command->name);
         $this->setDescription($command->described());
         $this->setDefinition($input->definition());
         self::refuseApplicationNames($command, $this->getDefinition());
+        if ($this->getDefinition()->hasOption(self::PIPELINE)) {
+            throw new LogicException(
+                "{$command->name}: --pipeline is an option every command has; name the input's option otherwise",
+            );
+        }
         if ($this->getDefinition()->hasOption(self::STEPS)) {
             throw new LogicException(
                 "{$command->name}: --steps is an option every command has (its steps written as they run); "
@@ -109,6 +121,12 @@ final class PipelineCommand extends SymfonyCommand
                 . "name the input's option otherwise",
             );
         }
+        $this->addOption(
+            self::PIPELINE,
+            null,
+            InputOption::VALUE_NONE,
+            'Show the pipeline without running the command',
+        );
         $this->addOption(
             self::STEPS,
             null,
@@ -123,6 +141,22 @@ final class PipelineCommand extends SymfonyCommand
             Format::Text->value,
             array_map(static fn (Format $format): string => $format->value, Format::cases()),
         );
+    }
+
+    /** Inspect before Symfony asks for or validates arguments. Leave tokens after -- alone. */
+    public function run(InputInterface $input, OutputInterface $output): int
+    {
+        if (!$input->hasParameterOption('--' . self::PIPELINE, true)) {
+            return parent::run($input, $output);
+        }
+        $entry = new MapEntry(
+            PipelineExport::of($this->pipeline->describe()),
+            $this->command->name,
+            $this->commandClass,
+        );
+        $output->write(PipelineMap::of([$entry], files: false), false, OutputInterface::OUTPUT_RAW);
+
+        return self::SUCCESS;
     }
 
     /**

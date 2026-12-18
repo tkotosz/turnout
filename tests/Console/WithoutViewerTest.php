@@ -22,6 +22,15 @@ final class WithoutViewerTest extends TestCase
         self::assertStringContainsString("GET /hello/{name}  SayHello\n", $output);
     }
 
+    public function testOneCommandShowsItsMapWithoutRunningOrLoadingTheViewer(): void
+    {
+        [$code, $output, $errors] = self::turnout(['hello:greet', '--pipeline']);
+        self::assertSame(0, $code, $errors);
+        self::assertSame('', $errors);
+        self::assertSame(self::turnout(['map', 'hello:greet', '--no-files'])[1], $output);
+        self::assertStringContainsString('Greetings ✗TooFew', $output);
+    }
+
     public function testNoExampleRunsAreSaidSo(): void
     {
         [$code, $output, $errors] = self::turnout(['runs', '--examples']);
