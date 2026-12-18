@@ -55,11 +55,8 @@ For example, `bin/tool tunnels:open --pipeline` shows the steps and error handle
 without asking for an environment or opening a tunnel. This works in a phar without
 the viewer installed.
 
-To also offer a searchable list of command pipelines, opt in when creating the console.
-
-```php
-$console = Console::standalone($kernel, 'Tool', '1.2.0', map: true);
-```
+To offer a searchable list of command pipelines, pass `map: true` when creating the console
+with `Console::standalone($kernel, 'Tool', '1.2.0', map: true)`.
 
 `bin/tool map` shows all the binary’s command pipelines. `bin/tool map tunnels:` filters
 by a case-insensitive substring of the command name, pipeline name or class.
