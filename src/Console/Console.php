@@ -12,6 +12,7 @@ use Turnout\Console\Tools\Run;
 use Turnout\Console\Tools\Runs;
 use Turnout\Console\Tools\Serve;
 use Turnout\Console\Tools\Shell;
+use Turnout\Console\Tools\StandaloneMap;
 use Turnout\Console\Tools\View;
 use Turnout\Kernel;
 
@@ -19,7 +20,7 @@ use Turnout\Kernel;
  * The consoles: the `turnout` command (`vendor/bin/turnout`), Symfony's console with the
  * framework's tools (`serve`, `view`, `export`, `map`, `runs`, `run`, `shell`) and, run in
  * a project's folder (one with `config/services.php`), the application's commands (see
- * `Commands`); and a standalone application's own binary, with only its commands (`standalone()`).
+ * `Commands`); and a standalone application's own binary, with its commands and optionally map (`standalone()`).
  */
 final readonly class Console
 {
@@ -47,7 +48,7 @@ final readonly class Console
 
     /**
      * A command-line application of its own: its binary, with its name and version (`--version`),
-     * its commands and Symfony's own (`help`, `list`, `completion`), none of the framework's tools.
+     * its commands and Symfony's own (`help`, `list`, `completion`), and optionally a map of its commands.
      * The binary boots its own folder, wherever it is run from (a phar too):
      *
      *     $kernel = Kernel::boot(dirname(__DIR__));
@@ -55,9 +56,12 @@ final readonly class Console
      *
      * @throws LogicException when an application's command takes the name of another
      */
-    public static function standalone(Kernel $kernel, string $name, string $version): Application
+    public static function standalone(Kernel $kernel, string $name, string $version, bool $map = false): Application
     {
         $application = new Application($name, $version);
+        if ($map) {
+            $application->addCommand(new StandaloneMap($kernel));
+        }
         self::add($kernel, $application);
 
         return $application;

@@ -108,7 +108,7 @@ final class ConsoleTest extends TestCase
         self::assertSame(2, $code);
         self::assertStringContainsString('--times: The value given is not a valid integer.', $tester->getDisplay());
         self::assertStringContainsString(
-            'hello:greet [--times TIMES] [-l|--loud] [--steps] [--format FORMAT] [--] [<name>]',
+            'hello:greet [--times TIMES] [-l|--loud] [--pipeline] [--steps] [--format FORMAT] [--] [<name>]',
             $tester->getDisplay(),
             'the usage line',
         );
@@ -247,6 +247,16 @@ final class ConsoleTest extends TestCase
             $tester->getErrorOutput(),
         );
         self::assertStringContainsString('✓ Something broke (answers the error)', $tester->getErrorOutput());
+    }
+
+    public function testAnInputWithItsOwnPipelineOptionIsRefused(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(
+            "own: --pipeline is an option every command has; name the input's option otherwise",
+        );
+
+        new PipelineCommand(new Command('own'), Pipeline::for(OwnPipeline::class), InputClass::of(OwnPipeline::class));
     }
 
     public function testAnInputWithItsOwnStepsOptionIsRefused(): void

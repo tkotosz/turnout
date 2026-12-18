@@ -7,10 +7,9 @@ from a binary of its own, with its name and version, often shipped as one phar f
 
 ## The binary
 
-`Console::standalone()` makes the console of the application alone: its name and version
-(`--version` prints them), its commands, and Symfony's own (`help`, `list`, `completion`). The
-framework's tools (`serve`, `view`, `export`, `map`, `runs`, `run`, `shell`, `plan`) are not
-there: they are for developing a project, with `vendor/bin/turnout`, which keeps them.
+`Console::standalone()` gives the binary its own name, version and commands, along with
+Symfony’s `help`, `list` and `completion`. The development tools stay in `vendor/bin/turnout`.
+You can also [enable a map of the binary’s commands](#inspecting-commands).
 
 ```{code-block} php
 :caption: bin/tool
@@ -48,6 +47,24 @@ Available commands:
   tunnels:list  The open tunnels [read]
   tunnels:open  Opens a tunnel [tunnel]
 ```
+
+## Inspecting commands
+
+Every application command supports [`--pipeline`](console.md#inspecting-a-pipeline).
+For example, `bin/tool tunnels:open --pipeline` shows the steps and error handlers
+without asking for an environment or opening a tunnel. This works in a phar without
+the viewer installed.
+
+To also offer a searchable list of command pipelines, opt in when creating the console.
+
+```php
+$console = Console::standalone($kernel, 'Tool', '1.2.0', map: true);
+```
+
+`bin/tool map` shows all the binary’s command pipelines. `bin/tool map tunnels:` filters
+by a case-insensitive substring of the command name, pipeline name or class.
+The standalone map uses the kernel you gave it, omits source locations and accepts
+no `--pipelines` file. Enabling it reserves the command name `map`.
 
 ## Shipping it as a phar
 

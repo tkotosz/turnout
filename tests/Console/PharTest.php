@@ -86,6 +86,9 @@ final class PharTest extends TestCase
         $version = self::phar(['--version'], $folder, $home);
         $listed = self::phar(['list'], $folder, $home);
         $data = self::phar(['tunnels:list', '--format', 'json'], $folder, $home);
+        $inspection = self::phar(['tunnels:open', '--pipeline'], $folder, $home);
+        self::assertSame(0, $inspection->code, $inspection->errors);
+        self::assertStringStartsWith("tunnels:open  OpenTunnel\n", $inspection->output);
         $failed = self::phar(['db:drop'], $folder, $home);
 
         self::assertSame([0, "Tool 1.2.3\n"], [$version->code, $version->output], $version->errors);

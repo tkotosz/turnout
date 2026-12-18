@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Turnout;
 
+use Generator;
 use Http\Discovery\Psr17Factory;
 use LogicException;
 use Psr\Http\Message\ResponseInterface;
@@ -200,9 +201,7 @@ final class Kernel implements RequestHandlerInterface
         if ($this->container->has(Application::class)) {
             $pipelines[$this->app()->describe()->name] = $this->app();
         }
-        $commands = $this->container->has(Commands::class) ? $this->container->get(Commands::class)->commands() : [];
-        foreach ($commands as $class) {
-            $pipeline = $this->commandPipeline($class);
+        foreach ($this->commandPipelines() as $pipeline) {
             $name = $pipeline->describe()->name;
             if (isset($pipelines[$name])) {
                 throw new LogicException(
@@ -213,6 +212,20 @@ final class Kernel implements RequestHandlerInterface
         }
 
         return $pipelines;
+    }
+
+    /**
+     * The console commands alone, keyed by the class making each pipeline.
+     *
+     * @return Generator<class-string, Pipeline<mixed, mixed, DomainError>>
+     */
+    public function commandPipelines(): Generator
+    {
+        if ($this->container->has(Commands::class)) {
+            foreach ($this->container->get(Commands::class)->commands() as $class) {
+                yield $class => $this->commandPipeline($class);
+            }
+        }
     }
 
     public function container(): Container
@@ -246,6 +259,7 @@ final class Kernel implements RequestHandlerInterface
             $this->observer(),
             $made instanceof AnswersQuestions ? $made : null,
             $this->container->has(Guard::class) ? $this->container->get(Guard::class) : null,
+            $class,
         );
     }
 
