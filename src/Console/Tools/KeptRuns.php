@@ -22,6 +22,12 @@ final readonly class KeptRuns
     /** the folder of the pipelines' documents, beside the runs' (see Traces) */
     private const string DOCUMENTS = '_pipelines';
 
+    /**
+     * the folder of a project's example runs, those its tests keep (`TURNOUT_EXAMPLES=1`); named
+     * here, not by the viewer's classes, so the tools run without the viewer installed
+     */
+    public const string EXAMPLES = 'var/examples';
+
     /** @param array<string, string> $folders each folder → what its runs are */
     public function __construct(private array $folders)
     {
@@ -40,7 +46,7 @@ final readonly class KeptRuns
             $traces = "$folder/var/traces";
         }
 
-        return new self([$traces => '', "$folder/var/examples" => 'example', "$folder/var/tries" => 'try']);
+        return new self([$traces => '', "$folder/" . self::EXAMPLES => 'example', "$folder/var/tries" => 'try']);
     }
 
     /**
@@ -52,7 +58,7 @@ final readonly class KeptRuns
         return match (true) {
             $traces !== '' => new self([$traces => '']),
             !is_file("$folder/config/services.php") => null,
-            $examples => new self(["$folder/var/examples" => 'example']),
+            $examples => new self(["$folder/" . self::EXAMPLES => 'example']),
             default => self::ofProject($folder),
         };
     }

@@ -32,7 +32,7 @@ final readonly class View
 {
     /** said when a project with Behat has no example runs kept: how to keep them */
     public const string NO_EXAMPLES = 'No example runs yet: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in '
-        . ProjectDocuments::EXAMPLES . '/ (the viewer picks them up)';
+        . KeptRuns::EXAMPLES . '/ (the viewer picks them up)';
 
     /** @param string $autoload Composer's autoloader, which the viewer's server loads */
     public function __construct(private string $folder, private string $autoload)
@@ -78,7 +78,7 @@ final readonly class View
         $io->writeln("The viewer, on http://127.0.0.1:$port (Ctrl+C to stop)");
         if ($tries) {
             $io->writeln('Scenarios are tried with Behat, their runs kept in ' . BehatTries::FOLDER . '/');
-            if (!is_dir("$this->folder/" . ProjectDocuments::EXAMPLES)) {
+            if (!is_dir("$this->folder/" . KeptRuns::EXAMPLES)) {
                 // nothing in the viewer says where the examples come from
                 $io->writeln(self::NO_EXAMPLES);
             }
