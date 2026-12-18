@@ -31,7 +31,7 @@ final readonly class Console
      */
     public static function application(string $folder, string $autoload): Application
     {
-        $application = new Application('Turnout');
+        $application = new CommandApplication('Turnout');
         $application->addCommand(new Serve($folder));
         $application->addCommand(new View($folder, $autoload));
         $application->addCommand(new Export($folder));
@@ -40,7 +40,7 @@ final readonly class Console
         $application->addCommand(new Run($folder));
         $application->addCommand(new Shell($folder));
         if (is_file("$folder/config/services.php")) {
-            self::add(Kernel::boot($folder), $application);
+            self::add(Kernel::boot($folder), $application, 'https://turnout.readthedocs.io/');
         }
 
         return $application;
@@ -56,21 +56,30 @@ final readonly class Console
      *
      * @throws LogicException when an application's command takes the name of another
      */
-    public static function standalone(Kernel $kernel, string $name, string $version, bool $map = false): Application
-    {
-        $application = new Application($name, $version);
+    public static function standalone(
+        Kernel $kernel,
+        string $name,
+        string $version,
+        bool $map = false,
+        ?string $documentation = null,
+    ): Application {
+        $application = new CommandApplication($name, $version);
         if ($map) {
             $application->addCommand(new StandaloneMap($kernel));
         }
-        self::add($kernel, $application);
+        self::add($kernel, $application, $documentation);
 
         return $application;
     }
 
     /** @throws LogicException when a command takes the name of another */
-    private static function add(Kernel $kernel, Application $application): void
+    private static function add(Kernel $kernel, CommandApplication $application, ?string $documentation): void
     {
-        foreach ($kernel->commands() as $command) {
+        $commands = $kernel->commands();
+        if ($commands !== []) {
+            $application->showGuide($documentation);
+        }
+        foreach ($commands as $command) {
             $name = (string) $command->getName();
             if ($application->has($name)) {
                 throw new LogicException(
