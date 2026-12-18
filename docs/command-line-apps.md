@@ -48,6 +48,14 @@ Available commands:
   tunnels:open  Opens a tunnel [tunnel]
 ```
 
+## Helping users find commands
+
+Running the binary with no arguments, `list`, `help` or `--help` shows how to use
+`--help`, `--pipeline` and `--steps` with an application command. To include a link
+to the tool’s manual, pass the optional named argument
+`documentation: 'https://example.org/tool/'` to `Console::standalone()`.
+The guide stays out of `list --raw` and structured output.
+
 ## Inspecting commands
 
 Every application command supports [`--pipeline`](console.md#inspecting-a-pipeline).

@@ -394,6 +394,13 @@ command ended by its exit code; a command giving no data (`[OK] Created ada`) le
 `Something broke in SaveAccount: the database is not there`. The person typing the command runs
 the application, so they are told what an HTTP client is not.
 
+## Discovering commands
+
+Run `vendor/bin/turnout` to list the project’s commands. When the project defines
+console commands, the list and top-level help include a short guide to `--help`,
+`--pipeline` and `--steps`. For a script, use `vendor/bin/turnout list --raw` to get
+just the command names and descriptions.
+
 ## Inspecting a pipeline
 
 Use `--pipeline` before or after a command name to inspect its structure without running
