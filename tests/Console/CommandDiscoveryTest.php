@@ -20,6 +20,7 @@ final class CommandDiscoveryTest extends TestCase
         foreach ([[], ['list'], ['help'], ['--help'], ['-h'], ['list', '--help'], ['help', 'list']] as $args) {
             $result = CommandLines::run($app, $args);
             self::assertSame(0, $result->code, $result->errors);
+            self::assertStringContainsString("\n\n" . self::HEADING, $result->output);
             self::assertSame(1, substr_count($result->output, self::HEADING), implode(' ', $args));
             self::assertStringContainsString('<command> --help      Show arguments and options', $result->output);
             self::assertStringContainsString(
@@ -38,6 +39,7 @@ final class CommandDiscoveryTest extends TestCase
     {
         $result = CommandLines::process([PHP_BINARY, self::TOOL . '/bin/tool'], sys_get_temp_dir());
         self::assertSame(0, $result->code, $result->errors);
+        self::assertStringStartsWith("Tool @version@\n\n" . self::HEADING, $result->output);
         self::assertStringContainsString('bin/tool <command> --pipeline', $result->output);
         self::assertStringNotContainsString('Documentation:', $result->output);
         self::assertMatchesRegularExpression('/Exploring .*Available commands:/s', $result->output);
