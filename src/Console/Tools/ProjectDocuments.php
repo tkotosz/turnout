@@ -25,9 +25,6 @@ use Turnout\Viewer\Folders;
  */
 final readonly class ProjectDocuments implements Documents
 {
-    /** the folder of a project's example runs, the runs its tests keep */
-    public const string EXAMPLES = 'var/examples';
-
     /** the folder of the scenarios tried from the viewer, and their runs */
     public const string TRIES = BehatTries::FOLDER;
 
@@ -54,7 +51,7 @@ final readonly class ProjectDocuments implements Documents
             $traces = $this->traces ?? $kernel->traces()?->folder();
             $root = rtrim($this->root, '/');
             // read when they are there
-            $examples = ["$root/" . self::EXAMPLES, "$root/" . self::TRIES];
+            $examples = ["$root/" . KeptRuns::EXAMPLES, "$root/" . self::TRIES];
         } else {
             $pipelines = ProjectPipelines::fromFile($this->file);
             $traces = $this->traces;

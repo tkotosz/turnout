@@ -55,7 +55,7 @@ final readonly class Runs
             $io->writeln(match (true) {
                 $failed => 'No failed runs kept.',
                 $examples => 'No example runs kept: TURNOUT_EXAMPLES=1 vendor/bin/behat keeps them in '
-                    . ProjectDocuments::EXAMPLES . '/.',
+                    . KeptRuns::EXAMPLES . '/.',
                 default => 'No runs kept.',
             });
         } elseif ($limit > 0 && count($lines) > $limit) {
