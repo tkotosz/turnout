@@ -79,7 +79,7 @@ final class PipelineCommand extends SymfonyCommand
     private ?OutputInterface $errors = null;
 
     /**
-     * @param Pipeline<mixed, mixed, DomainError> $pipeline resolved, ready to run; its type says
+     * @param Pipeline<never, mixed, DomainError> $pipeline resolved, ready to run; its type says
      *                                             what PHPStan checked in the command's class: it
      *                                             gives an Outcome, and no error
      * @param InputClass<object> $input its input class

@@ -18,7 +18,7 @@ use Turnout\Pipeline\Pipeline;
 final readonly class ProjectPipelines
 {
     /**
-     * @return array<string, Pipeline<mixed, mixed, DomainError>>
+     * @return array<string, Pipeline<never, mixed, DomainError>>
      * @throws RuntimeException when the file returns something else
      */
     public static function fromFile(string $file): array
@@ -38,7 +38,7 @@ final readonly class ProjectPipelines
         return $pipelines;
     }
 
-    /** @return array<string, Pipeline<mixed, mixed, DomainError>> */
+    /** @return array<string, Pipeline<never, mixed, DomainError>> */
     public static function ofProject(string $folder): array
     {
         return Kernel::boot($folder)->pipelines();

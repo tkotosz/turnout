@@ -20,7 +20,7 @@
         "tkotosz/container": "^1.0",
         "tkotosz/no-throw": "^1.0",
         "tkotosz/types": "^1.0",
-        "tkotosz/turnout-pipeline": "^0.7"
+        "tkotosz/turnout-pipeline": "^0.7.1"
     },
     "require-dev": {
         "behat/behat": "^4.1",
