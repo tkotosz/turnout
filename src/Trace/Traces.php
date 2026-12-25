@@ -198,7 +198,7 @@ final readonly class Traces
     /**
      * The run kept, when `Keep` says so: whether its file was written.
      *
-     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param Pipeline<never, mixed, DomainError> $pipeline
      * @param Trace $trace
      */
     private function keep(string $name, Pipeline $pipeline, array $trace): bool
@@ -222,7 +222,7 @@ final readonly class Traces
     /**
      * The document of the version of the pipeline a run kept ran on, once (see `pipelineFile()`).
      *
-     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param Pipeline<never, mixed, DomainError> $pipeline
      */
     private function keepDocument(string $name, Pipeline $pipeline, string $version): void
     {

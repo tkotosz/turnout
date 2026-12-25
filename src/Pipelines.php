@@ -22,7 +22,7 @@ use Turnout\Trace\Traces;
  */
 final readonly class Pipelines
 {
-    /** @param array<class-string, Pipeline<mixed, mixed, DomainError>> $standIns see with() */
+    /** @param array<class-string, Pipeline<never, mixed, DomainError>> $standIns see with() */
     public function __construct(private ContainerInterface $container, private array $standIns = [])
     {
     }
@@ -32,7 +32,7 @@ final readonly class Pipelines
      * an endpoint with a stand-in for its use case (`Testing\StandIn`). Only for a class that makes a
      * pipeline; a step named by class is always made by the container.
      *
-     * @param array<class-string, Pipeline<mixed, mixed, DomainError>|StandIn> $standIns
+     * @param array<class-string, Pipeline<never, mixed, DomainError>|StandIn> $standIns
      */
     public function with(array $standIns): self
     {

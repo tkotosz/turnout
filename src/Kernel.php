@@ -192,7 +192,7 @@ final class Kernel implements RequestHandlerInterface
      * Every pipeline of the project by its name, resolved: the application's (when the services
      * name one) and each console command's. What `turnout export` prints and `turnout view` shows.
      *
-     * @return array<string, Pipeline<mixed, mixed, DomainError>>
+     * @return array<string, Pipeline<never, mixed, DomainError>>
      * @throws LogicException when two have the same name
      */
     public function pipelines(): array
@@ -217,7 +217,7 @@ final class Kernel implements RequestHandlerInterface
     /**
      * The console commands alone, keyed by the class making each pipeline.
      *
-     * @return Generator<class-string, Pipeline<mixed, mixed, DomainError>>
+     * @return Generator<class-string, Pipeline<never, mixed, DomainError>>
      */
     public function commandPipelines(): Generator
     {
@@ -267,7 +267,7 @@ final class Kernel implements RequestHandlerInterface
      * The pipeline a command's class makes, resolved.
      *
      * @param class-string $class
-     * @return Pipeline<mixed, mixed, DomainError>
+     * @return Pipeline<never, mixed, DomainError>
      */
     private function commandPipeline(string $class): Pipeline
     {
@@ -286,7 +286,7 @@ final class Kernel implements RequestHandlerInterface
      * The class a command's pipeline takes.
      *
      * @param class-string $class the command's
-     * @param Pipeline<mixed, mixed, DomainError> $pipeline
+     * @param Pipeline<never, mixed, DomainError> $pipeline
      * @return class-string
      */
     private function inputClass(string $class, Pipeline $pipeline): string
