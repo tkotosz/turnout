@@ -78,7 +78,7 @@ final class ShellRun
      * when it defines one, told to the project's observer: logged and spanned as any run is), with
      * the summary told too and the steps' effects answered: `Pipelines::run()` takes neither.
      *
-     * @param Pipeline<mixed, mixed, DomainError>|class-string $pipeline
+     * @param Pipeline<never, mixed, DomainError>|class-string $pipeline
      * @throws LogicException when the class makes no pipeline
      */
     public function run(Pipeline|string $pipeline, mixed $input): mixed
@@ -108,7 +108,7 @@ final class ShellRun
     /**
      * The answers of the class named, when it answers its steps' questions.
      *
-     * @param Pipeline<mixed, mixed, DomainError>|class-string $pipeline
+     * @param Pipeline<never, mixed, DomainError>|class-string $pipeline
      * @return list<Answer<*>>
      */
     private function questions(Pipeline|string $pipeline, mixed $input, SymfonyStyle $io): array
